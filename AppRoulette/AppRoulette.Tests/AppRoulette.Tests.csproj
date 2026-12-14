@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Apple 版と共通のテストケース（SharedTestVectorTests で読み込む） -->
+    <None Include="TestVectors\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AppRoulette\AppRoulette.csproj" />
     <ProjectReference Include="..\AppRoulette.Core\AppRoulette.Core.csproj" />
   </ItemGroup>

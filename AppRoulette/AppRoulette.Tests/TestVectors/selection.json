@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "description": "重み付き抽選の対応表。0 以上（有効な重みの合計）未満の整数 r を引いたとき、どの項目が当たるか（累積和）",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "cases": [
+    {
+      "name": "重み 1,2,3,(無効),4",
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 2,
+          "isEnabled": true
+        },
+        {
+          "name": "C",
+          "weight": 3,
+          "isEnabled": true
+        },
+        {
+          "name": "D",
+          "weight": 1,
+          "isEnabled": false
+        },
+        {
+          "name": "E",
+          "weight": 4,
+          "isEnabled": true
+        }
+      ],
+      "totalWeight": 10,
+      "expected": [
+        {
+          "r": 0,
+          "winner": "A"
+        },
+        {
+          "r": 1,
+          "winner": "B"
+        },
+        {
+          "r": 2,
+          "winner": "B"
+        },
+        {
+          "r": 3,
+          "winner": "C"
+        },
+        {
+          "r": 4,
+          "winner": "C"
+        },
+        {
+          "r": 5,
+          "winner": "C"
+        },
+        {
+          "r": 6,
+          "winner": "E"
+        },
+        {
+          "r": 7,
+          "winner": "E"
+        },
+        {
+          "r": 8,
+          "winner": "E"
+        },
+        {
+          "r": 9,
+          "winner": "E"
+        }
+      ]
+    }
+  ]
+}

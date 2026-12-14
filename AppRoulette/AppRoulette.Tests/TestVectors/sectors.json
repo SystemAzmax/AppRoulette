@@ -1,0 +1,572 @@
+{
+  "version": 1,
+  "description": "項目ごとの扇形の角度（度）。無効な項目は除き、重みの比で 360 度を分ける。止まる位置は centerDeg",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "cases": [
+    {
+      "name": "均等 2 項目",
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 1,
+          "isEnabled": true
+        }
+      ],
+      "expected": {
+        "sectors": [
+          {
+            "name": "A",
+            "startDeg": 0.0,
+            "endDeg": 180.0,
+            "centerDeg": 90.0
+          },
+          {
+            "name": "B",
+            "startDeg": 180.0,
+            "endDeg": 360.0,
+            "centerDeg": 270.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "均等 6 項目",
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "C",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "D",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "E",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "F",
+          "weight": 1,
+          "isEnabled": true
+        }
+      ],
+      "expected": {
+        "sectors": [
+          {
+            "name": "A",
+            "startDeg": 0.0,
+            "endDeg": 60.0,
+            "centerDeg": 30.0
+          },
+          {
+            "name": "B",
+            "startDeg": 60.0,
+            "endDeg": 120.0,
+            "centerDeg": 90.0
+          },
+          {
+            "name": "C",
+            "startDeg": 120.0,
+            "endDeg": 180.0,
+            "centerDeg": 150.0
+          },
+          {
+            "name": "D",
+            "startDeg": 180.0,
+            "endDeg": 240.0,
+            "centerDeg": 210.0
+          },
+          {
+            "name": "E",
+            "startDeg": 240.0,
+            "endDeg": 300.0,
+            "centerDeg": 270.0
+          },
+          {
+            "name": "F",
+            "startDeg": 300.0,
+            "endDeg": 360.0,
+            "centerDeg": 330.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "均等 30 項目（上限）",
+      "items": [
+        {
+          "name": "項目1",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目2",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目3",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目4",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目5",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目6",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目7",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目8",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目9",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目10",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目11",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目12",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目13",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目14",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目15",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目16",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目17",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目18",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目19",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目20",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目21",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目22",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目23",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目24",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目25",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目26",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目27",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目28",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目29",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "項目30",
+          "weight": 1,
+          "isEnabled": true
+        }
+      ],
+      "expected": {
+        "sectors": [
+          {
+            "name": "項目1",
+            "startDeg": 0.0,
+            "endDeg": 12.0,
+            "centerDeg": 6.0
+          },
+          {
+            "name": "項目2",
+            "startDeg": 12.0,
+            "endDeg": 24.0,
+            "centerDeg": 18.0
+          },
+          {
+            "name": "項目3",
+            "startDeg": 24.0,
+            "endDeg": 36.0,
+            "centerDeg": 30.0
+          },
+          {
+            "name": "項目4",
+            "startDeg": 36.0,
+            "endDeg": 48.0,
+            "centerDeg": 42.0
+          },
+          {
+            "name": "項目5",
+            "startDeg": 48.0,
+            "endDeg": 60.0,
+            "centerDeg": 54.0
+          },
+          {
+            "name": "項目6",
+            "startDeg": 60.0,
+            "endDeg": 72.0,
+            "centerDeg": 66.0
+          },
+          {
+            "name": "項目7",
+            "startDeg": 72.0,
+            "endDeg": 84.0,
+            "centerDeg": 78.0
+          },
+          {
+            "name": "項目8",
+            "startDeg": 84.0,
+            "endDeg": 96.0,
+            "centerDeg": 90.0
+          },
+          {
+            "name": "項目9",
+            "startDeg": 96.0,
+            "endDeg": 108.0,
+            "centerDeg": 102.0
+          },
+          {
+            "name": "項目10",
+            "startDeg": 108.0,
+            "endDeg": 120.0,
+            "centerDeg": 114.0
+          },
+          {
+            "name": "項目11",
+            "startDeg": 120.0,
+            "endDeg": 132.0,
+            "centerDeg": 126.0
+          },
+          {
+            "name": "項目12",
+            "startDeg": 132.0,
+            "endDeg": 144.0,
+            "centerDeg": 138.0
+          },
+          {
+            "name": "項目13",
+            "startDeg": 144.0,
+            "endDeg": 156.0,
+            "centerDeg": 150.0
+          },
+          {
+            "name": "項目14",
+            "startDeg": 156.0,
+            "endDeg": 168.0,
+            "centerDeg": 162.0
+          },
+          {
+            "name": "項目15",
+            "startDeg": 168.0,
+            "endDeg": 180.0,
+            "centerDeg": 174.0
+          },
+          {
+            "name": "項目16",
+            "startDeg": 180.0,
+            "endDeg": 192.0,
+            "centerDeg": 186.0
+          },
+          {
+            "name": "項目17",
+            "startDeg": 192.0,
+            "endDeg": 204.0,
+            "centerDeg": 198.0
+          },
+          {
+            "name": "項目18",
+            "startDeg": 204.0,
+            "endDeg": 216.0,
+            "centerDeg": 210.0
+          },
+          {
+            "name": "項目19",
+            "startDeg": 216.0,
+            "endDeg": 228.0,
+            "centerDeg": 222.0
+          },
+          {
+            "name": "項目20",
+            "startDeg": 228.0,
+            "endDeg": 240.0,
+            "centerDeg": 234.0
+          },
+          {
+            "name": "項目21",
+            "startDeg": 240.0,
+            "endDeg": 252.0,
+            "centerDeg": 246.0
+          },
+          {
+            "name": "項目22",
+            "startDeg": 252.0,
+            "endDeg": 264.0,
+            "centerDeg": 258.0
+          },
+          {
+            "name": "項目23",
+            "startDeg": 264.0,
+            "endDeg": 276.0,
+            "centerDeg": 270.0
+          },
+          {
+            "name": "項目24",
+            "startDeg": 276.0,
+            "endDeg": 288.0,
+            "centerDeg": 282.0
+          },
+          {
+            "name": "項目25",
+            "startDeg": 288.0,
+            "endDeg": 300.0,
+            "centerDeg": 294.0
+          },
+          {
+            "name": "項目26",
+            "startDeg": 300.0,
+            "endDeg": 312.0,
+            "centerDeg": 306.0
+          },
+          {
+            "name": "項目27",
+            "startDeg": 312.0,
+            "endDeg": 324.0,
+            "centerDeg": 318.0
+          },
+          {
+            "name": "項目28",
+            "startDeg": 324.0,
+            "endDeg": 336.0,
+            "centerDeg": 330.0
+          },
+          {
+            "name": "項目29",
+            "startDeg": 336.0,
+            "endDeg": 348.0,
+            "centerDeg": 342.0
+          },
+          {
+            "name": "項目30",
+            "startDeg": 348.0,
+            "endDeg": 360.0,
+            "centerDeg": 354.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "重み 1〜5",
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 2,
+          "isEnabled": true
+        },
+        {
+          "name": "C",
+          "weight": 3,
+          "isEnabled": true
+        },
+        {
+          "name": "D",
+          "weight": 4,
+          "isEnabled": true
+        },
+        {
+          "name": "E",
+          "weight": 5,
+          "isEnabled": true
+        }
+      ],
+      "expected": {
+        "sectors": [
+          {
+            "name": "A",
+            "startDeg": 0.0,
+            "endDeg": 24.0,
+            "centerDeg": 12.0
+          },
+          {
+            "name": "B",
+            "startDeg": 24.0,
+            "endDeg": 72.0,
+            "centerDeg": 48.0
+          },
+          {
+            "name": "C",
+            "startDeg": 72.0,
+            "endDeg": 144.0,
+            "centerDeg": 108.0
+          },
+          {
+            "name": "D",
+            "startDeg": 144.0,
+            "endDeg": 240.0,
+            "centerDeg": 192.0
+          },
+          {
+            "name": "E",
+            "startDeg": 240.0,
+            "endDeg": 360.0,
+            "centerDeg": 300.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "無効な項目は盤面に出ない",
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 3,
+          "isEnabled": false
+        },
+        {
+          "name": "C",
+          "weight": 2,
+          "isEnabled": true
+        }
+      ],
+      "expected": {
+        "sectors": [
+          {
+            "name": "A",
+            "startDeg": 0.0,
+            "endDeg": 120.0,
+            "centerDeg": 60.0
+          },
+          {
+            "name": "C",
+            "startDeg": 120.0,
+            "endDeg": 360.0,
+            "centerDeg": 240.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "1 項目だけ",
+      "items": [
+        {
+          "name": "A",
+          "weight": 3,
+          "isEnabled": true
+        }
+      ],
+      "expected": {
+        "sectors": [
+          {
+            "name": "A",
+            "startDeg": 0.0,
+            "endDeg": 360.0,
+            "centerDeg": 180.0
+          }
+        ]
+      }
+    }
+  ]
+}

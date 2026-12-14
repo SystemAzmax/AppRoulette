@@ -1,0 +1,606 @@
+{
+  "version": 1,
+  "description": "Windows 版のバックアップ形式 v1 の読み込み。キー名は大文字小文字を区別しない。expected.groups は読み込み後の内容、expected.error は読み込みを断る理由",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "cases": [
+    {
+      "name": "標準的なファイル",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "今日のランチ",
+            "ExcludeOnWin": true,
+            "Items": [
+              {
+                "Name": "カレー",
+                "Weight": 3,
+                "IsEnabled": true
+              },
+              {
+                "Name": "ラーメン",
+                "Weight": 1,
+                "IsEnabled": false
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "displayName": "今日のランチ",
+            "excludeOnWin": true,
+            "items": [
+              {
+                "name": "カレー",
+                "weight": 3,
+                "isEnabled": true
+              },
+              {
+                "name": "ラーメン",
+                "weight": 1,
+                "isEnabled": false
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "キー名が小文字でも読める",
+      "json": {
+        "app": "AppRoulette",
+        "formatVersion": 1,
+        "createdUtc": "2026-12-14T01:00:00Z",
+        "groups": [
+          {
+            "displayName": "A",
+            "excludeOnWin": false,
+            "items": [
+              {
+                "name": "x",
+                "weight": 2,
+                "isEnabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "displayName": "A",
+            "excludeOnWin": false,
+            "items": [
+              {
+                "name": "x",
+                "weight": 2,
+                "isEnabled": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "重みは 1〜5 に収める",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "A",
+            "ExcludeOnWin": false,
+            "Items": [
+              {
+                "Name": "zero",
+                "Weight": 0,
+                "IsEnabled": true
+              },
+              {
+                "Name": "nine",
+                "Weight": 9,
+                "IsEnabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "displayName": "A",
+            "excludeOnWin": false,
+            "items": [
+              {
+                "name": "zero",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "nine",
+                "weight": 5,
+                "isEnabled": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "名前の前後の空白を取り、空の名前の項目は読まない",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "  A  ",
+            "ExcludeOnWin": false,
+            "Items": [
+              {
+                "Name": "  x  ",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "   ",
+                "Weight": 1,
+                "IsEnabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "displayName": "A",
+            "excludeOnWin": false,
+            "items": [
+              {
+                "name": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "リスト名が空なら Roulette＋番号",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "A",
+            "ExcludeOnWin": false,
+            "Items": []
+          },
+          {
+            "DisplayName": "",
+            "ExcludeOnWin": false,
+            "Items": []
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "displayName": "A",
+            "excludeOnWin": false,
+            "items": []
+          },
+          {
+            "displayName": "Roulette2",
+            "excludeOnWin": false,
+            "items": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "31 件目以降は読まない",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "A",
+            "ExcludeOnWin": false,
+            "Items": [
+              {
+                "Name": "項目1",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目2",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目3",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目4",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目5",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目6",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目7",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目8",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目9",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目10",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目11",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目12",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目13",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目14",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目15",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目16",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目17",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目18",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目19",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目20",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目21",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目22",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目23",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目24",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目25",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目26",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目27",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目28",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目29",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目30",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目31",
+                "Weight": 1,
+                "IsEnabled": true
+              },
+              {
+                "Name": "項目32",
+                "Weight": 1,
+                "IsEnabled": true
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "groups": [
+          {
+            "displayName": "A",
+            "excludeOnWin": false,
+            "items": [
+              {
+                "name": "項目1",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目2",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目3",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目4",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目5",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目6",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目7",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目8",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目9",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目10",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目11",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目12",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目13",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目14",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目15",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目16",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目17",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目18",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目19",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目20",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目21",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目22",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目23",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目24",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目25",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目26",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目27",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目28",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目29",
+                "weight": 1,
+                "isEnabled": true
+              },
+              {
+                "name": "項目30",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "別のアプリのファイル",
+      "json": {
+        "App": "OtherApp",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": []
+      },
+      "expected": {
+        "error": "notAppRouletteBackup"
+      }
+    },
+    {
+      "name": "新しい版の形式",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 2,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "A",
+            "ExcludeOnWin": false,
+            "Items": []
+          }
+        ]
+      },
+      "expected": {
+        "error": "newerFormatVersion"
+      }
+    },
+    {
+      "name": "形式の版が 0",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 0,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": [
+          {
+            "DisplayName": "A",
+            "ExcludeOnWin": false,
+            "Items": []
+          }
+        ]
+      },
+      "expected": {
+        "error": "invalidFormat"
+      }
+    },
+    {
+      "name": "リストが 1 つもない",
+      "json": {
+        "App": "AppRoulette",
+        "FormatVersion": 1,
+        "CreatedUtc": "2026-12-14T01:00:00Z",
+        "Groups": []
+      },
+      "expected": {
+        "error": "noGroups"
+      }
+    }
+  ]
+}

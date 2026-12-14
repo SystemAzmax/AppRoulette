@@ -1,0 +1,171 @@
+{
+  "version": 1,
+  "description": "「当たったら除外」の動き。当たった項目の isEnabled を false にする。ただし有効な項目が 1 件なら外さない",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "cases": [
+    {
+      "name": "除外モード OFF",
+      "excludeOnWin": false,
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "C",
+          "weight": 1,
+          "isEnabled": true
+        }
+      ],
+      "winner": "B",
+      "expected": {
+        "items": [
+          {
+            "name": "A",
+            "weight": 1,
+            "isEnabled": true
+          },
+          {
+            "name": "B",
+            "weight": 1,
+            "isEnabled": true
+          },
+          {
+            "name": "C",
+            "weight": 1,
+            "isEnabled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "3 件中 1 件を外す",
+      "excludeOnWin": true,
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "C",
+          "weight": 1,
+          "isEnabled": true
+        }
+      ],
+      "winner": "B",
+      "expected": {
+        "items": [
+          {
+            "name": "A",
+            "weight": 1,
+            "isEnabled": true
+          },
+          {
+            "name": "B",
+            "weight": 1,
+            "isEnabled": false
+          },
+          {
+            "name": "C",
+            "weight": 1,
+            "isEnabled": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "残り 2 件なら外して 1 件になる",
+      "excludeOnWin": true,
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 1,
+          "isEnabled": false
+        },
+        {
+          "name": "C",
+          "weight": 1,
+          "isEnabled": true
+        }
+      ],
+      "winner": "C",
+      "expected": {
+        "items": [
+          {
+            "name": "A",
+            "weight": 1,
+            "isEnabled": true
+          },
+          {
+            "name": "B",
+            "weight": 1,
+            "isEnabled": false
+          },
+          {
+            "name": "C",
+            "weight": 1,
+            "isEnabled": false
+          }
+        ]
+      }
+    },
+    {
+      "name": "残り 1 件なら外さない",
+      "excludeOnWin": true,
+      "items": [
+        {
+          "name": "A",
+          "weight": 1,
+          "isEnabled": true
+        },
+        {
+          "name": "B",
+          "weight": 1,
+          "isEnabled": false
+        },
+        {
+          "name": "C",
+          "weight": 1,
+          "isEnabled": false
+        }
+      ],
+      "winner": "A",
+      "expected": {
+        "items": [
+          {
+            "name": "A",
+            "weight": 1,
+            "isEnabled": true
+          },
+          {
+            "name": "B",
+            "weight": 1,
+            "isEnabled": false
+          },
+          {
+            "name": "C",
+            "weight": 1,
+            "isEnabled": false
+          }
+        ]
+      }
+    }
+  ]
+}
