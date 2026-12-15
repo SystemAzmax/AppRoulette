@@ -15,13 +15,7 @@ public class OneDriveFolderSyncService : ICloudSyncService
     private const string ONEDRIVE_ENV_VAR = "OneDrive";
 
     /// <summary>OneDrive 内のアプリ用フォルダーの相対パス。</summary>
-    public const string APP_FOLDER_RELATIVE_PATH = @"Apps\AppRoulette";
-
-    /// <summary>
-    /// デバッグ版が使う、OneDrive 内のアプリ用フォルダーの相対パス。
-    /// ストア版や exe 版のリストと混ざらないよう、別のフォルダーにします。
-    /// </summary>
-    public const string DEBUG_APP_FOLDER_RELATIVE_PATH = @"Apps\AppRoulette.Debug";
+    private const string APP_FOLDER_RELATIVE_PATH = @"Apps\AppRoulette";
 
     /// <summary>同期ファイル格納フォルダー名。</summary>
     private const string GROUPS_FOLDER = "groups";
@@ -120,14 +114,10 @@ public class OneDriveFolderSyncService : ICloudSyncService
     /// <summary>
     /// %OneDrive% 環境変数からアプリ用フォルダーのパスを検出します。
     /// </summary>
-    /// <param name="appFolderRelativePath">
-    /// OneDrive 内のアプリ用フォルダーの相対パス。
-    /// </param>
     /// <returns>
     /// アプリ用フォルダーのパス。OneDrive 未検出時は null。
     /// </returns>
-    public static string? DetectOneDriveBaseDir(
-        string appFolderRelativePath = APP_FOLDER_RELATIVE_PATH)
+    private static string? DetectOneDriveBaseDir()
     {
         var oneDriveDir =
             Environment.GetEnvironmentVariable(ONEDRIVE_ENV_VAR);
@@ -137,7 +127,7 @@ public class OneDriveFolderSyncService : ICloudSyncService
             return null;
         }
 
-        return Path.Combine(oneDriveDir, appFolderRelativePath);
+        return Path.Combine(oneDriveDir, APP_FOLDER_RELATIVE_PATH);
     }
 
     /// <summary>

@@ -241,50 +241,22 @@ CI で作った exe 版は、Actions の実行結果のページにある
 ストア版のパッケージ（wapproj）は Visual Studio の MSBuild が必要なため、
 CI ではビルドしていません。
 
-## デバッグ版とストア版を同じ PC で使う
-
-Visual Studio でデバッグ実行する版（Debug 構成）は、ストアからインストールした版と別のパッケージにしています。
-同じ PC に両方を入れられ、リストなどのデータも共有しません。
-
-| | ストア版（Release 構成） | デバッグ版（Debug 構成） |
-| --- | --- | --- |
-| パッケージ名 | `F0C48714.AppRoulette` | `F0C48714.AppRoulette.Debug` |
-| スタートメニューなどの表示名 | かんたんルーレット / AppRoulette | かんたんルーレット (Debug) / AppRoulette (Debug) |
-| ウィンドウのタイトル | かんたんルーレット / AppRoulette | 末尾に ` (Debug)` が付く |
-| データの保存先 | `%LOCALAPPDATA%\Packages\F0C48714.AppRoulette_97pagdhhke8ew\...` | `%LOCALAPPDATA%\Packages\F0C48714.AppRoulette.Debug_97pagdhhke8ew\...` |
-| OneDrive の同期フォルダー | `%OneDrive%\Apps\AppRoulette` | `%OneDrive%\Apps\AppRoulette.Debug` |
-
-- パッケージ名と表示名は、`AppRoulette (Package).wapproj` の `_WriteDebugAppxManifest` ターゲットで変えています。
-  Debug 構成のときだけ、`Package.appxmanifest` を `obj\<プラットフォーム>\Debug\DebugManifest` にコピーして
-  `Identity` の `Name`、`PhoneProductId`、表示名を書き換え、それをマニフェストとして使います。
-  `Package.appxmanifest` そのものと、Release 構成のパッケージは変わりません。
-- デバッグ版の表示名は、`Strings\<言語>\Resources.resw` の `AppDisplayNameDebug` です。
-- OneDrive の同期フォルダーは、`MainWindow.xaml.cs` の `CreateCloudSyncService` で、
-  `DEBUG` のときだけ `OneDriveFolderSyncService.DEBUG_APP_FOLDER_RELATIVE_PATH` に変えています。
-  同じフォルダーを使うと、グループ ID が同じリストどうしが上書きし合うためです。
-- この仕組みを入れる前にデバッグ実行したときのデータは、ストア版と同じ
-  `F0C48714.AppRoulette_97pagdhhke8ew` のフォルダーにあります（ストア版のデータと同じものです）。
-  デバッグ版は、空のデータから始まります。
-  ストア版のリストを試しに使いたいときは、ストア版の **バックアップ保存** で保存したファイルを、
-  デバッグ版の **バックアップ復元** で読み込みます。
-
 ## デバッグ版のデータを exe 版へコピーする
 
 Visual Studio でデバッグ実行したときのデータは、パッケージ専用のフォルダーにあります。
 アプリを閉じてから、PowerShell で次を実行します。
 
 ```powershell
-$src = "$env:LOCALAPPDATA\Packages\F0C48714.AppRoulette.Debug_97pagdhhke8ew\LocalCache\Local\AppRoulette"
+$src = "$env:LOCALAPPDATA\Packages\F0C48714.AppRoulette_97pagdhhke8ew\LocalCache\Local\AppRoulette"
 $dst = "$env:LOCALAPPDATA\AppRoulette"
 New-Item -ItemType Directory -Force $dst | Out-Null
 Copy-Item "$src\*" $dst -Force
 ```
 
-- パッケージ フォルダー名は「パッケージ名（`Identity` の `Name`）」と
+- パッケージ フォルダー名は「`Package.appxmanifest` の `Identity` の `Name`」と
   「`Publisher` から計算される値」を `_` でつないだものです。
-  PowerShell の `Get-AppxPackage -Name F0C48714.AppRoulette*` でも確認できます（`PackageFamilyName`）。
-- ストアからインストールした版のデータをコピーするときは、
-  `$src` のフォルダー名を `F0C48714.AppRoulette_97pagdhhke8ew` に変えます。
+  PowerShell の `Get-AppxPackage -Name F0C48714.AppRoulette` でも確認できます（`PackageFamilyName`）。
+- ストアからインストールした版も、同じフォルダーを使います（下の「注意点」を参照）。
 - ストアと関連付ける前のデバッグ版のデータは、
   `91d0b9ad-65b1-4502-ac9c-d13dc83c4750_zegbcpgrcgmda` のフォルダーに残っています。
   そのデータをコピーするときは、`$src` のフォルダー名をこちらに変えます。
@@ -310,6 +282,11 @@ Copy-Item "$src\*" $dst -Force
 - **版を切り替えたらリビルドする**:
   exe 版とストア版は同じ `bin` / `obj` フォルダーを使います。
   exe 版を発行した後にストア版を作るときは、念のためリビルドしてください。
-- **Debug 構成でストア用のパッケージを作らない**:
-  Debug 構成では、パッケージ名と表示名がデバッグ版のものになります（「デバッグ版とストア版を同じ PC で使う」を参照）。
-  ストアに提出するパッケージは、必ず Release 構成で作ります。
+- **デバッグ実行する版とストアからインストールした版は、同じパッケージになる**:
+  ストアと関連付けたため、Visual Studio でデバッグ実行する版も、
+  ストアからインストールした版も、パッケージ名は `F0C48714.AppRoulette` です。
+  同じ PC に両方を入れることはできず、データの保存先も同じフォルダーになります。
+  ストア版をインストールした PC でデバッグ実行すると、配置に失敗したり、
+  ストア版のアンインストールを求められたりすることがあります。
+  アンインストールするとそのデータ（パッケージのフォルダー）も消えるので、
+  先にアプリの **バックアップ保存** で、すべてのリストを保存しておいてください。

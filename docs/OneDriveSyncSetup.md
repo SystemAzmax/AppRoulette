@@ -19,10 +19,6 @@ Windows の OneDrive クライアントがファイルをクラウドへ同期�
 %OneDrive%\Apps\AppRoulette\groups\{groupId}.json
 ```
 
-Visual Studio でデバッグ実行する版（Debug 構成）は、ストア版や exe 版のリストと混ざらないよう、
-`%OneDrive%\Apps\AppRoulette.Debug` を使います（[BuildGuide.md](BuildGuide.md) の
-「デバッグ版とストア版を同じ PC で使う」を参照）。
-
 ## 動作概要
 
 1. アプリ起動時、`OneDriveFolderSyncService` が `%OneDrive%`

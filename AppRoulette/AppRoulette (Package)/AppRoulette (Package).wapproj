@@ -98,43 +98,4 @@
     <PackageReference Include="Microsoft.WindowsAppSDK.Runtime" Version="2.6.4" />
   </ItemGroup>
   <Import Project="$(WapProjPath)\Microsoft.DesktopBridge.targets" />
-
-  <!-- デバッグ版を、ストアからインストールした版と別のパッケージにする。
-       パッケージ名が同じだと、同じ PC に両方を入れられず、データの保存先も同じフォルダーになるため。
-       Debug 構成のときだけ、Package.appxmanifest を obj にコピーしてパッケージ名と表示名を書き換え、
-       それをマニフェストとして使う。Release 構成（ストアに提出するパッケージ）は何も変えない。 -->
-  <PropertyGroup>
-    <DebugPackageIdentityName>F0C48714.AppRoulette.Debug</DebugPackageIdentityName>
-    <DebugPackagePhoneProductId>6f1d3c52-8a4e-4b7f-9d21-3e5a7c0b9f48</DebugPackagePhoneProductId>
-    <_DebugAppxManifestPath>$(IntermediateOutputPath)DebugManifest\Package.appxmanifest</_DebugAppxManifestPath>
-  </PropertyGroup>
-  <Target Name="_PrepareDebugAppxManifest"
-          Condition="'$(Configuration)' == 'Debug'"
-          BeforeTargets="_ValidatePresenceOfAppxManifestItems"
-          DependsOnTargets="_WriteDebugAppxManifest">
-    <ItemGroup>
-      <AppxManifest Remove="@(AppxManifest)" />
-      <AppxManifest Include="$(_DebugAppxManifestPath)" />
-    </ItemGroup>
-  </Target>
-  <Target Name="_WriteDebugAppxManifest"
-          Inputs="Package.appxmanifest;$(MSBuildProjectFullPath)"
-          Outputs="$(_DebugAppxManifestPath)">
-    <PropertyGroup>
-      <_ManifestNamespaces>&lt;Namespace Prefix="m" Uri="http://schemas.microsoft.com/appx/manifest/foundation/windows10" /&gt;&lt;Namespace Prefix="uap" Uri="http://schemas.microsoft.com/appx/manifest/uap/windows10" /&gt;&lt;Namespace Prefix="mp" Uri="http://schemas.microsoft.com/appx/2014/phone/manifest" /&gt;</_ManifestNamespaces>
-    </PropertyGroup>
-    <Copy SourceFiles="Package.appxmanifest" DestinationFiles="$(_DebugAppxManifestPath)" />
-    <XmlPoke XmlInputPath="$(_DebugAppxManifestPath)" Namespaces="$(_ManifestNamespaces)"
-             Query="/m:Package/m:Identity/@Name" Value="$(DebugPackageIdentityName)" />
-    <XmlPoke XmlInputPath="$(_DebugAppxManifestPath)" Namespaces="$(_ManifestNamespaces)"
-             Query="/m:Package/mp:PhoneIdentity/@PhoneProductId" Value="$(DebugPackagePhoneProductId)" />
-    <!-- スタートメニューなどで見分けられるよう、表示名を「(Debug)」付きにする（Strings\<言語>\Resources.resw の AppDisplayNameDebug） -->
-    <XmlPoke XmlInputPath="$(_DebugAppxManifestPath)" Namespaces="$(_ManifestNamespaces)"
-             Query="/m:Package/m:Properties/m:DisplayName" Value="ms-resource:AppDisplayNameDebug" />
-    <XmlPoke XmlInputPath="$(_DebugAppxManifestPath)" Namespaces="$(_ManifestNamespaces)"
-             Query="/m:Package/m:Applications/m:Application/uap:VisualElements/@DisplayName" Value="ms-resource:AppDisplayNameDebug" />
-    <ItemGroup>
-      <FileWrites Include="$(_DebugAppxManifestPath)" />
-    </ItemGroup>
-  </Target>
 </Project>
