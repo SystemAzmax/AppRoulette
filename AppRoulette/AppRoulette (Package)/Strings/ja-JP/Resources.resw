@@ -25,4 +25,8 @@
     <value>登録したアイテムの中から、ルーレットを回して 1 つを選ぶアプリ</value>
     <comment>アプリの説明</comment>
   </data>
+  <data name="AppDisplayNameDebug" xml:space="preserve">
+    <value>かんたんルーレット (Debug)</value>
+    <comment>デバッグ版（Debug 構成）のスタートメニューなどに表示するアプリ名</comment>
+  </data>
 </root>

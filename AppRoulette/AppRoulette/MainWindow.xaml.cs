@@ -39,6 +39,9 @@ namespace AppRoulette
         /// </summary>
         private const int DEFAULT_WINDOW_HEIGHT = 850;
 
+        /// <summary>デバッグ版のウィンドウのタイトルの末尾に付ける文字列。</summary>
+        private const string DEBUG_TITLE_SUFFIX = " (Debug)";
+
         /// <summary>表示スケール 100% のときの DPI。</summary>
         private const double DEFAULT_DPI = 96.0;
 
@@ -99,6 +102,11 @@ namespace AppRoulette
 
             // タイトルバーとタスクバーに出るアプリ名。表示言語に合わせて日本語名と英語名を切り替える
             Title = AppInfoProvider.GetProductName();
+#if DEBUG
+            // デバッグ版は、ストア版と見分けられるよう「(Debug)」を付ける
+            // （パッケージの表示名 Strings\<言語>\Resources.resw の AppDisplayNameDebug とそろえる）
+            Title += DEBUG_TITLE_SUFFIX;
+#endif
 
             _dialogService = new ContentDialogService(() => Content?.XamlRoot);
             ViewModel = new MainViewModel(
@@ -106,7 +114,7 @@ namespace AppRoulette
                 new SqliteItemRepository(),
                 new SqliteGroupRepository(),
                 new SqliteAppSettingsRepository(),
-                new OneDriveFolderSyncService(),
+                CreateCloudSyncService(),
                 new SyncTimestampStore(),
                 _dialogService,
                 new SqliteBackupRepository());
@@ -208,6 +216,23 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("ウィンドウ初期化", ex);
             }
+        }
+
+        /// <summary>
+        /// OneDrive フォルダー同期のサービスを作成します。
+        /// デバッグ版は、ストア版や exe 版のリストと混ざらないよう、
+        /// OneDrive 内の別のフォルダー（Apps\AppRoulette.Debug）を使います。
+        /// </summary>
+        /// <returns>OneDrive フォルダー同期のサービス。</returns>
+        private static OneDriveFolderSyncService CreateCloudSyncService()
+        {
+#if DEBUG
+            return new OneDriveFolderSyncService(
+                OneDriveFolderSyncService.DetectOneDriveBaseDir(
+                    OneDriveFolderSyncService.DEBUG_APP_FOLDER_RELATIVE_PATH));
+#else
+            return new OneDriveFolderSyncService();
+#endif
         }
 
         /// <summary>

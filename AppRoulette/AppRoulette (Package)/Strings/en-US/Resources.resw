@@ -26,4 +26,8 @@
     <value>An app that spins a roulette wheel to pick one of the items you register</value>
     <comment>App description</comment>
   </data>
+  <data name="AppDisplayNameDebug" xml:space="preserve">
+    <value>AppRoulette (Debug)</value>
+    <comment>App name of the debug build (Debug configuration) shown in the Start menu and elsewhere</comment>
+  </data>
 </root>
