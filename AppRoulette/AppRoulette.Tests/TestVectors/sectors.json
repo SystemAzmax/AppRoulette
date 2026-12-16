@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "項目ごとの扇形の角度（度）。無効な項目は除き、重みの比で 360 度を分ける。止まる位置は centerDeg",
-  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテスト（AppRoulette.Tests/Services/SharedTestVectorTests.cs）で全ケース確認済み（2026-12-14）",
   "cases": [
     {
       "name": "均等 2 項目",

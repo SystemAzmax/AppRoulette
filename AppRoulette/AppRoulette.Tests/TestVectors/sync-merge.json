@@ -1,0 +1,2833 @@
+{
+  "version": 1,
+  "description": "同期形式 v1 の合わせ方（shared/sync-format.md 3 章、5 章）。kind：merge（3.1）・start（3.3、mode）・resolve（3.5）・history（2.3、3.2）・format（format.json）。ルーレットは同期のファイルと同じ形（2.2）で書く。remoteFiles は roulettes/ のファイル名と中身（文字列）。expected の localRoulettes は一覧の順、localDeleted・writes は id の順、ID の一覧は小文字で並べたもの。writes・localRoulettes などのルーレットは、読んだ内容（2.8 の決まりで読んだもの）で比べる",
+  "note": "期待値は shared/tools/sync_reference.py（sync-format.md の決まりを Python で書いた参照用の実装）で計算したもの。Apple 版のテスト（RouletteCoreTests/SyncMergeVectorTests.swift）で全ケース確認済み（2026-12-16）",
+  "cases": [
+    {
+      "name": "端末の中にだけある → 同期フォルダーに書く（updatedBy が無ければこの端末の ID を入れる）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000001",
+          "name": "端末だけ",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000100",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": null,
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {},
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000001",
+            "name": "端末だけ",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000100",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000001",
+            "name": "端末だけ",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000100",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "seenIDs": [],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "同期フォルダーにだけある → 端末の中に取り込む",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000002.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000002\", \"name\": \"同期フォルダーだけ\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000200\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000002",
+            "name": "同期フォルダーだけ",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000200",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000002"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "同期フォルダーのほうが新しい → 取り込む",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000003",
+          "name": "古い",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000300",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000003.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000003\", \"name\": \"新しい\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000300\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:20:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000003"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000003",
+            "name": "新しい",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000300",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000003"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "端末の中のほうが新しい → 書く",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000004",
+          "name": "新しい",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000400",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:20:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000004.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000004\", \"name\": \"古い\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000400\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000004"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000004",
+            "name": "新しい",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000400",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000004",
+            "name": "新しい",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000400",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000004"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "updatedAt が同じで updatedBy が違う → updatedBy の大きいほう（同期フォルダー）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000005",
+          "name": "この端末",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000500",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000005.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000005\", \"name\": \"ほかの端末\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000500\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000005"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000005",
+            "name": "ほかの端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000500",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000005"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "updatedAt が同じで updatedBy が違う → updatedBy の大きいほう（端末の中）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000006",
+          "name": "ほかの端末",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000600",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000006.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000006\", \"name\": \"この端末\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000600\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"aaaaaaaa-0000-4000-8000-00000000000a\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000006"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000006",
+            "name": "ほかの端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000600",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000006",
+            "name": "ほかの端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000600",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000006"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "updatedBy が無いほうは負ける（空の文字列として比べる）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000007",
+          "name": "不明",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000700",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": null,
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000007.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000007\", \"name\": \"ほかの端末\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000700\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000007"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000007",
+            "name": "ほかの端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000000700",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000007"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "編集より削除が新しい → 削除する（端末の中から消し、その履歴も出さない）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000008",
+          "name": "消される",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000000800",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000008.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000008\", \"name\": \"\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [], \"createdAt\": \"2027-01-01T00:20:00.000Z\", \"updatedAt\": \"2027-01-01T00:20:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": \"2027-01-01T00:20:00.000Z\"}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000008"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000008",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-01T00:20:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": "2027-01-01T00:20:00.000Z"
+          }
+        ],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000008"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": [
+          "10000000-0000-4000-8000-000000000008"
+        ]
+      }
+    },
+    {
+      "name": "編集より削除が新しい（端末の中で消した）→ 削除の記録を書く",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000009",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2027-01-01T00:20:00.000Z",
+          "updatedAt": "2027-01-01T00:20:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": "2027-01-01T00:20:00.000Z"
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000009.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000009\", \"name\": \"古い\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000000900\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000009"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000009",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-01T00:20:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-01T00:20:00.000Z"
+          }
+        ],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000009",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-01T00:20:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-01T00:20:00.000Z"
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000009"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "削除より編集が新しい → 編集したものが戻る",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000010",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2027-01-01T00:10:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": "2027-01-01T00:10:00.000Z"
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000010.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000010\", \"name\": \"戻る\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000001000\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:20:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000010"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000010",
+            "name": "戻る",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000001000",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000010"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "updatedAt が同じ編集と削除 → 削除",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000011",
+          "name": "編集",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000001100",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000011.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000011\", \"name\": \"\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [], \"createdAt\": \"2027-01-01T00:10:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"aaaaaaaa-0000-4000-8000-00000000000a\", \"deletedAt\": \"2027-01-01T00:10:00.000Z\"}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000011"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000011",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-01T00:10:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-01T00:10:00.000Z"
+          }
+        ],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000011"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": [
+          "10000000-0000-4000-8000-000000000011"
+        ]
+      }
+    },
+    {
+      "name": "削除から 90 日たった削除の記録 → 端末の中からも同期フォルダーからも消す",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000012",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2026-10-13T00:00:00.000Z",
+          "updatedAt": "2026-10-13T00:00:00.000Z",
+          "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+          "deletedAt": "2026-10-13T00:00:00.000Z"
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000012.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000012\", \"name\": \"\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [], \"createdAt\": \"2026-10-13T00:00:00.000Z\", \"updatedAt\": \"2026-10-13T00:00:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": \"2026-10-13T00:00:00.000Z\"}",
+        "10000000-0000-4000-8000-000000000013.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000013\", \"name\": \"\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [], \"createdAt\": \"2026-10-13T00:00:00.001Z\", \"updatedAt\": \"2026-10-13T00:00:00.001Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": \"2026-10-13T00:00:00.001Z\"}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000012",
+        "10000000-0000-4000-8000-000000000013"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000013",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2026-10-13T00:00:00.001Z",
+            "updatedAt": "2026-10-13T00:00:00.001Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": "2026-10-13T00:00:00.001Z"
+          }
+        ],
+        "writes": [],
+        "removals": [
+          "10000000-0000-4000-8000-000000000012"
+        ],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000012",
+          "10000000-0000-4000-8000-000000000013"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "90 日たった、端末の中の削除の記録が、同期フォルダーの古いルーレットに勝つ → 削除の記録を書く",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000014",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2026-10-12T00:00:00.000Z",
+          "updatedAt": "2026-10-12T00:00:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": "2026-10-12T00:00:00.000Z"
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000014.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000014\", \"name\": \"古い\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000001400\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2026-10-03T00:00:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000014"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000014",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2026-10-12T00:00:00.000Z",
+            "updatedAt": "2026-10-12T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2026-10-12T00:00:00.000Z"
+          }
+        ],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000014",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2026-10-12T00:00:00.000Z",
+            "updatedAt": "2026-10-12T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2026-10-12T00:00:00.000Z"
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000014"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "読めないファイルがある → そのルーレットは取り込みも書き出しもしない",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000015",
+          "name": "端末の中は残る",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000001500",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:30:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000015.json": "{ 壊れている",
+        "10000000-0000-4000-8000-000000000016.json": "{\"formatVersion\": 2, \"id\": \"10000000-0000-4000-8000-000000000016\", \"name\": \"\\u65b0\\u3057\\u3044\\u7248\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000001600\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000015"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000015",
+            "name": "端末の中は残る",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000001500",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:30:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000015",
+          "10000000-0000-4000-8000-000000000016"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "端末の中にだけあり、「見たことがある ID」に無い → 同期フォルダーに書く（この端末で作ったもの）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000017",
+          "name": "この端末で作った",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000001700",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000018.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000018\", \"name\": \"ほか\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000001800\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000018"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000017",
+            "name": "この端末で作った",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000001700",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000018",
+            "name": "ほか",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000001800",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000017",
+            "name": "この端末で作った",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000001700",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000018"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "端末の中にだけあり、「見たことがある ID」にある → 書かずに、保留中に入れる（3.5）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000019",
+          "name": "消された可能性",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000001900",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {},
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000019"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000019",
+            "name": "消された可能性",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000001900",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [],
+        "pendingIDs": [
+          "10000000-0000-4000-8000-000000000019"
+        ],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "保留中のルーレットがあるまま、もう一度同期する → 保留のまま",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000020",
+          "name": "保留中に変えた",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000002000",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:30:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {},
+      "seenIDs": [],
+      "pendingIDs": [
+        "10000000-0000-4000-8000-000000000020"
+      ],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000020",
+            "name": "保留中に変えた",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002000",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:30:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [],
+        "pendingIDs": [
+          "10000000-0000-4000-8000-000000000020"
+        ],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "保留中の ID が同期フォルダーに現れる → 保留を外して、ふつうに合わせる",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000021",
+          "name": "この端末",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000002100",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000021.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000021\", \"name\": \"書き戻された\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000002100\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:20:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [],
+      "pendingIDs": [
+        "10000000-0000-4000-8000-000000000021"
+      ],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000021",
+            "name": "書き戻された",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002100",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:20:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000021"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "端末の中にだけある削除の記録で、「見たことがある ID」にある → 端末の中からも消す",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000022",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2027-01-01T00:10:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": "2027-01-01T00:10:00.000Z"
+        }
+      ],
+      "remoteFiles": {},
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000022"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "端末の中にだけある削除の記録で、「見たことがある ID」に無い → 削除の記録を書く",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000023",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2027-01-01T00:10:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": "2027-01-01T00:10:00.000Z"
+        }
+      ],
+      "remoteFiles": {},
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000023",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-01T00:10:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-01T00:10:00.000Z"
+          }
+        ],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000023",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-01T00:10:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-01T00:10:00.000Z"
+          }
+        ],
+        "removals": [],
+        "seenIDs": [],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "名前に合わないファイルがある → 飛ばす（読めないファイルにもしない）",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000025.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000025\", \"name\": \"ふつう\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000002500\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}",
+        ".10000000-0000-4000-8000-000000000024.json.tmp": "{",
+        "10000000-0000-4000-8000-000000000024-DESKTOP-PC.json": "{",
+        "readme.txt": "x"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000025",
+            "name": "ふつう",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002500",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000025"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "中身が同じなら書かない",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000026",
+          "name": "同じ",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000002600",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000026.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000026\", \"name\": \"同じ\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000002600\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"aaaaaaaa-0000-4000-8000-00000000000a\", \"deletedAt\": null}"
+      },
+      "seenIDs": [
+        "10000000-0000-4000-8000-000000000026"
+      ],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000026",
+            "name": "同じ",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002600",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000026"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "並び順：sortOrder、createdAt、id の順",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000029",
+          "name": "3 番目",
+          "excludeWinners": false,
+          "sortOrder": 1,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000002900",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:05:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000027.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000027\", \"name\": \"4 番目\", \"excludeWinners\": false, \"sortOrder\": 1, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000002700\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:06:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}",
+        "10000000-0000-4000-8000-000000000028.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000028\", \"name\": \"2 番目\", \"excludeWinners\": false, \"sortOrder\": 1, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000002800\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:05:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}",
+        "10000000-0000-4000-8000-000000000030.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000030\", \"name\": \"1 番目\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000003000\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:09:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000030",
+            "name": "1 番目",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000003000",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:09:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000028",
+            "name": "2 番目",
+            "excludeWinners": false,
+            "sortOrder": 1,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002800",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:05:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000029",
+            "name": "3 番目",
+            "excludeWinners": false,
+            "sortOrder": 1,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002900",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:05:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000027",
+            "name": "4 番目",
+            "excludeWinners": false,
+            "sortOrder": 1,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002700",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:06:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000029",
+            "name": "3 番目",
+            "excludeWinners": false,
+            "sortOrder": 1,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000002900",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:05:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000027",
+          "10000000-0000-4000-8000-000000000028",
+          "10000000-0000-4000-8000-000000000030"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "日時と UUID の書き方：大文字の UUID・キーのファイルも読み、書くときは小文字",
+      "kind": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000031.json": "{\"FormatVersion\": 1, \"Id\": \"10000000-0000-4000-8000-000000000031\", \"Name\": \"大文字\", \"ExcludeWinners\": false, \"SortOrder\": 0, \"Items\": [{\"id\": \"20000000-0000-4000-8000-000000003100\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"CreatedAt\": \"2027-01-01T00:00:00.000Z\", \"UpdatedAt\": \"2027-01-01T00:10:00.000Z\", \"UpdatedBy\": \"BBBBBBBB-0000-4000-8000-00000000000B\", \"DeletedAt\": null}"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000031",
+            "name": "大文字",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000003100",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000031"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "3.3 同期先のデータを使う → 端末の中を捨てて同期先に合わせる",
+      "kind": "start",
+      "mode": "useRemote",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000040",
+          "name": "端末",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000004000",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        },
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000041",
+          "name": "",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [],
+          "createdAt": "2027-01-01T00:10:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": "2027-01-01T00:10:00.000Z"
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000042.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000042\", \"name\": \"同期先\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000004200\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:05:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000042",
+            "name": "同期先",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000004200",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:05:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000042"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": [
+          "10000000-0000-4000-8000-000000000040"
+        ]
+      }
+    },
+    {
+      "name": "3.3 この端末のデータを使う → 同期先を削除の記録にし、端末の中を今の日時で書く",
+      "kind": "start",
+      "mode": "useLocal",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000043",
+          "name": "端末",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000004300",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:01:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000043.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000043\", \"name\": \"同期先のほうが新しい\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000004300\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:50:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}",
+        "10000000-0000-4000-8000-000000000044.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000044\", \"name\": \"同期先だけ\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000004400\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:05:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}",
+        "10000000-0000-4000-8000-000000000045.json": "{"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000043",
+            "name": "端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000004300",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000044",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-11T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-11T00:00:00.000Z"
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000045",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-11T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-11T00:00:00.000Z"
+          }
+        ],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000043",
+            "name": "端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000004300",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000044",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-11T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-11T00:00:00.000Z"
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000045",
+            "name": "",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [],
+            "createdAt": "2027-01-11T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": "2027-01-11T00:00:00.000Z"
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000043",
+          "10000000-0000-4000-8000-000000000044",
+          "10000000-0000-4000-8000-000000000045"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "3.3 合わせる → 「見たことがある ID」は空から始める",
+      "kind": "start",
+      "mode": "merge",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000046",
+          "name": "端末",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000004600",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "remoteFiles": {
+        "10000000-0000-4000-8000-000000000047.json": "{\"formatVersion\": 1, \"id\": \"10000000-0000-4000-8000-000000000047\", \"name\": \"同期先\", \"excludeWinners\": false, \"sortOrder\": 0, \"items\": [{\"id\": \"20000000-0000-4000-8000-000000004700\", \"label\": \"x\", \"weight\": 1, \"isEnabled\": true}], \"createdAt\": \"2027-01-01T00:00:00.000Z\", \"updatedAt\": \"2027-01-01T00:10:00.000Z\", \"updatedBy\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deletedAt\": null}"
+      },
+      "seenIDs": [],
+      "pendingIDs": [],
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000046",
+            "name": "端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000004600",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000047",
+            "name": "同期先",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000004700",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "bbbbbbbb-0000-4000-8000-00000000000b",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000046",
+            "name": "端末",
+            "excludeWinners": false,
+            "sortOrder": 0,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000004600",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "seenIDs": [
+          "10000000-0000-4000-8000-000000000047"
+        ],
+        "pendingIDs": [],
+        "removedRouletteIDs": []
+      }
+    },
+    {
+      "name": "3.5 で選ぶ：削除する → 端末から消し何も書かない、戻す → 今の日時で書き戻す、選ばない → 保留のまま",
+      "kind": "resolve",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "now": "2027-01-11T00:00:00.000Z",
+      "local": [
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000050",
+          "name": "削除する",
+          "excludeWinners": false,
+          "sortOrder": 0,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000005000",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        },
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000051",
+          "name": "戻す",
+          "excludeWinners": false,
+          "sortOrder": 1,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000005100",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        },
+        {
+          "formatVersion": 1,
+          "id": "10000000-0000-4000-8000-000000000052",
+          "name": "あとで",
+          "excludeWinners": false,
+          "sortOrder": 2,
+          "items": [
+            {
+              "id": "20000000-0000-4000-8000-000000005200",
+              "label": "x",
+              "weight": 1,
+              "isEnabled": true
+            }
+          ],
+          "createdAt": "2027-01-01T00:00:00.000Z",
+          "updatedAt": "2027-01-01T00:10:00.000Z",
+          "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+          "deletedAt": null
+        }
+      ],
+      "pendingIDs": [
+        "10000000-0000-4000-8000-000000000050",
+        "10000000-0000-4000-8000-000000000051",
+        "10000000-0000-4000-8000-000000000052"
+      ],
+      "decisions": {
+        "10000000-0000-4000-8000-000000000050": "delete",
+        "10000000-0000-4000-8000-000000000051": "restore"
+      },
+      "expected": {
+        "localRoulettes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000051",
+            "name": "戻す",
+            "excludeWinners": false,
+            "sortOrder": 1,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000005100",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          },
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000052",
+            "name": "あとで",
+            "excludeWinners": false,
+            "sortOrder": 2,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000005200",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-01T00:10:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "localDeleted": [],
+        "writes": [
+          {
+            "formatVersion": 1,
+            "id": "10000000-0000-4000-8000-000000000051",
+            "name": "戻す",
+            "excludeWinners": false,
+            "sortOrder": 1,
+            "items": [
+              {
+                "id": "20000000-0000-4000-8000-000000005100",
+                "label": "x",
+                "weight": 1,
+                "isEnabled": true
+              }
+            ],
+            "createdAt": "2027-01-01T00:00:00.000Z",
+            "updatedAt": "2027-01-11T00:00:00.000Z",
+            "updatedBy": "aaaaaaaa-0000-4000-8000-00000000000a",
+            "deletedAt": null
+          }
+        ],
+        "removals": [],
+        "pendingIDs": [
+          "10000000-0000-4000-8000-000000000052"
+        ],
+        "removedRouletteIDs": [
+          "10000000-0000-4000-8000-000000000050"
+        ]
+      }
+    },
+    {
+      "name": "履歴をまとめる：新しい順、削除したルーレットと clearedAt より前を除く、同じ時刻なら id の順",
+      "kind": "history",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "ownResults": [
+        {
+          "id": "30000000-0000-4000-8000-000000000001",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006001",
+          "label": "結果1",
+          "spunAt": "2027-01-01T00:00:01.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000002",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006002",
+          "label": "結果2",
+          "spunAt": "2027-01-01T00:00:10.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000003",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006003",
+          "label": "結果3",
+          "spunAt": "2027-01-01T00:00:20.000Z"
+        }
+      ],
+      "historyFiles": [
+        "{\"formatVersion\": 1, \"deviceID\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deviceKind\": \"windows\", \"results\": [{\"id\": \"30000000-0000-4000-8000-000000000004\", \"rouletteID\": \"10000000-0000-4000-8000-000000000061\", \"itemID\": \"20000000-0000-4000-8000-000000006004\", \"label\": \"結果4\", \"spunAt\": \"2027-01-01T00:00:15.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000005\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006005\", \"label\": \"結果5\", \"spunAt\": \"2027-01-01T00:00:12.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000006\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006006\", \"label\": \"結果6\", \"spunAt\": \"2027-01-01T00:00:20.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000007\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006007\", \"label\": \"結果7\", \"spunAt\": \"2027-01-01T00:00:05.000Z\"}]}",
+        "{\"formatVersion\": 1, \"deviceID\": \"aaaaaaaa-0000-4000-8000-00000000000a\", \"deviceKind\": \"phone\", \"results\": [{\"id\": \"30000000-0000-4000-8000-000000000008\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006008\", \"label\": \"結果8\", \"spunAt\": \"2027-01-01T00:00:30.000Z\"}]}",
+        "{ \"formatVersion\": 2, \"deviceID\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"results\": [] }"
+      ],
+      "clearedAt": "2027-01-01T00:00:05.000Z",
+      "liveRouletteIDs": [
+        "10000000-0000-4000-8000-000000000060"
+      ],
+      "expected": {
+        "merged": [
+          "30000000-0000-4000-8000-000000000003",
+          "30000000-0000-4000-8000-000000000006",
+          "30000000-0000-4000-8000-000000000005",
+          "30000000-0000-4000-8000-000000000002",
+          "30000000-0000-4000-8000-000000000007"
+        ],
+        "ownToWrite": [
+          "30000000-0000-4000-8000-000000000002",
+          "30000000-0000-4000-8000-000000000003"
+        ]
+      }
+    },
+    {
+      "name": "履歴をまとめる：100 件まで",
+      "kind": "history",
+      "deviceID": "aaaaaaaa-0000-4000-8000-00000000000a",
+      "ownResults": [
+        {
+          "id": "30000000-0000-4000-8000-000000000100",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006100",
+          "label": "結果100",
+          "spunAt": "2027-01-01T00:00:00.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000101",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006101",
+          "label": "結果101",
+          "spunAt": "2027-01-01T00:00:02.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000102",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006102",
+          "label": "結果102",
+          "spunAt": "2027-01-01T00:00:04.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000103",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006103",
+          "label": "結果103",
+          "spunAt": "2027-01-01T00:00:06.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000104",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006104",
+          "label": "結果104",
+          "spunAt": "2027-01-01T00:00:08.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000105",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006105",
+          "label": "結果105",
+          "spunAt": "2027-01-01T00:00:10.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000106",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006106",
+          "label": "結果106",
+          "spunAt": "2027-01-01T00:00:12.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000107",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006107",
+          "label": "結果107",
+          "spunAt": "2027-01-01T00:00:14.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000108",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006108",
+          "label": "結果108",
+          "spunAt": "2027-01-01T00:00:16.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000109",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006109",
+          "label": "結果109",
+          "spunAt": "2027-01-01T00:00:18.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000110",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006110",
+          "label": "結果110",
+          "spunAt": "2027-01-01T00:00:20.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000111",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006111",
+          "label": "結果111",
+          "spunAt": "2027-01-01T00:00:22.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000112",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006112",
+          "label": "結果112",
+          "spunAt": "2027-01-01T00:00:24.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000113",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006113",
+          "label": "結果113",
+          "spunAt": "2027-01-01T00:00:26.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000114",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006114",
+          "label": "結果114",
+          "spunAt": "2027-01-01T00:00:28.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000115",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006115",
+          "label": "結果115",
+          "spunAt": "2027-01-01T00:00:30.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000116",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006116",
+          "label": "結果116",
+          "spunAt": "2027-01-01T00:00:32.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000117",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006117",
+          "label": "結果117",
+          "spunAt": "2027-01-01T00:00:34.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000118",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006118",
+          "label": "結果118",
+          "spunAt": "2027-01-01T00:00:36.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000119",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006119",
+          "label": "結果119",
+          "spunAt": "2027-01-01T00:00:38.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000120",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006120",
+          "label": "結果120",
+          "spunAt": "2027-01-01T00:00:40.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000121",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006121",
+          "label": "結果121",
+          "spunAt": "2027-01-01T00:00:42.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000122",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006122",
+          "label": "結果122",
+          "spunAt": "2027-01-01T00:00:44.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000123",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006123",
+          "label": "結果123",
+          "spunAt": "2027-01-01T00:00:46.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000124",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006124",
+          "label": "結果124",
+          "spunAt": "2027-01-01T00:00:48.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000125",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006125",
+          "label": "結果125",
+          "spunAt": "2027-01-01T00:00:50.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000126",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006126",
+          "label": "結果126",
+          "spunAt": "2027-01-01T00:00:52.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000127",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006127",
+          "label": "結果127",
+          "spunAt": "2027-01-01T00:00:54.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000128",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006128",
+          "label": "結果128",
+          "spunAt": "2027-01-01T00:00:56.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000129",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006129",
+          "label": "結果129",
+          "spunAt": "2027-01-01T00:00:58.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000130",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006130",
+          "label": "結果130",
+          "spunAt": "2027-01-01T00:01:00.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000131",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006131",
+          "label": "結果131",
+          "spunAt": "2027-01-01T00:01:02.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000132",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006132",
+          "label": "結果132",
+          "spunAt": "2027-01-01T00:01:04.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000133",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006133",
+          "label": "結果133",
+          "spunAt": "2027-01-01T00:01:06.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000134",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006134",
+          "label": "結果134",
+          "spunAt": "2027-01-01T00:01:08.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000135",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006135",
+          "label": "結果135",
+          "spunAt": "2027-01-01T00:01:10.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000136",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006136",
+          "label": "結果136",
+          "spunAt": "2027-01-01T00:01:12.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000137",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006137",
+          "label": "結果137",
+          "spunAt": "2027-01-01T00:01:14.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000138",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006138",
+          "label": "結果138",
+          "spunAt": "2027-01-01T00:01:16.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000139",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006139",
+          "label": "結果139",
+          "spunAt": "2027-01-01T00:01:18.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000140",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006140",
+          "label": "結果140",
+          "spunAt": "2027-01-01T00:01:20.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000141",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006141",
+          "label": "結果141",
+          "spunAt": "2027-01-01T00:01:22.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000142",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006142",
+          "label": "結果142",
+          "spunAt": "2027-01-01T00:01:24.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000143",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006143",
+          "label": "結果143",
+          "spunAt": "2027-01-01T00:01:26.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000144",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006144",
+          "label": "結果144",
+          "spunAt": "2027-01-01T00:01:28.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000145",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006145",
+          "label": "結果145",
+          "spunAt": "2027-01-01T00:01:30.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000146",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006146",
+          "label": "結果146",
+          "spunAt": "2027-01-01T00:01:32.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000147",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006147",
+          "label": "結果147",
+          "spunAt": "2027-01-01T00:01:34.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000148",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006148",
+          "label": "結果148",
+          "spunAt": "2027-01-01T00:01:36.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000149",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006149",
+          "label": "結果149",
+          "spunAt": "2027-01-01T00:01:38.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000150",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006150",
+          "label": "結果150",
+          "spunAt": "2027-01-01T00:01:40.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000151",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006151",
+          "label": "結果151",
+          "spunAt": "2027-01-01T00:01:42.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000152",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006152",
+          "label": "結果152",
+          "spunAt": "2027-01-01T00:01:44.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000153",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006153",
+          "label": "結果153",
+          "spunAt": "2027-01-01T00:01:46.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000154",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006154",
+          "label": "結果154",
+          "spunAt": "2027-01-01T00:01:48.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000155",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006155",
+          "label": "結果155",
+          "spunAt": "2027-01-01T00:01:50.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000156",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006156",
+          "label": "結果156",
+          "spunAt": "2027-01-01T00:01:52.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000157",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006157",
+          "label": "結果157",
+          "spunAt": "2027-01-01T00:01:54.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000158",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006158",
+          "label": "結果158",
+          "spunAt": "2027-01-01T00:01:56.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000159",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006159",
+          "label": "結果159",
+          "spunAt": "2027-01-01T00:01:58.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000160",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006160",
+          "label": "結果160",
+          "spunAt": "2027-01-01T00:02:00.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000161",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006161",
+          "label": "結果161",
+          "spunAt": "2027-01-01T00:02:02.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000162",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006162",
+          "label": "結果162",
+          "spunAt": "2027-01-01T00:02:04.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000163",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006163",
+          "label": "結果163",
+          "spunAt": "2027-01-01T00:02:06.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000164",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006164",
+          "label": "結果164",
+          "spunAt": "2027-01-01T00:02:08.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000165",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006165",
+          "label": "結果165",
+          "spunAt": "2027-01-01T00:02:10.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000166",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006166",
+          "label": "結果166",
+          "spunAt": "2027-01-01T00:02:12.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000167",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006167",
+          "label": "結果167",
+          "spunAt": "2027-01-01T00:02:14.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000168",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006168",
+          "label": "結果168",
+          "spunAt": "2027-01-01T00:02:16.000Z"
+        },
+        {
+          "id": "30000000-0000-4000-8000-000000000169",
+          "rouletteID": "10000000-0000-4000-8000-000000000060",
+          "itemID": "20000000-0000-4000-8000-000000006169",
+          "label": "結果169",
+          "spunAt": "2027-01-01T00:02:18.000Z"
+        }
+      ],
+      "historyFiles": [
+        "{\"formatVersion\": 1, \"deviceID\": \"bbbbbbbb-0000-4000-8000-00000000000b\", \"deviceKind\": \"phone\", \"results\": [{\"id\": \"30000000-0000-4000-8000-000000000200\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006200\", \"label\": \"\\u7d50\\u679c200\", \"spunAt\": \"2027-01-01T00:00:01.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000201\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006201\", \"label\": \"\\u7d50\\u679c201\", \"spunAt\": \"2027-01-01T00:00:03.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000202\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006202\", \"label\": \"\\u7d50\\u679c202\", \"spunAt\": \"2027-01-01T00:00:05.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000203\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006203\", \"label\": \"\\u7d50\\u679c203\", \"spunAt\": \"2027-01-01T00:00:07.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000204\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006204\", \"label\": \"\\u7d50\\u679c204\", \"spunAt\": \"2027-01-01T00:00:09.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000205\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006205\", \"label\": \"\\u7d50\\u679c205\", \"spunAt\": \"2027-01-01T00:00:11.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000206\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006206\", \"label\": \"\\u7d50\\u679c206\", \"spunAt\": \"2027-01-01T00:00:13.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000207\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006207\", \"label\": \"\\u7d50\\u679c207\", \"spunAt\": \"2027-01-01T00:00:15.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000208\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006208\", \"label\": \"\\u7d50\\u679c208\", \"spunAt\": \"2027-01-01T00:00:17.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000209\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006209\", \"label\": \"\\u7d50\\u679c209\", \"spunAt\": \"2027-01-01T00:00:19.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000210\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006210\", \"label\": \"\\u7d50\\u679c210\", \"spunAt\": \"2027-01-01T00:00:21.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000211\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006211\", \"label\": \"\\u7d50\\u679c211\", \"spunAt\": \"2027-01-01T00:00:23.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000212\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006212\", \"label\": \"\\u7d50\\u679c212\", \"spunAt\": \"2027-01-01T00:00:25.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000213\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006213\", \"label\": \"\\u7d50\\u679c213\", \"spunAt\": \"2027-01-01T00:00:27.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000214\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006214\", \"label\": \"\\u7d50\\u679c214\", \"spunAt\": \"2027-01-01T00:00:29.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000215\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006215\", \"label\": \"\\u7d50\\u679c215\", \"spunAt\": \"2027-01-01T00:00:31.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000216\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006216\", \"label\": \"\\u7d50\\u679c216\", \"spunAt\": \"2027-01-01T00:00:33.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000217\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006217\", \"label\": \"\\u7d50\\u679c217\", \"spunAt\": \"2027-01-01T00:00:35.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000218\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006218\", \"label\": \"\\u7d50\\u679c218\", \"spunAt\": \"2027-01-01T00:00:37.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000219\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006219\", \"label\": \"\\u7d50\\u679c219\", \"spunAt\": \"2027-01-01T00:00:39.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000220\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006220\", \"label\": \"\\u7d50\\u679c220\", \"spunAt\": \"2027-01-01T00:00:41.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000221\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006221\", \"label\": \"\\u7d50\\u679c221\", \"spunAt\": \"2027-01-01T00:00:43.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000222\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006222\", \"label\": \"\\u7d50\\u679c222\", \"spunAt\": \"2027-01-01T00:00:45.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000223\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006223\", \"label\": \"\\u7d50\\u679c223\", \"spunAt\": \"2027-01-01T00:00:47.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000224\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006224\", \"label\": \"\\u7d50\\u679c224\", \"spunAt\": \"2027-01-01T00:00:49.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000225\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006225\", \"label\": \"\\u7d50\\u679c225\", \"spunAt\": \"2027-01-01T00:00:51.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000226\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006226\", \"label\": \"\\u7d50\\u679c226\", \"spunAt\": \"2027-01-01T00:00:53.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000227\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006227\", \"label\": \"\\u7d50\\u679c227\", \"spunAt\": \"2027-01-01T00:00:55.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000228\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006228\", \"label\": \"\\u7d50\\u679c228\", \"spunAt\": \"2027-01-01T00:00:57.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000229\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006229\", \"label\": \"\\u7d50\\u679c229\", \"spunAt\": \"2027-01-01T00:00:59.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000230\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006230\", \"label\": \"\\u7d50\\u679c230\", \"spunAt\": \"2027-01-01T00:01:01.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000231\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006231\", \"label\": \"\\u7d50\\u679c231\", \"spunAt\": \"2027-01-01T00:01:03.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000232\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006232\", \"label\": \"\\u7d50\\u679c232\", \"spunAt\": \"2027-01-01T00:01:05.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000233\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006233\", \"label\": \"\\u7d50\\u679c233\", \"spunAt\": \"2027-01-01T00:01:07.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000234\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006234\", \"label\": \"\\u7d50\\u679c234\", \"spunAt\": \"2027-01-01T00:01:09.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000235\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006235\", \"label\": \"\\u7d50\\u679c235\", \"spunAt\": \"2027-01-01T00:01:11.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000236\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006236\", \"label\": \"\\u7d50\\u679c236\", \"spunAt\": \"2027-01-01T00:01:13.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000237\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006237\", \"label\": \"\\u7d50\\u679c237\", \"spunAt\": \"2027-01-01T00:01:15.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000238\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006238\", \"label\": \"\\u7d50\\u679c238\", \"spunAt\": \"2027-01-01T00:01:17.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000239\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006239\", \"label\": \"\\u7d50\\u679c239\", \"spunAt\": \"2027-01-01T00:01:19.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000240\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006240\", \"label\": \"\\u7d50\\u679c240\", \"spunAt\": \"2027-01-01T00:01:21.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000241\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006241\", \"label\": \"\\u7d50\\u679c241\", \"spunAt\": \"2027-01-01T00:01:23.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000242\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006242\", \"label\": \"\\u7d50\\u679c242\", \"spunAt\": \"2027-01-01T00:01:25.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000243\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006243\", \"label\": \"\\u7d50\\u679c243\", \"spunAt\": \"2027-01-01T00:01:27.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000244\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006244\", \"label\": \"\\u7d50\\u679c244\", \"spunAt\": \"2027-01-01T00:01:29.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000245\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006245\", \"label\": \"\\u7d50\\u679c245\", \"spunAt\": \"2027-01-01T00:01:31.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000246\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006246\", \"label\": \"\\u7d50\\u679c246\", \"spunAt\": \"2027-01-01T00:01:33.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000247\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006247\", \"label\": \"\\u7d50\\u679c247\", \"spunAt\": \"2027-01-01T00:01:35.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000248\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006248\", \"label\": \"\\u7d50\\u679c248\", \"spunAt\": \"2027-01-01T00:01:37.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000249\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006249\", \"label\": \"\\u7d50\\u679c249\", \"spunAt\": \"2027-01-01T00:01:39.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000250\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006250\", \"label\": \"\\u7d50\\u679c250\", \"spunAt\": \"2027-01-01T00:01:41.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000251\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006251\", \"label\": \"\\u7d50\\u679c251\", \"spunAt\": \"2027-01-01T00:01:43.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000252\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006252\", \"label\": \"\\u7d50\\u679c252\", \"spunAt\": \"2027-01-01T00:01:45.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000253\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006253\", \"label\": \"\\u7d50\\u679c253\", \"spunAt\": \"2027-01-01T00:01:47.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000254\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006254\", \"label\": \"\\u7d50\\u679c254\", \"spunAt\": \"2027-01-01T00:01:49.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000255\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006255\", \"label\": \"\\u7d50\\u679c255\", \"spunAt\": \"2027-01-01T00:01:51.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000256\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006256\", \"label\": \"\\u7d50\\u679c256\", \"spunAt\": \"2027-01-01T00:01:53.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000257\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006257\", \"label\": \"\\u7d50\\u679c257\", \"spunAt\": \"2027-01-01T00:01:55.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000258\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006258\", \"label\": \"\\u7d50\\u679c258\", \"spunAt\": \"2027-01-01T00:01:57.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000259\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006259\", \"label\": \"\\u7d50\\u679c259\", \"spunAt\": \"2027-01-01T00:01:59.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000260\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006260\", \"label\": \"\\u7d50\\u679c260\", \"spunAt\": \"2027-01-01T00:02:01.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000261\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006261\", \"label\": \"\\u7d50\\u679c261\", \"spunAt\": \"2027-01-01T00:02:03.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000262\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006262\", \"label\": \"\\u7d50\\u679c262\", \"spunAt\": \"2027-01-01T00:02:05.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000263\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006263\", \"label\": \"\\u7d50\\u679c263\", \"spunAt\": \"2027-01-01T00:02:07.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000264\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006264\", \"label\": \"\\u7d50\\u679c264\", \"spunAt\": \"2027-01-01T00:02:09.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000265\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006265\", \"label\": \"\\u7d50\\u679c265\", \"spunAt\": \"2027-01-01T00:02:11.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000266\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006266\", \"label\": \"\\u7d50\\u679c266\", \"spunAt\": \"2027-01-01T00:02:13.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000267\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006267\", \"label\": \"\\u7d50\\u679c267\", \"spunAt\": \"2027-01-01T00:02:15.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000268\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006268\", \"label\": \"\\u7d50\\u679c268\", \"spunAt\": \"2027-01-01T00:02:17.000Z\"}, {\"id\": \"30000000-0000-4000-8000-000000000269\", \"rouletteID\": \"10000000-0000-4000-8000-000000000060\", \"itemID\": \"20000000-0000-4000-8000-000000006269\", \"label\": \"\\u7d50\\u679c269\", \"spunAt\": \"2027-01-01T00:02:19.000Z\"}]}"
+      ],
+      "clearedAt": null,
+      "liveRouletteIDs": [
+        "10000000-0000-4000-8000-000000000060"
+      ],
+      "expected": {
+        "merged": [
+          "30000000-0000-4000-8000-000000000269",
+          "30000000-0000-4000-8000-000000000169",
+          "30000000-0000-4000-8000-000000000268",
+          "30000000-0000-4000-8000-000000000168",
+          "30000000-0000-4000-8000-000000000267",
+          "30000000-0000-4000-8000-000000000167",
+          "30000000-0000-4000-8000-000000000266",
+          "30000000-0000-4000-8000-000000000166",
+          "30000000-0000-4000-8000-000000000265",
+          "30000000-0000-4000-8000-000000000165",
+          "30000000-0000-4000-8000-000000000264",
+          "30000000-0000-4000-8000-000000000164",
+          "30000000-0000-4000-8000-000000000263",
+          "30000000-0000-4000-8000-000000000163",
+          "30000000-0000-4000-8000-000000000262",
+          "30000000-0000-4000-8000-000000000162",
+          "30000000-0000-4000-8000-000000000261",
+          "30000000-0000-4000-8000-000000000161",
+          "30000000-0000-4000-8000-000000000260",
+          "30000000-0000-4000-8000-000000000160",
+          "30000000-0000-4000-8000-000000000259",
+          "30000000-0000-4000-8000-000000000159",
+          "30000000-0000-4000-8000-000000000258",
+          "30000000-0000-4000-8000-000000000158",
+          "30000000-0000-4000-8000-000000000257",
+          "30000000-0000-4000-8000-000000000157",
+          "30000000-0000-4000-8000-000000000256",
+          "30000000-0000-4000-8000-000000000156",
+          "30000000-0000-4000-8000-000000000255",
+          "30000000-0000-4000-8000-000000000155",
+          "30000000-0000-4000-8000-000000000254",
+          "30000000-0000-4000-8000-000000000154",
+          "30000000-0000-4000-8000-000000000253",
+          "30000000-0000-4000-8000-000000000153",
+          "30000000-0000-4000-8000-000000000252",
+          "30000000-0000-4000-8000-000000000152",
+          "30000000-0000-4000-8000-000000000251",
+          "30000000-0000-4000-8000-000000000151",
+          "30000000-0000-4000-8000-000000000250",
+          "30000000-0000-4000-8000-000000000150",
+          "30000000-0000-4000-8000-000000000249",
+          "30000000-0000-4000-8000-000000000149",
+          "30000000-0000-4000-8000-000000000248",
+          "30000000-0000-4000-8000-000000000148",
+          "30000000-0000-4000-8000-000000000247",
+          "30000000-0000-4000-8000-000000000147",
+          "30000000-0000-4000-8000-000000000246",
+          "30000000-0000-4000-8000-000000000146",
+          "30000000-0000-4000-8000-000000000245",
+          "30000000-0000-4000-8000-000000000145",
+          "30000000-0000-4000-8000-000000000244",
+          "30000000-0000-4000-8000-000000000144",
+          "30000000-0000-4000-8000-000000000243",
+          "30000000-0000-4000-8000-000000000143",
+          "30000000-0000-4000-8000-000000000242",
+          "30000000-0000-4000-8000-000000000142",
+          "30000000-0000-4000-8000-000000000241",
+          "30000000-0000-4000-8000-000000000141",
+          "30000000-0000-4000-8000-000000000240",
+          "30000000-0000-4000-8000-000000000140",
+          "30000000-0000-4000-8000-000000000239",
+          "30000000-0000-4000-8000-000000000139",
+          "30000000-0000-4000-8000-000000000238",
+          "30000000-0000-4000-8000-000000000138",
+          "30000000-0000-4000-8000-000000000237",
+          "30000000-0000-4000-8000-000000000137",
+          "30000000-0000-4000-8000-000000000236",
+          "30000000-0000-4000-8000-000000000136",
+          "30000000-0000-4000-8000-000000000235",
+          "30000000-0000-4000-8000-000000000135",
+          "30000000-0000-4000-8000-000000000234",
+          "30000000-0000-4000-8000-000000000134",
+          "30000000-0000-4000-8000-000000000233",
+          "30000000-0000-4000-8000-000000000133",
+          "30000000-0000-4000-8000-000000000232",
+          "30000000-0000-4000-8000-000000000132",
+          "30000000-0000-4000-8000-000000000231",
+          "30000000-0000-4000-8000-000000000131",
+          "30000000-0000-4000-8000-000000000230",
+          "30000000-0000-4000-8000-000000000130",
+          "30000000-0000-4000-8000-000000000229",
+          "30000000-0000-4000-8000-000000000129",
+          "30000000-0000-4000-8000-000000000228",
+          "30000000-0000-4000-8000-000000000128",
+          "30000000-0000-4000-8000-000000000227",
+          "30000000-0000-4000-8000-000000000127",
+          "30000000-0000-4000-8000-000000000226",
+          "30000000-0000-4000-8000-000000000126",
+          "30000000-0000-4000-8000-000000000225",
+          "30000000-0000-4000-8000-000000000125",
+          "30000000-0000-4000-8000-000000000224",
+          "30000000-0000-4000-8000-000000000124",
+          "30000000-0000-4000-8000-000000000223",
+          "30000000-0000-4000-8000-000000000123",
+          "30000000-0000-4000-8000-000000000222",
+          "30000000-0000-4000-8000-000000000122",
+          "30000000-0000-4000-8000-000000000221",
+          "30000000-0000-4000-8000-000000000121",
+          "30000000-0000-4000-8000-000000000220",
+          "30000000-0000-4000-8000-000000000120"
+        ],
+        "ownToWrite": [
+          "30000000-0000-4000-8000-000000000100",
+          "30000000-0000-4000-8000-000000000101",
+          "30000000-0000-4000-8000-000000000102",
+          "30000000-0000-4000-8000-000000000103",
+          "30000000-0000-4000-8000-000000000104",
+          "30000000-0000-4000-8000-000000000105",
+          "30000000-0000-4000-8000-000000000106",
+          "30000000-0000-4000-8000-000000000107",
+          "30000000-0000-4000-8000-000000000108",
+          "30000000-0000-4000-8000-000000000109",
+          "30000000-0000-4000-8000-000000000110",
+          "30000000-0000-4000-8000-000000000111",
+          "30000000-0000-4000-8000-000000000112",
+          "30000000-0000-4000-8000-000000000113",
+          "30000000-0000-4000-8000-000000000114",
+          "30000000-0000-4000-8000-000000000115",
+          "30000000-0000-4000-8000-000000000116",
+          "30000000-0000-4000-8000-000000000117",
+          "30000000-0000-4000-8000-000000000118",
+          "30000000-0000-4000-8000-000000000119",
+          "30000000-0000-4000-8000-000000000120",
+          "30000000-0000-4000-8000-000000000121",
+          "30000000-0000-4000-8000-000000000122",
+          "30000000-0000-4000-8000-000000000123",
+          "30000000-0000-4000-8000-000000000124",
+          "30000000-0000-4000-8000-000000000125",
+          "30000000-0000-4000-8000-000000000126",
+          "30000000-0000-4000-8000-000000000127",
+          "30000000-0000-4000-8000-000000000128",
+          "30000000-0000-4000-8000-000000000129",
+          "30000000-0000-4000-8000-000000000130",
+          "30000000-0000-4000-8000-000000000131",
+          "30000000-0000-4000-8000-000000000132",
+          "30000000-0000-4000-8000-000000000133",
+          "30000000-0000-4000-8000-000000000134",
+          "30000000-0000-4000-8000-000000000135",
+          "30000000-0000-4000-8000-000000000136",
+          "30000000-0000-4000-8000-000000000137",
+          "30000000-0000-4000-8000-000000000138",
+          "30000000-0000-4000-8000-000000000139",
+          "30000000-0000-4000-8000-000000000140",
+          "30000000-0000-4000-8000-000000000141",
+          "30000000-0000-4000-8000-000000000142",
+          "30000000-0000-4000-8000-000000000143",
+          "30000000-0000-4000-8000-000000000144",
+          "30000000-0000-4000-8000-000000000145",
+          "30000000-0000-4000-8000-000000000146",
+          "30000000-0000-4000-8000-000000000147",
+          "30000000-0000-4000-8000-000000000148",
+          "30000000-0000-4000-8000-000000000149",
+          "30000000-0000-4000-8000-000000000150",
+          "30000000-0000-4000-8000-000000000151",
+          "30000000-0000-4000-8000-000000000152",
+          "30000000-0000-4000-8000-000000000153",
+          "30000000-0000-4000-8000-000000000154",
+          "30000000-0000-4000-8000-000000000155",
+          "30000000-0000-4000-8000-000000000156",
+          "30000000-0000-4000-8000-000000000157",
+          "30000000-0000-4000-8000-000000000158",
+          "30000000-0000-4000-8000-000000000159",
+          "30000000-0000-4000-8000-000000000160",
+          "30000000-0000-4000-8000-000000000161",
+          "30000000-0000-4000-8000-000000000162",
+          "30000000-0000-4000-8000-000000000163",
+          "30000000-0000-4000-8000-000000000164",
+          "30000000-0000-4000-8000-000000000165",
+          "30000000-0000-4000-8000-000000000166",
+          "30000000-0000-4000-8000-000000000167",
+          "30000000-0000-4000-8000-000000000168",
+          "30000000-0000-4000-8000-000000000169"
+        ]
+      }
+    },
+    {
+      "name": "format.json：読める",
+      "kind": "format",
+      "text": "{ \"app\": \"AppRoulette\", \"formatVersion\": 1 }",
+      "expected": {
+        "result": "ok"
+      }
+    },
+    {
+      "name": "format.json：キー名が大文字でも読める",
+      "kind": "format",
+      "text": "{ \"App\": \"AppRoulette\", \"FormatVersion\": 1 }",
+      "expected": {
+        "result": "ok"
+      }
+    },
+    {
+      "name": "新しい formatVersion の format.json → 同期しない",
+      "kind": "format",
+      "text": "{ \"app\": \"AppRoulette\", \"formatVersion\": 2 }",
+      "expected": {
+        "result": "newerFormatVersion"
+      }
+    },
+    {
+      "name": "ほかのアプリの format.json → 同期フォルダーとして使わない",
+      "kind": "format",
+      "text": "{ \"app\": \"Other\", \"formatVersion\": 1 }",
+      "expected": {
+        "result": "notAppRouletteFolder"
+      }
+    }
+  ]
+}

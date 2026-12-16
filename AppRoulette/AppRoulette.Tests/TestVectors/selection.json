@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "重み付き抽選の対応表。0 以上（有効な重みの合計）未満の整数 r を引いたとき、どの項目が当たるか（累積和）",
-  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテスト（AppRoulette.Tests/Services/SharedTestVectorTests.cs）で全ケース確認済み（2026-12-14）",
   "cases": [
     {
       "name": "重み 1,2,3,(無効),4",

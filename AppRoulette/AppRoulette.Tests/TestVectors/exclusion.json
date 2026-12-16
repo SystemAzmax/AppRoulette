@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "「当たったら除外」の動き。当たった項目の isEnabled を false にする。ただし有効な項目が 1 件なら外さない",
-  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテスト（AppRoulette.Tests/Services/SharedTestVectorTests.cs）で全ケース確認済み（2026-12-14）",
   "cases": [
     {
       "name": "除外モード OFF",

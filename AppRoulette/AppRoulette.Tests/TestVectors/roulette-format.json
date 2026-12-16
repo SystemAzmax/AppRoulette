@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "Windows 版のバックアップ形式 v1 の読み込み。キー名は大文字小文字を区別しない。expected.groups は読み込み後の内容、expected.error は読み込みを断る理由",
-  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテストではまだ確かめていない",
+  "note": "期待値は Windows 版 v1.1.0 の式で計算したもの。Windows 版のテスト（AppRoulette.Tests/Services/SharedTestVectorTests.cs）で全ケース確認済み（2026-12-14）",
   "cases": [
     {
       "name": "標準的なファイル",
