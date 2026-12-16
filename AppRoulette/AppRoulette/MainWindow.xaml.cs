@@ -461,6 +461,28 @@ namespace AppRoulette
             await ViewModel.InitializeCommand.ExecuteAsync(null);
             UpdateItemViewTabVisualState(ItemViewTab.Detail);
             UpdateOperationTabVisualState(isDataSelected: true);
+            FillTemplateMenus();
+        }
+
+        /// <summary>
+        /// 「テンプレートから作成」のメニューに、テンプレートの名前を並べます。
+        /// 選ぶと、そのテンプレートからリストを作ります。
+        /// </summary>
+        private void FillTemplateMenus()
+        {
+            var menus = new[] { TemplateGroupMenu, EmptyListsTemplateMenu };
+            foreach (var menu in menus)
+            {
+                menu.Items.Clear();
+                foreach (var template in ViewModel.Templates)
+                {
+                    var item = new MenuFlyoutItem { Text = template.Name };
+                    item.Click += async (_, _) =>
+                        await ViewModel.AddGroupFromTemplateCommand
+                            .ExecuteAsync(template);
+                    menu.Items.Add(item);
+                }
+            }
         }
 
         /// <summary>

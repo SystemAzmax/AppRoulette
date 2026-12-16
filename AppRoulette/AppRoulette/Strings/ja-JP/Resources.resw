@@ -116,6 +116,9 @@
   <data name="EmptyListsAddButton.Content" xml:space="preserve">
     <value>リストを追加</value>
   </data>
+  <data name="EmptyListsTemplateButton.Content" xml:space="preserve">
+    <value>テンプレートから作成</value>
+  </data>
   <data name="DetailTabButton.Content" xml:space="preserve">
     <value>詳細</value>
   </data>
@@ -195,6 +198,9 @@
   </data>
   <data name="DuplicateGroupButton.Content" xml:space="preserve">
     <value>リストを複製</value>
+  </data>
+  <data name="TemplateGroupButton.Content" xml:space="preserve">
+    <value>テンプレートから作成</value>
   </data>
   <data name="MoveGroupUpButton.Content" xml:space="preserve">
     <value>リストを上へ</value>

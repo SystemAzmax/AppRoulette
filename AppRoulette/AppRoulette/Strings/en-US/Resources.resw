@@ -116,6 +116,9 @@
   <data name="EmptyListsAddButton.Content" xml:space="preserve">
     <value>Add List</value>
   </data>
+  <data name="EmptyListsTemplateButton.Content" xml:space="preserve">
+    <value>From Template</value>
+  </data>
   <data name="DetailTabButton.Content" xml:space="preserve">
     <value>Details</value>
   </data>
@@ -195,6 +198,9 @@
   </data>
   <data name="DuplicateGroupButton.Content" xml:space="preserve">
     <value>Duplicate List</value>
+  </data>
+  <data name="TemplateGroupButton.Content" xml:space="preserve">
+    <value>From Template</value>
   </data>
   <data name="MoveGroupUpButton.Content" xml:space="preserve">
     <value>Move List Up</value>

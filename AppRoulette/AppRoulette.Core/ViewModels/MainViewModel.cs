@@ -112,6 +112,12 @@ public class MainViewModel : ObservableObject
     private RouletteGroup? _lastSpinGroup;
 
     /// <summary>
+    /// リストを作れるテンプレート。
+    /// 初めて <see cref="Templates"/> を読んだときに読みます。
+    /// </summary>
+    private IReadOnlyList<RouletteTemplate>? _templates;
+
+    /// <summary>
     /// ComboBox に表示するグループ一覧を取得します。
     /// </summary>
     public ObservableCollection<RouletteGroup> GroupList
@@ -435,6 +441,27 @@ public class MainViewModel : ObservableObject
     public HistoryViewModel History { get; }
 
     /// <summary>
+    /// テンプレートからリストを作って選択するコマンド。
+    /// 引数は作る元の <see cref="RouletteTemplate"/> です。
+    /// </summary>
+    public IAsyncRelayCommand<RouletteTemplate> AddGroupFromTemplateCommand
+    {
+        get;
+    }
+
+    /// <summary>
+    /// リストを作れるテンプレート（名前は表示言語のもの）を取得します。
+    /// 読めない場合はログに記録し、空の一覧を返します。
+    /// </summary>
+    public IReadOnlyList<RouletteTemplate> Templates =>
+        _templates ??= LoadTemplatesSafely();
+
+    /// <summary>
+    /// テンプレートからリストを作れるかどうかを取得します。
+    /// </summary>
+    public bool HasTemplates => Templates.Count > 0;
+
+    /// <summary>
     /// 同期機能が利用可能（OneDrive フォルダー検出済み）か
     /// どうかを取得します。
     /// </summary>
@@ -558,6 +585,8 @@ public class MainViewModel : ObservableObject
             SyncAllAsync,
             () => IsSyncAvailable);
         ClearHistoryCommand = new AsyncRelayCommand(ClearHistoryAsync);
+        AddGroupFromTemplateCommand =
+            new AsyncRelayCommand<RouletteTemplate>(AddGroupFromTemplateAsync);
 
         EditableItems.CollectionChanged += EditableItems_CollectionChanged;
     }
@@ -1249,16 +1278,56 @@ public class MainViewModel : ObservableObject
     /// <summary>
     /// 新しいグループを追加して選択します。
     /// </summary>
-    private async Task AddGroupAsync()
+    private Task AddGroupAsync() =>
+        AddNewGroupAsync(CoreStrings.NewGroupName, new List<RouletteItem>());
+
+    /// <summary>
+    /// テンプレートの名前とアイテムで新しいグループを作って保存し、選択します。
+    /// </summary>
+    /// <param name="template">作る元のテンプレート。</param>
+    private Task AddGroupFromTemplateAsync(RouletteTemplate? template) =>
+        template is null
+            ? Task.CompletedTask
+            : AddNewGroupAsync(template.Name, template.CreateItems());
+
+    /// <summary>
+    /// テンプレートを読みます。読めない場合はログに記録し、空の一覧を返します。
+    /// </summary>
+    /// <returns>テンプレートの一覧。</returns>
+    private IReadOnlyList<RouletteTemplate> LoadTemplatesSafely()
+    {
+        try
+        {
+            return _templateProvider();
+        }
+        catch (Exception ex)
+        {
+            ApplicationLogger.LogError("テンプレートの読み込み", ex);
+            return Array.Empty<RouletteTemplate>();
+        }
+    }
+
+    /// <summary>
+    /// 新しいグループを一覧の最後に追加して保存し、選択します。
+    /// 保存できなかった場合は、利用者に知らせます。
+    /// </summary>
+    /// <param name="displayName">グループの表示名。</param>
+    /// <param name="items">グループのアイテム。</param>
+    private async Task AddNewGroupAsync(
+        string displayName,
+        List<RouletteItem> items)
     {
         try
         {
             SaveStatusText = CoreStrings.SaveStatus_Saving;
-            var group = CreateNewGroup(
-                CoreStrings.NewGroupName,
-                NextSortOrder(),
-                Now());
+            var group = CreateNewGroup(displayName, NextSortOrder(), Now());
+            group.Items = items;
             await _groupRepository.AddGroupAsync(group);
+            if (items.Count > 0)
+            {
+                await _itemRepository.SaveItemsByGroupAsync(group.Id, items);
+            }
+
             _savedItemsKeys[group.Id] = ItemsKey(group.Items);
 
             GroupList.Add(group);
