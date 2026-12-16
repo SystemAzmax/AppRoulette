@@ -1,7 +1,7 @@
 {
   "version": 1,
   "description": "同期形式 v1 の合わせ方（shared/sync-format.md 3 章、5 章）。kind：merge（3.1）・start（3.3、mode）・resolve（3.5）・history（2.3、3.2）・format（format.json）。ルーレットは同期のファイルと同じ形（2.2）で書く。remoteFiles は roulettes/ のファイル名と中身（文字列）。expected の localRoulettes は一覧の順、localDeleted・writes は id の順、ID の一覧は小文字で並べたもの。writes・localRoulettes などのルーレットは、読んだ内容（2.8 の決まりで読んだもの）で比べる",
-  "note": "期待値は shared/tools/sync_reference.py（sync-format.md の決まりを Python で書いた参照用の実装）で計算したもの。Apple 版のテスト（RouletteCoreTests/SyncMergeVectorTests.swift）で全ケース確認済み（2026-12-16）",
+  "note": "期待値は shared/tools/sync_reference.py（sync-format.md の決まりを Python で書いた参照用の実装）で計算したもの。Apple 版のテスト（RouletteCoreTests/SyncMergeVectorTests.swift）で全ケース確認済み（2026-12-16）。Windows 版のテスト（AppRoulette.Tests/Sync/SyncMergeVectorTests.cs）でも全ケース確認済み（2026-12-16）",
   "cases": [
     {
       "name": "端末の中にだけある → 同期フォルダーに書く（updatedBy が無ければこの端末の ID を入れる）",
