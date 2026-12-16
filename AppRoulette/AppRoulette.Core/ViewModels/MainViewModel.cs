@@ -1,5 +1,6 @@
 using AppRoulette.Models;
 using AppRoulette.Services;
+using AppRoulette.Sync;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using System.Collections.Specialized;
@@ -51,9 +52,23 @@ public class MainViewModel : ObservableObject
     private readonly SyncTimestampStore? _syncTimestampStore;
     private readonly IDialogService? _dialogService;
     private readonly IBackupRepository? _backupRepository;
+    private readonly ISyncDeviceStateStore? _deviceStateStore;
+    private readonly TimeProvider _timeProvider;
+    private readonly Func<IReadOnlyList<RouletteTemplate>> _templateProvider;
 
     private readonly Dictionary<int, CancellationTokenSource> _saveDebounceTokens =
         new();
+
+    /// <summary>
+    /// グループごとの、最後に保存したアイテムの内容（<see cref="ItemsKey"/>）。
+    /// 内容が変わっていないのに保存して、更新日時を進めないようにするために使います。
+    /// </summary>
+    private readonly Dictionary<int, string> _savedItemsKeys = new();
+
+    /// <summary>
+    /// この端末の ID。<see cref="InitializeAsync"/> で覚えている ID に置き換えます。
+    /// </summary>
+    private Guid _deviceId = Guid.NewGuid();
 
     /// <summary>ルーレットアニメーション状態を管理する ViewModel。</summary>
     private SpinAnimationViewModel _spinAnimationViewModel = new();
@@ -119,9 +134,21 @@ public class MainViewModel : ObservableObject
             if (SetProperty(ref _groupList, value))
             {
                 OnPropertyChanged(nameof(SelectedGroupPositionText));
+                OnPropertyChanged(nameof(HasNoGroups));
             }
         }
     }
+
+    /// <summary>
+    /// リストが 1 つも無いかどうかを取得します。
+    /// すべてのリストを削除したときに、「リストがありません」を表示するのに使います。
+    /// </summary>
+    public bool HasNoGroups => GroupList.Count == 0;
+
+    /// <summary>
+    /// この端末の ID（リストを変えた端末として記録するもの）を取得します。
+    /// </summary>
+    public Guid DeviceId => _deviceId;
 
     /// <summary>
     /// 表形式編集 UI に表示するアイテム一覧を取得します。
@@ -288,8 +315,9 @@ public class MainViewModel : ObservableObject
             }
 
             SelectedGroup.ExcludeOnWin = value;
+            Stamp(SelectedGroup, Now());
             OnPropertyChanged();
-            _ = SaveExcludeOnWinSafelyAsync(SelectedGroup.Id, value);
+            _ = SaveExcludeOnWinSafelyAsync(SelectedGroup);
         }
     }
 
@@ -471,6 +499,16 @@ public class MainViewModel : ObservableObject
     /// <param name="backupRepository">
     /// バックアップからの復元で全データを置き換えるリポジトリ。null の場合は復元できません。
     /// </param>
+    /// <param name="deviceStateStore">
+    /// 端末の ID を覚えておく場所。null の場合は、起動のたびに新しい ID を使います。
+    /// </param>
+    /// <param name="timeProvider">
+    /// 今の日時を返すもの。null の場合は <see cref="TimeProvider.System"/>。
+    /// </param>
+    /// <param name="templateProvider">
+    /// 初めて起動したときに入れるテンプレートを返す処理。
+    /// null の場合は <see cref="RouletteTemplates.LoadBundled()"/>。
+    /// </param>
     public MainViewModel(
         IRandomService randomService,
         IItemRepository itemRepository,
@@ -479,7 +517,10 @@ public class MainViewModel : ObservableObject
         ICloudSyncService? cloudSyncService = null,
         SyncTimestampStore? syncTimestampStore = null,
         IDialogService? dialogService = null,
-        IBackupRepository? backupRepository = null)
+        IBackupRepository? backupRepository = null,
+        ISyncDeviceStateStore? deviceStateStore = null,
+        TimeProvider? timeProvider = null,
+        Func<IReadOnlyList<RouletteTemplate>>? templateProvider = null)
     {
         _randomService = randomService;
         _itemRepository = itemRepository;
@@ -489,6 +530,9 @@ public class MainViewModel : ObservableObject
         _syncTimestampStore = syncTimestampStore;
         _dialogService = dialogService;
         _backupRepository = backupRepository;
+        _deviceStateStore = deviceStateStore;
+        _timeProvider = timeProvider ?? TimeProvider.System;
+        _templateProvider = templateProvider ?? RouletteTemplates.LoadBundled;
         InitializeCommand = new AsyncRelayCommand(InitializeAsync);
         SpinCommand = new RelayCommand(Spin, CanSpin);
         ClearItemsCommand = new AsyncRelayCommand(ClearItemsAsync);
@@ -515,13 +559,15 @@ public class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// グループデータを初期化し、SQLite から Items を読み込みます。
-    /// JSON は使用せず、デフォルトの9グループを作成して SQLite から Items を充填します。
+    /// 端末の ID を読み、グループとアイテムを SQLite から読み込みます。
+    /// 初めて起動したときは、テンプレートからリストを作ります。
     /// 前回起動時に選択されたグループを復元します。
     /// 読み込めない場合は、利用者に知らせます。
     /// </summary>
     private async Task InitializeAsync()
     {
+        await LoadDeviceIdAsync();
+
         List<RouletteGroup> groups;
         int lastSelectedGroupId;
         try
@@ -554,21 +600,48 @@ public class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 既定のグループ（Roulette1～9）が無ければ作成し、
+    /// 覚えている端末の ID を読みます。
+    /// 読めない場合はログに記録し、この起動のあいだだけ使う新しい ID のままにします。
+    /// </summary>
+    private async Task LoadDeviceIdAsync()
+    {
+        if (_deviceStateStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var state = await _deviceStateStore.LoadAsync();
+            _deviceId = state.DeviceId;
+            OnPropertyChanged(nameof(DeviceId));
+        }
+        catch (Exception ex)
+        {
+            ApplicationLogger.LogError("端末の ID の読み込み", ex);
+        }
+    }
+
+    /// <summary>
     /// 全グループとそのアイテムを SQLite から読み込みます。
+    /// 初めて起動したとき（リストも削除の記録も無く、初回の準備が済んでいないとき）は、
+    /// テンプレートからリストを作ります。すべて削除したあとは作り直しません。
     /// </summary>
     /// <returns>表示順に並んだグループ一覧。</returns>
     private async Task<List<RouletteGroup>> LoadGroupsAsync()
     {
-        // デフォルトグループを作成（Roulette1～9）
-        var groups = new List<RouletteGroup>(RouletteGroup.GROUP_COUNT);
-        for (var i = 1; i <= RouletteGroup.GROUP_COUNT; i++)
+        var groups = (await _groupRepository.GetGroupsAsync()).ToList();
+        if (!await _appSettingsRepository.GetInitialSetupDoneAsync())
         {
-            groups.Add(new RouletteGroup(i, $"Roulette{i}"));
-        }
+            if (groups.Count == 0
+                && (await _groupRepository.GetDeletedGroupsAsync()).Count == 0)
+            {
+                await AddTemplateGroupsAsync();
+                groups = (await _groupRepository.GetGroupsAsync()).ToList();
+            }
 
-        await _groupRepository.EnsureDefaultGroupsAsync(groups);
-        groups = (await _groupRepository.GetGroupsAsync()).ToList();
+            await _appSettingsRepository.SaveInitialSetupDoneAsync();
+        }
 
         // SQLite から各グループのアイテムを読み込み、グループに充填
         foreach (var group in groups)
@@ -577,14 +650,89 @@ public class MainViewModel : ObservableObject
             group.Items = dbItems
                 .Select(item => new RouletteItem(item.Label)
                 {
+                    Uuid = item.Uuid,
                     Weight = item.Weight,
                     IsEnabled = item.IsEnabled,
                 })
                 .ToList();
+            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
         }
 
         return groups;
     }
+
+    /// <summary>
+    /// テンプレートから、初めて起動したときのリストを作って保存します。
+    /// </summary>
+    private async Task AddTemplateGroupsAsync()
+    {
+        var now = Now();
+        var templates = _templateProvider();
+        for (var i = 0; i < templates.Count; i++)
+        {
+            var group = CreateNewGroup(templates[i].Name, sortOrder: i, now);
+            group.Items = templates[i].CreateItems();
+            await _groupRepository.AddGroupAsync(group);
+            await _itemRepository.SaveItemsByGroupAsync(group.Id, group.Items);
+        }
+    }
+
+    /// <summary>
+    /// 今の日時を、同期で使う精度（ミリ秒まで）で返します。
+    /// </summary>
+    /// <returns>今の日時（UTC）。</returns>
+    private DateTimeOffset Now() =>
+        SyncTimestamp.Truncate(_timeProvider.GetUtcNow());
+
+    /// <summary>
+    /// グループを、この端末が指定した日時に変えたものとして記録します。
+    /// </summary>
+    /// <param name="group">変えたグループ。</param>
+    /// <param name="now">変えた日時。</param>
+    private void Stamp(RouletteGroup group, DateTimeOffset now)
+    {
+        group.UpdatedAt = now;
+        group.UpdatedBy = _deviceId;
+    }
+
+    /// <summary>
+    /// この端末で作る新しいグループを用意します（まだ保存しません）。
+    /// </summary>
+    /// <param name="displayName">表示名。</param>
+    /// <param name="sortOrder">並び順。</param>
+    /// <param name="now">作った日時。</param>
+    /// <returns>新しいグループ。</returns>
+    private RouletteGroup CreateNewGroup(
+        string displayName,
+        long sortOrder,
+        DateTimeOffset now) =>
+        new()
+        {
+            DisplayName = displayName,
+            SortOrder = sortOrder,
+            CreatedAt = now,
+            UpdatedAt = now,
+            UpdatedBy = _deviceId,
+        };
+
+    /// <summary>
+    /// 新しく追加するグループの並び順を返します。
+    /// 今あるグループの最大値の次で、グループが無いときは 0 です。
+    /// </summary>
+    /// <returns>並び順。</returns>
+    private long NextSortOrder() =>
+        GroupList.Count == 0 ? 0 : GroupList.Max(group => group.SortOrder) + 1;
+
+    /// <summary>
+    /// アイテムの内容（ID、重み、有効・無効、名前の並び）を 1 つの文字列にします。
+    /// 保存した内容と変わったかどうかを比べるのに使います。
+    /// </summary>
+    /// <param name="items">アイテムの一覧。</param>
+    /// <returns>内容を表す文字列。</returns>
+    private static string ItemsKey(IEnumerable<RouletteItem> items) =>
+        string.Join('\n', items.Select(item =>
+            $"{SyncFormat.IdText(item.Uuid)}|{item.Weight}"
+            + $"|{(item.IsEnabled ? 1 : 0)}|{item.Name}"));
 
     /// <summary>
     /// エラーを利用者に知らせます。
@@ -748,9 +896,7 @@ public class MainViewModel : ObservableObject
     private async Task ApplyRemoteGroupAsync(
         RouletteGroup group, SyncGroupData remote)
     {
-        group.DisplayName = remote.DisplayName;
-        group.ExcludeOnWin = remote.ExcludeOnWin;
-        group.Items = remote.Items
+        var items = remote.Items
             .Select(i => new RouletteItem(i.Name)
             {
                 Weight = i.Weight,
@@ -759,10 +905,17 @@ public class MainViewModel : ObservableObject
             .Take(RouletteGroup.MAX_ITEM_COUNT)
             .ToList();
 
-        await _groupRepository.SaveGroupNameAsync(
-            group.Id, remote.DisplayName);
+        // 古い同期のファイルには項目の ID が無いため、同じ名前の項目の ID を引き継ぐ
+        CarryOverItemState(group.Items, items, carriesOverEnabledState: false);
+        group.DisplayName = remote.DisplayName;
+        group.ExcludeOnWin = remote.ExcludeOnWin;
+        group.Items = items;
+        Stamp(group, Now());
+
+        await _groupRepository.SaveGroupAsync(group);
         await _itemRepository.SaveItemsByGroupAsync(
             group.Id, group.Items);
+        _savedItemsKeys[group.Id] = ItemsKey(group.Items);
 
         if (_syncTimestampStore is not null)
         {
@@ -838,14 +991,12 @@ public class MainViewModel : ObservableObject
     /// <summary>
     /// 「当たったら除外」設定を保存し、失敗時は利用者に知らせます。
     /// </summary>
-    /// <param name="groupId">保存対象グループの識別子。</param>
-    /// <param name="excludeOnWin">「当たったら除外」の有効状態。</param>
-    private async Task SaveExcludeOnWinSafelyAsync(int groupId, bool excludeOnWin)
+    /// <param name="group">保存対象のグループ。</param>
+    private async Task SaveExcludeOnWinSafelyAsync(RouletteGroup group)
     {
         try
         {
-            await _groupRepository.SaveGroupExcludeOnWinAsync(
-                groupId, excludeOnWin);
+            await _groupRepository.SaveGroupAsync(group);
         }
         catch (Exception ex)
         {
@@ -881,12 +1032,20 @@ public class MainViewModel : ObservableObject
             return;
         }
 
+        if (displayName == SelectedGroup.DisplayName)
+        {
+            // 変わっていなければ、更新日時を進めない
+            UpdateGroupNameUnsavedState();
+            return;
+        }
+
         try
         {
             SaveStatusText = SAVE_STATUS_SAVING;
             SelectedGroup.DisplayName = displayName;
+            Stamp(SelectedGroup, Now());
             OnPropertyChanged(nameof(GroupList));
-            await _groupRepository.SaveGroupNameAsync(SelectedGroup.Id, displayName);
+            await _groupRepository.SaveGroupAsync(SelectedGroup);
             UpdateGroupNameUnsavedState();
             SaveStatusText = SAVE_STATUS_SAVED;
         }
@@ -949,10 +1108,12 @@ public class MainViewModel : ObservableObject
         try
         {
             SaveStatusText = SAVE_STATUS_SAVING;
-            var displayName = DEFAULT_NEW_GROUP_DISPLAY_NAME;
-            var group = await _groupRepository.AddGroupAsync(
-                displayName,
-                GroupList.Count + 1);
+            var group = CreateNewGroup(
+                DEFAULT_NEW_GROUP_DISPLAY_NAME,
+                NextSortOrder(),
+                Now());
+            await _groupRepository.AddGroupAsync(group);
+            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
 
             GroupList.Add(group);
             SelectedGroup = group;
@@ -981,19 +1142,22 @@ public class MainViewModel : ObservableObject
             SaveStatusText = SAVE_STATUS_SAVING;
             var sourceGroup = SelectedGroup;
             var displayName = $"{sourceGroup.DisplayName} Copy";
+
+            // 複製したリストの項目は別の項目なので、新しい ID を付ける
             var copiedItems = sourceGroup.Items
                 .Select(CloneItem)
                 .ToList();
-            var group = await _groupRepository.AddGroupAsync(
-                displayName,
-                GroupList.Count + 1);
+            foreach (var item in copiedItems)
+            {
+                item.Uuid = Guid.NewGuid();
+            }
 
-            group.Items = copiedItems;
-            await _itemRepository.SaveItemsByGroupAsync(group.Id, copiedItems);
-
+            var group = CreateNewGroup(displayName, NextSortOrder(), Now());
             group.ExcludeOnWin = sourceGroup.ExcludeOnWin;
-            await _groupRepository.SaveGroupExcludeOnWinAsync(
-                group.Id, group.ExcludeOnWin);
+            group.Items = copiedItems;
+            await _groupRepository.AddGroupAsync(group);
+            await _itemRepository.SaveItemsByGroupAsync(group.Id, copiedItems);
+            _savedItemsKeys[group.Id] = ItemsKey(copiedItems);
 
             GroupList.Add(group);
             SelectedGroup = group;
@@ -1032,13 +1196,17 @@ public class MainViewModel : ObservableObject
             SaveStatusText = SAVE_STATUS_SAVING;
             var currentIndex = GroupList.IndexOf(group);
 
-            await _groupRepository.DeleteGroupAsync(group.Id);
-            await _itemRepository.DeleteItemsByGroupAsync(group.Id);
-            GroupList.Remove(group);
-            await _groupRepository.SaveGroupOrderAsync(GroupList);
+            // 保存待ちのアイテムが、削除したリストに書き込まれないようにする
+            CancelPendingItemSave(group.Id);
 
-            var nextIndex = Math.Min(currentIndex, GroupList.Count - 1);
-            SelectedGroup = GroupList[nextIndex];
+            // 削除の記録にしてアイテムも消す。ほかのリストの並び順は振り直さない
+            await _groupRepository.DeleteGroupAsync(group.Id, Now(), _deviceId);
+            _savedItemsKeys.Remove(group.Id);
+            GroupList.Remove(group);
+
+            SelectedGroup = GroupList.Count == 0
+                ? null
+                : GroupList[Math.Min(currentIndex, GroupList.Count - 1)];
             SaveStatusText = SAVE_STATUS_SAVED;
             UpdateGroupCommandStates();
         }
@@ -1092,7 +1260,7 @@ public class MainViewModel : ObservableObject
             var oldIndex = GroupList.IndexOf(selectedGroup);
             var newIndex = oldIndex + direction;
             GroupList.Move(oldIndex, newIndex);
-            await _groupRepository.SaveGroupOrderAsync(GroupList);
+            await _groupRepository.SaveGroupOrderAsync(RenumberGroups());
             SelectedGroup = selectedGroup;
             OnPropertyChanged(nameof(SelectedGroupPositionText));
             SaveStatusText = SAVE_STATUS_SAVED;
@@ -1105,10 +1273,36 @@ public class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 並べ替えたあとのグループに、表示順の並び順（0 から）を振り直します。
+    /// 値が変わったグループだけを、この端末が今変えたものとして記録します。
+    /// </summary>
+    /// <returns>並び順が変わったグループの一覧。</returns>
+    private List<RouletteGroup> RenumberGroups()
+    {
+        var now = Now();
+        var changed = new List<RouletteGroup>();
+        for (var i = 0; i < GroupList.Count; i++)
+        {
+            var group = GroupList[i];
+            if (group.SortOrder == i)
+            {
+                continue;
+            }
+
+            group.SortOrder = i;
+            Stamp(group, now);
+            changed.Add(group);
+        }
+
+        return changed;
+    }
+
+    /// <summary>
     /// 選択中のグループを削除できるかどうかを返します。
+    /// 最後の 1 つのリストも削除できます。
     /// </summary>
     /// <returns>削除可能な場合は <c>true</c>。</returns>
-    private bool CanDeleteGroup() => SelectedGroup is not null && GroupList.Count > 1;
+    private bool CanDeleteGroup() => SelectedGroup is not null;
 
     /// <summary>
     /// 選択中のグループを上へ移動できるかどうかを返します。
@@ -1137,6 +1331,8 @@ public class MainViewModel : ObservableObject
         DeleteGroupCommand.NotifyCanExecuteChanged();
         MoveGroupUpCommand.NotifyCanExecuteChanged();
         MoveGroupDownCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(HasNoGroups));
+        OnPropertyChanged(nameof(SelectedGroupPositionText));
     }
 
     /// <summary>
@@ -1481,13 +1677,14 @@ public class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// アイテムの編集用コピーを作成します。
+    /// アイテムの編集用コピーを作成します。ID（UUID）も同じにします。
     /// </summary>
     /// <param name="item">コピー元アイテム。</param>
     /// <returns>コピーされたアイテム。</returns>
     private static RouletteItem CloneItem(RouletteItem item) =>
        new(item.Name)
        {
+           Uuid = item.Uuid,
            Weight = item.Weight,
            IsEnabled = item.IsEnabled,
            CanUnchecked = item.CanUnchecked,
@@ -1570,14 +1767,17 @@ public class MainViewModel : ObservableObject
 
     /// <summary>
     /// テキストから作り直したアイテムに、作り直す前のアイテムのうち
-    /// 同じ名前のものの有効・無効を引き継ぎます。
+    /// 同じ名前のものの ID（UUID）と、指定した場合は有効・無効を引き継ぎます。
     /// 同じ名前のアイテムが複数ある場合は、出てくる順に対応させます。
+    /// ID を引き継ぐのは、履歴が指す項目を変えないためです。
     /// </summary>
     /// <param name="previousItems">作り直す前のアイテム。</param>
     /// <param name="items">作り直したアイテム。</param>
-    private static void CarryOverEnabledState(
+    /// <param name="carriesOverEnabledState">有効・無効も引き継ぐ場合は <c>true</c>。</param>
+    private static void CarryOverItemState(
         IEnumerable<RouletteItem> previousItems,
-        IEnumerable<RouletteItem> items)
+        IEnumerable<RouletteItem> items,
+        bool carriesOverEnabledState)
     {
         var remaining = previousItems.ToList();
         foreach (var item in items)
@@ -1589,7 +1789,12 @@ public class MainViewModel : ObservableObject
                 continue;
             }
 
-            item.IsEnabled = previous.IsEnabled;
+            item.Uuid = previous.Uuid;
+            if (carriesOverEnabledState)
+            {
+                item.IsEnabled = previous.IsEnabled;
+            }
+
             remaining.Remove(previous);
         }
     }
@@ -1616,11 +1821,12 @@ public class MainViewModel : ObservableObject
         var items = parsedItems
             .Take(RouletteGroup.MAX_ITEM_COUNT)
             .ToList();
-        if (_carriesOverEnabledState)
-        {
-            // テキストには有効・無効を書かないため、そのままでは全部「有効」に戻ってしまう
-            CarryOverEnabledState(SelectedGroup.Items, items);
-        }
+        // テキストには ID と有効・無効を書かないため、そのままでは
+        // 全部が新しい項目になり、「有効」に戻ってしまう
+        CarryOverItemState(
+            SelectedGroup.Items,
+            items,
+            _carriesOverEnabledState);
 
         SelectedGroup.Items = items;
         ReplaceEditableItems(items);
@@ -1695,6 +1901,8 @@ public class MainViewModel : ObservableObject
 
     /// <summary>
     /// 指定グループのアイテムを SQLite に保存します。
+    /// 最後に保存した内容と同じ場合は、保存せず、更新日時も進めません
+    /// （リストを選んだだけで、ほかの端末の変更より新しく見えないようにするため）。
     /// </summary>
     /// <param name="group">保存対象のグループ。</param>
     /// <param name="cancellationToken">キャンセルトークン。</param>
@@ -1707,8 +1915,18 @@ public class MainViewModel : ObservableObject
         var itemsSnapshot = group.Items
             .Select(CloneItem)
             .ToList();
+        var key = ItemsKey(itemsSnapshot);
+        if (_savedItemsKeys.TryGetValue(group.Id, out var savedKey)
+            && savedKey == key)
+        {
+            SaveStatusText = SAVE_STATUS_SAVED;
+            return;
+        }
 
+        Stamp(group, Now());
         await _itemRepository.SaveItemsByGroupAsync(group.Id, itemsSnapshot);
+        await _groupRepository.SaveGroupAsync(group);
+        _savedItemsKeys[group.Id] = key;
 
         cancellationToken.ThrowIfCancellationRequested();
         SaveStatusText = SAVE_STATUS_SAVED;
@@ -1992,7 +2210,24 @@ public class MainViewModel : ObservableObject
         try
         {
             SaveStatusText = SAVE_STATUS_SAVING;
-            await _backupRepository.ReplaceAllAsync(groups);
+
+            // 復元したリストは、この端末で今作ったリストとして扱う（読んだ順に並べる）
+            var now = Now();
+            for (var i = 0; i < groups.Count; i++)
+            {
+                var group = groups[i];
+                group.SortOrder = i;
+                group.CreatedAt = now;
+                Stamp(group, now);
+            }
+
+            await _backupRepository.ReplaceAllAsync(groups, now, _deviceId);
+
+            _savedItemsKeys.Clear();
+            foreach (var group in groups)
+            {
+                _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            }
 
             GroupList = new ObservableCollection<RouletteGroup>(groups);
             SelectedGroup = GroupList[0];
@@ -2028,6 +2263,18 @@ public class MainViewModel : ObservableObject
     {
         // 取り消しで保存処理が終わると辞書から削除されるため、コピーに対して取り消す
         foreach (var cts in _saveDebounceTokens.Values.ToList())
+        {
+            cts.Cancel();
+        }
+    }
+
+    /// <summary>
+    /// 指定したグループの、デバウンス中で保存待ちのアイテム保存を取り消します。
+    /// </summary>
+    /// <param name="groupId">グループの識別子。</param>
+    private void CancelPendingItemSave(int groupId)
+    {
+        if (_saveDebounceTokens.TryGetValue(groupId, out var cts))
         {
             cts.Cancel();
         }

@@ -59,6 +59,9 @@ public class MainViewModelTests
         FakeGroupRepository fakeGroupRepo = customGroupRepository ?? new FakeGroupRepository();
         FakeAppSettingsRepository fakeSettingsRepository = customSettingsRepository ?? new FakeAppSettingsRepository();
 
+        // SQLite と同じく、リストを削除したらそのアイテムも消す
+        fakeGroupRepo.ItemRepository ??= fakeRepo;
+
         // customRepository が未指定かつ itemCountInGroup1 > 0 の場合、Roulette1にアイテムを設定
         if (customRepository is null && itemCountInGroup1 > 0)
         {
@@ -149,7 +152,9 @@ public class MainViewModelTests
     {
         // Arrange
         var fakeGroupRepo = new FakeGroupRepository();
-        await fakeGroupRepo.SaveGroupNameAsync(1, "仕事用");
+        var storedGroup = (await fakeGroupRepo.GetGroupsAsync())[0];
+        storedGroup.DisplayName = "仕事用";
+        await fakeGroupRepo.SaveGroupAsync(storedGroup);
         var sut = CreateSut(customGroupRepository: fakeGroupRepo);
 
         // Act
@@ -163,10 +168,19 @@ public class MainViewModelTests
     [Fact]
     public async Task InitializeAsync_グループが空の場合_SelectedGroupがnullになる()
     {
-        // 新しい InitializeAsync では常にデフォルト3グループが作成されるため、
-        // このテストは意図的にスキップします
-        // (廃止予定: 新アーキテクチャでは常に3グループが存在)
-        await Task.CompletedTask;
+        // Arrange：すべてのリストを削除したあとの起動（初回の準備は済んでいる）
+        var settings = new FakeAppSettingsRepository { InitialSetupDone = true };
+        var sut = CreateSut(
+            customGroupRepository: new FakeGroupRepository(initialGroupCount: 0),
+            customSettingsRepository: settings);
+
+        // Act
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Null(sut.SelectedGroup);
+        Assert.Empty(sut.GroupList);
+        Assert.True(sut.HasNoGroups);
     }
 
     // ---------------------------------------------------------------
@@ -925,10 +939,13 @@ public class MainViewModelTests
         await sut.RestoreBackupAsync(CreateBackupJsonForRestore());
         await Task.Delay(100);
 
-        var items = await itemRepo.GetItemsByGroupAsync(2);
+        // 復元したリストは新しく追加するため、元の 2 件目とは番号が違う
+        var restoredItems = await itemRepo.GetItemsByGroupAsync(sut.GroupList[1].Id);
+        var oldItems = await itemRepo.GetItemsByGroupAsync(2);
 
         // Assert
-        Assert.Equal(new[] { "カレー" }, items.Select(item => item.Label));
+        Assert.Equal(new[] { "カレー" }, restoredItems.Select(item => item.Label));
+        Assert.Empty(oldItems);
     }
 
     [Fact]

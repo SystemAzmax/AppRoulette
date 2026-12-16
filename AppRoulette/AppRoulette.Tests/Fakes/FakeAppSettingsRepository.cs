@@ -42,4 +42,25 @@ internal class FakeAppSettingsRepository : IAppSettingsRepository
         LastSavedGroupId = groupId;
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// 初回のテンプレートを入れるかどうかの判定を済ませたかを取得または設定します。
+    /// </summary>
+    public bool InitialSetupDone { get; set; }
+
+    /// <summary>
+    /// 初回の判定を済ませたかを返します。
+    /// </summary>
+    /// <returns><see cref="InitialSetupDone"/> の値。</returns>
+    public Task<bool> GetInitialSetupDoneAsync() =>
+        Task.FromResult(InitialSetupDone);
+
+    /// <summary>
+    /// 初回の判定を済ませたことを記録します。
+    /// </summary>
+    public Task SaveInitialSetupDoneAsync()
+    {
+        InitialSetupDone = true;
+        return Task.CompletedTask;
+    }
 }

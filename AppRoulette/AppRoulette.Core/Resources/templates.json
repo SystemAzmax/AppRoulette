@@ -1,0 +1,39 @@
+{
+  "version": 1,
+  "note": "Windows 版にはテンプレートがない（初回は空のリスト Roulette1〜9）。これは Apple 版だけで使う。項目数・重みの制限は Windows 版と同じ（30 件まで、重み 1〜5）",
+  "templates": [
+    {
+      "id": "lunch",
+      "name": { "ja": "今日のランチ", "en": "Today's Lunch" },
+      "items": [
+        { "name": { "ja": "カレー", "en": "Curry" }, "weight": 1 },
+        { "name": { "ja": "ラーメン", "en": "Ramen" }, "weight": 1 },
+        { "name": { "ja": "寿司", "en": "Sushi" }, "weight": 1 },
+        { "name": { "ja": "パスタ", "en": "Pasta" }, "weight": 1 },
+        { "name": { "ja": "定食", "en": "Set Meal" }, "weight": 1 },
+        { "name": { "ja": "サンドイッチ", "en": "Sandwich" }, "weight": 1 }
+      ]
+    },
+    {
+      "id": "janken",
+      "name": { "ja": "じゃんけん", "en": "Rock Paper Scissors" },
+      "items": [
+        { "name": { "ja": "グー", "en": "Rock" }, "weight": 1 },
+        { "name": { "ja": "チョキ", "en": "Scissors" }, "weight": 1 },
+        { "name": { "ja": "パー", "en": "Paper" }, "weight": 1 }
+      ]
+    },
+    {
+      "id": "dice",
+      "name": { "ja": "サイコロ（1〜6）", "en": "Dice (1-6)" },
+      "items": [
+        { "name": { "ja": "1", "en": "1" }, "weight": 1 },
+        { "name": { "ja": "2", "en": "2" }, "weight": 1 },
+        { "name": { "ja": "3", "en": "3" }, "weight": 1 },
+        { "name": { "ja": "4", "en": "4" }, "weight": 1 },
+        { "name": { "ja": "5", "en": "5" }, "weight": 1 },
+        { "name": { "ja": "6", "en": "6" }, "weight": 1 }
+      ]
+    }
+  ]
+}

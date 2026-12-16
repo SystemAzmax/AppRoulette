@@ -1,27 +1,40 @@
-using Microsoft.Data.Sqlite;
 using AppRoulette.Models;
+using AppRoulette.Sync;
+using Microsoft.Data.Sqlite;
 
 namespace AppRoulette.Services;
 
 /// <summary>
-/// SQLite を使用した <see cref="IGroupRepository"/> の実装です。
+/// SQLite を使ってグループ（リスト）を保存するリポジトリです。
+/// 削除したグループは行を残し、削除の記録（<c>DeletedAt</c>）として使います。
 /// </summary>
 public class SqliteGroupRepository : IGroupRepository
 {
+    /// <summary>グループを読むときに選ぶ列。</summary>
+    private const string GROUP_COLUMNS = @"
+        Id, DisplayName, ExcludeOnWin, SortOrder,
+        Uuid, CreatedAt, UpdatedAt, UpdatedBy";
+
     private readonly string _connectionString;
 
     /// <summary>
-    /// <see cref="SqliteGroupRepository"/> を初期化します。
+    /// アプリのデータベースを使用して初期化します。
     /// </summary>
     public SqliteGroupRepository()
+        : this(DatabaseInitializer.GetConnectionString())
     {
-        _connectionString = DatabaseInitializer.GetConnectionString();
     }
 
     /// <summary>
-    /// 有効なグループ一覧を表示順で非同期に取得します。
+    /// 接続先のデータベースを指定して初期化します。
     /// </summary>
-    /// <returns>有効なグループ一覧。</returns>
+    /// <param name="connectionString">データベースの接続文字列。</param>
+    public SqliteGroupRepository(string connectionString)
+    {
+        _connectionString = connectionString;
+    }
+
+    /// <inheritdoc />
     public async Task<IReadOnlyList<RouletteGroup>> GetGroupsAsync()
     {
         var groups = new List<RouletteGroup>();
@@ -30,154 +43,149 @@ public class SqliteGroupRepository : IGroupRepository
         await connection.OpenAsync();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = @"
-            SELECT Id, DisplayName, ExcludeOnWin
+        command.CommandText = $@"
+            SELECT {GROUP_COLUMNS}
             FROM Groups
             WHERE IsDeleted = 0
-            ORDER BY SortOrder, Id";
+            ORDER BY SortOrder, CreatedAt, Uuid";
 
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
             groups.Add(new RouletteGroup(reader.GetInt32(0), reader.GetString(1))
             {
-                ExcludeOnWin = reader.GetInt32(2) != 0
+                ExcludeOnWin = reader.GetInt32(2) != 0,
+                SortOrder = reader.GetInt64(3),
+                Uuid = ReadGuid(reader, 4) ?? Guid.NewGuid(),
+                CreatedAt = ReadTime(reader, 5),
+                UpdatedAt = ReadTime(reader, 6),
+                UpdatedBy = ReadGuid(reader, 7),
             });
         }
 
         return groups;
     }
 
-    /// <summary>
-    /// 既定グループが未登録の場合に補完します。
-    /// </summary>
-    /// <param name="groups">補完対象の既定グループ一覧。</param>
-    public async Task EnsureDefaultGroupsAsync(IReadOnlyList<RouletteGroup> groups)
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<SyncDeletedRoulette>>
+        GetDeletedGroupsAsync()
     {
-        await using var connection = new SqliteConnection(_connectionString);
-        await connection.OpenAsync();
-
-        foreach (var group in groups)
-        {
-            await using var command = connection.CreateCommand();
-            command.CommandText = @"
-                INSERT INTO Groups (Id, DisplayName, SortOrder, IsDeleted)
-                VALUES (@id, @displayName, @sortOrder, 0)
-                ON CONFLICT(Id) DO NOTHING";
-            command.Parameters.AddWithValue("@id", group.Id);
-            command.Parameters.AddWithValue("@displayName", group.DisplayName);
-            command.Parameters.AddWithValue("@sortOrder", group.Id);
-
-            await command.ExecuteNonQueryAsync();
-        }
-    }
-
-    /// <summary>
-    /// 保存済みのグループ名を非同期で取得します。
-    /// </summary>
-    /// <returns>グループIDと表示名の対応表。</returns>
-    public async Task<IReadOnlyDictionary<int, string>> GetGroupNamesAsync()
-    {
-        var groupNames = new Dictionary<int, string>();
+        var deleted = new List<SyncDeletedRoulette>();
 
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
 
         await using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id, DisplayName FROM Groups ORDER BY Id";
+        command.CommandText = @"
+            SELECT Uuid, DeletedAt, UpdatedBy
+            FROM Groups
+            WHERE IsDeleted = 1 AND DeletedAt IS NOT NULL AND Uuid IS NOT NULL";
 
         await using var reader = await command.ExecuteReaderAsync();
         while (await reader.ReadAsync())
         {
-            groupNames[reader.GetInt32(0)] = reader.GetString(1);
+            if (ReadGuid(reader, 0) is not { } id)
+            {
+                continue;
+            }
+
+            deleted.Add(new SyncDeletedRoulette
+            {
+                Id = id,
+                UpdatedAt = ReadTime(reader, 1),
+                UpdatedBy = ReadGuid(reader, 2),
+            });
         }
 
-        return groupNames;
+        return deleted;
     }
 
-    /// <summary>
-    /// 指定されたグループ名を非同期で保存します。
-    /// </summary>
-    /// <param name="groupId">保存対象グループの識別子。</param>
-    /// <param name="displayName">保存する表示名。</param>
-    public async Task SaveGroupNameAsync(int groupId, string displayName)
+    /// <inheritdoc />
+    public async Task SaveGroupAsync(RouletteGroup group)
     {
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
 
         await using var command = connection.CreateCommand();
         command.CommandText = @"
-            INSERT INTO Groups (Id, DisplayName)
-            VALUES (@id, @displayName)
-            ON CONFLICT(Id) DO UPDATE SET DisplayName = excluded.DisplayName";
-        command.Parameters.AddWithValue("@id", groupId);
-        command.Parameters.AddWithValue("@displayName", displayName);
+            UPDATE Groups SET
+                DisplayName = @displayName,
+                ExcludeOnWin = @excludeOnWin,
+                SortOrder = @sortOrder,
+                UpdatedAt = @updatedAt,
+                UpdatedBy = @updatedBy
+            WHERE Id = @id";
+        command.Parameters.AddWithValue("@id", group.Id);
+        command.Parameters.AddWithValue("@displayName", group.DisplayName);
+        command.Parameters.AddWithValue(
+            "@excludeOnWin",
+            group.ExcludeOnWin ? 1 : 0);
+        AddOrderParameters(command, group);
 
         await command.ExecuteNonQueryAsync();
     }
 
-    /// <summary>
-    /// 指定されたグループの「当たったら除外」設定を非同期で保存します。
-    /// </summary>
-    /// <param name="groupId">保存対象グループの識別子。</param>
-    /// <param name="excludeOnWin">「当たったら除外」の有効状態。</param>
-    public async Task SaveGroupExcludeOnWinAsync(int groupId, bool excludeOnWin)
+    /// <inheritdoc />
+    public async Task AddGroupAsync(RouletteGroup group)
     {
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
 
         await using var command = connection.CreateCommand();
-        command.CommandText =
-            "UPDATE Groups SET ExcludeOnWin = @excludeOnWin WHERE Id = @id";
-        command.Parameters.AddWithValue("@id", groupId);
-        command.Parameters.AddWithValue("@excludeOnWin", excludeOnWin ? 1 : 0);
-
-        await command.ExecuteNonQueryAsync();
+        AddGroupCommand.Prepare(command, group);
+        group.Id = Convert.ToInt32(await command.ExecuteScalarAsync());
     }
 
-    /// <summary>
-    /// 新しいグループを非同期で追加します。
-    /// </summary>
-    /// <param name="displayName">追加するグループの表示名。</param>
-    /// <param name="sortOrder">追加するグループの表示順。</param>
-    /// <returns>追加されたグループ。</returns>
-    public async Task<RouletteGroup> AddGroupAsync(string displayName, int sortOrder)
+    /// <inheritdoc />
+    public async Task DeleteGroupAsync(
+        int groupId,
+        DateTimeOffset deletedAt,
+        Guid deletedBy)
     {
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
+        await using var transaction = connection.BeginTransaction();
 
-        await using var command = connection.CreateCommand();
-        command.CommandText = @"
-            INSERT INTO Groups (DisplayName, SortOrder, IsDeleted)
-            VALUES (@displayName, @sortOrder, 0)
-            RETURNING Id";
-        command.Parameters.AddWithValue("@displayName", displayName);
-        command.Parameters.AddWithValue("@sortOrder", sortOrder);
+        try
+        {
+            await using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+                command.CommandText = @"
+                    UPDATE Groups SET
+                        IsDeleted = 1,
+                        DeletedAt = @deletedAt,
+                        UpdatedAt = @deletedAt,
+                        UpdatedBy = @deletedBy
+                    WHERE Id = @id";
+                command.Parameters.AddWithValue("@id", groupId);
+                command.Parameters.AddWithValue(
+                    "@deletedAt",
+                    SyncTimestamp.Format(deletedAt));
+                command.Parameters.AddWithValue(
+                    "@deletedBy",
+                    SyncFormat.IdText(deletedBy));
+                await command.ExecuteNonQueryAsync();
+            }
 
-        var id = Convert.ToInt32(await command.ExecuteScalarAsync());
-        return new RouletteGroup(id, displayName);
+            await using (var command = connection.CreateCommand())
+            {
+                command.Transaction = transaction;
+                command.CommandText = "DELETE FROM Items WHERE [GroupId] = @id";
+                command.Parameters.AddWithValue("@id", groupId);
+                await command.ExecuteNonQueryAsync();
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
-    /// <summary>
-    /// 指定されたグループを非同期で削除済みにします。
-    /// </summary>
-    /// <param name="groupId">削除対象グループの識別子。</param>
-    public async Task DeleteGroupAsync(int groupId)
-    {
-        await using var connection = new SqliteConnection(_connectionString);
-        await connection.OpenAsync();
-
-        await using var command = connection.CreateCommand();
-        command.CommandText = "UPDATE Groups SET IsDeleted = 1 WHERE Id = @id";
-        command.Parameters.AddWithValue("@id", groupId);
-
-        await command.ExecuteNonQueryAsync();
-    }
-
-    /// <summary>
-    /// グループ一覧の表示順を非同期で保存します。
-    /// </summary>
-    /// <param name="groups">表示順を保存するグループ一覧。</param>
+    /// <inheritdoc />
     public async Task SaveGroupOrderAsync(IReadOnlyList<RouletteGroup> groups)
     {
         await using var connection = new SqliteConnection(_connectionString);
@@ -186,14 +194,18 @@ public class SqliteGroupRepository : IGroupRepository
 
         try
         {
-            for (var i = 0; i < groups.Count; i++)
+            foreach (var group in groups)
             {
                 await using var command = connection.CreateCommand();
                 command.Transaction = transaction;
-                command.CommandText =
-                    "UPDATE Groups SET SortOrder = @sortOrder WHERE Id = @id";
-                command.Parameters.AddWithValue("@sortOrder", i + 1);
-                command.Parameters.AddWithValue("@id", groups[i].Id);
+                command.CommandText = @"
+                    UPDATE Groups SET
+                        SortOrder = @sortOrder,
+                        UpdatedAt = @updatedAt,
+                        UpdatedBy = @updatedBy
+                    WHERE Id = @id";
+                command.Parameters.AddWithValue("@id", group.Id);
+                AddOrderParameters(command, group);
 
                 await command.ExecuteNonQueryAsync();
             }
@@ -205,5 +217,93 @@ public class SqliteGroupRepository : IGroupRepository
             await transaction.RollbackAsync();
             throw;
         }
+    }
+
+    /// <summary>
+    /// 並び順、更新日時、更新した端末のパラメーターを足します。
+    /// </summary>
+    /// <param name="command">SQL のコマンド。</param>
+    /// <param name="group">保存するグループ。</param>
+    private static void AddOrderParameters(
+        SqliteCommand command,
+        RouletteGroup group)
+    {
+        command.Parameters.AddWithValue("@sortOrder", group.SortOrder);
+        command.Parameters.AddWithValue(
+            "@updatedAt",
+            SyncTimestamp.Format(group.UpdatedAt));
+        command.Parameters.AddWithValue(
+            "@updatedBy",
+            group.UpdatedBy is { } updatedBy
+                ? SyncFormat.IdText(updatedBy)
+                : DBNull.Value);
+    }
+
+    /// <summary>
+    /// UUID の列を読みます。
+    /// </summary>
+    /// <param name="reader">読み取り中の結果。</param>
+    /// <param name="ordinal">列の番号。</param>
+    /// <returns>UUID。無い・読めなければ <c>null</c>。</returns>
+    internal static Guid? ReadGuid(SqliteDataReader reader, int ordinal) =>
+        !reader.IsDBNull(ordinal)
+        && SyncFormat.TryParseGuid(reader.GetString(ordinal), out var id)
+            ? id
+            : null;
+
+    /// <summary>
+    /// 日時の列を読みます。
+    /// </summary>
+    /// <param name="reader">読み取り中の結果。</param>
+    /// <param name="ordinal">列の番号。</param>
+    /// <returns>日時。無い・読めなければ 1970 年 1 月 1 日。</returns>
+    internal static DateTimeOffset ReadTime(
+        SqliteDataReader reader,
+        int ordinal) =>
+        !reader.IsDBNull(ordinal)
+        && SyncTimestamp.TryParse(reader.GetString(ordinal), out var time)
+            ? time
+            : DateTimeOffset.UnixEpoch;
+}
+
+/// <summary>
+/// グループを 1 件追加する SQL を組み立てます
+/// （<see cref="SqliteGroupRepository"/> と
+/// <see cref="SqliteBackupRepository"/> で使う）。
+/// </summary>
+internal static class AddGroupCommand
+{
+    /// <summary>
+    /// グループを追加し、番号を返す SQL とパラメーターを設定します。
+    /// </summary>
+    /// <param name="command">SQL のコマンド。</param>
+    /// <param name="group">追加するグループ。</param>
+    public static void Prepare(SqliteCommand command, RouletteGroup group)
+    {
+        command.CommandText = @"
+            INSERT INTO Groups (
+                DisplayName, SortOrder, IsDeleted, ExcludeOnWin,
+                Uuid, CreatedAt, UpdatedAt, UpdatedBy)
+            VALUES (
+                @displayName, @sortOrder, 0, @excludeOnWin,
+                @uuid, @createdAt, @updatedAt, @updatedBy)
+            RETURNING Id";
+        command.Parameters.AddWithValue("@displayName", group.DisplayName);
+        command.Parameters.AddWithValue("@sortOrder", group.SortOrder);
+        command.Parameters.AddWithValue(
+            "@excludeOnWin",
+            group.ExcludeOnWin ? 1 : 0);
+        command.Parameters.AddWithValue("@uuid", SyncFormat.IdText(group.Uuid));
+        command.Parameters.AddWithValue(
+            "@createdAt",
+            SyncTimestamp.Format(group.CreatedAt));
+        command.Parameters.AddWithValue(
+            "@updatedAt",
+            SyncTimestamp.Format(group.UpdatedAt));
+        command.Parameters.AddWithValue(
+            "@updatedBy",
+            group.UpdatedBy is { } updatedBy
+                ? SyncFormat.IdText(updatedBy)
+                : DBNull.Value);
     }
 }

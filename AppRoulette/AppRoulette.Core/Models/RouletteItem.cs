@@ -17,6 +17,12 @@ public class RouletteItem : ObservableObject, IWeighted
     private bool _canUnchecked = true;
 
     /// <summary>
+    /// 同期で使う項目の ID（UUID）を取得または設定します。
+    /// 履歴が項目を指すのに使います。
+    /// </summary>
+    public Guid Uuid { get; set; } = Guid.NewGuid();
+
+    /// <summary>
     /// アイテムの表示名を取得または設定します。
     /// </summary>
     public string Name

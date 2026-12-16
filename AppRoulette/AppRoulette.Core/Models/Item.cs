@@ -13,6 +13,11 @@ public class Item
     public int Id { get; set; }
 
     /// <summary>
+    /// 同期で使う項目の ID（UUID）。
+    /// </summary>
+    public Guid Uuid { get; set; } = Guid.NewGuid();
+
+    /// <summary>
     /// アイテムの表示ラベル。
     /// </summary>
     public string Label { get; set; } = string.Empty;

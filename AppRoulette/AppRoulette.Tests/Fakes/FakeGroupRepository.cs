@@ -1,15 +1,43 @@
 using AppRoulette.Models;
 using AppRoulette.Services;
+using AppRoulette.Sync;
 
 namespace AppRoulette.Tests.Fakes;
 
 /// <summary>
 /// テスト用の <see cref="IGroupRepository"/> フェイク実装です。
+/// 既定では、今の版から上げた PC と同じく、空のリスト Roulette1〜9 を持って始まります。
 /// </summary>
 internal class FakeGroupRepository : IGroupRepository
 {
-    private readonly List<GroupRecord> _groups = new();
+    /// <summary>既定で持っているリストの数（今の版から上げた PC の Roulette1〜9）。</summary>
+    public const int DEFAULT_GROUP_COUNT = 9;
+
+    /// <summary>既定で持っているリストの作成日時。</summary>
+    public static readonly DateTimeOffset INITIAL_TIME =
+        new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+
+    private readonly List<RouletteGroup> _groups = new();
+    private readonly List<SyncDeletedRoulette> _deleted = new();
     private int _nextId = 1;
+
+    /// <summary>
+    /// 指定した数の空のリスト（Roulette1〜）を持つフェイクを作ります。
+    /// </summary>
+    /// <param name="initialGroupCount">最初に持っているリストの数。</param>
+    public FakeGroupRepository(int initialGroupCount = DEFAULT_GROUP_COUNT)
+    {
+        for (var i = 0; i < initialGroupCount; i++)
+        {
+            _groups.Add(new RouletteGroup(_nextId, $"Roulette{_nextId}")
+            {
+                SortOrder = i,
+                CreatedAt = INITIAL_TIME,
+                UpdatedAt = INITIAL_TIME,
+            });
+            _nextId++;
+        }
+    }
 
     /// <summary>
     /// グループ一覧の取得で例外を投げるかどうかを取得または設定します。
@@ -22,9 +50,33 @@ internal class FakeGroupRepository : IGroupRepository
     public bool ShouldFailOnAdd { get; set; }
 
     /// <summary>
-    /// 有効なグループ一覧を表示順で非同期に取得します。
+    /// リストを削除したときに、そのアイテムも消すアイテムのフェイクを取得または設定します。
+    /// SQLite の実装と同じく、削除の記録にするときにアイテムを消すためです。
     /// </summary>
-    /// <returns>有効なグループ一覧。</returns>
+    public FakeItemRepository? ItemRepository { get; set; }
+
+    /// <summary>
+    /// <see cref="SaveGroupAsync"/> が呼ばれた回数を取得します。
+    /// </summary>
+    public int SaveGroupCallCount { get; private set; }
+
+    /// <summary>
+    /// 保存している削除の記録を取得します。
+    /// </summary>
+    public IReadOnlyList<SyncDeletedRoulette> DeletedGroups => _deleted;
+
+    /// <summary>
+    /// 保存しているグループ（削除していないもの）を、表示順で取得します。
+    /// </summary>
+    public IReadOnlyList<RouletteGroup> StoredGroups => Ordered().ToList();
+
+    /// <summary>
+    /// 削除の記録を足します（以前に削除したことがある状態を作るのに使います）。
+    /// </summary>
+    /// <param name="deleted">足す削除の記録。</param>
+    public void AddDeletedGroup(SyncDeletedRoulette deleted) => _deleted.Add(deleted);
+
+    /// <inheritdoc />
     public Task<IReadOnlyList<RouletteGroup>> GetGroupsAsync()
     {
         if (ShouldFailOnLoad)
@@ -32,187 +84,126 @@ internal class FakeGroupRepository : IGroupRepository
             throw new IOException("テスト用の読み込み失敗");
         }
 
-        var groups = _groups
-            .Where(g => !g.IsDeleted)
-            .OrderBy(g => g.SortOrder)
-            .ThenBy(g => g.Id)
-            .Select(g => new RouletteGroup(g.Id, g.DisplayName)
-            {
-                ExcludeOnWin = g.ExcludeOnWin
-            })
-            .ToList();
-
+        var groups = Ordered().Select(Copy).ToList();
         return Task.FromResult((IReadOnlyList<RouletteGroup>)groups);
     }
 
-    /// <summary>
-    /// 既定グループが未登録の場合に補完します。
-    /// </summary>
-    /// <param name="groups">補完対象の既定グループ一覧。</param>
-    public Task EnsureDefaultGroupsAsync(IReadOnlyList<RouletteGroup> groups)
+    /// <inheritdoc />
+    public Task<IReadOnlyList<SyncDeletedRoulette>> GetDeletedGroupsAsync() =>
+        Task.FromResult((IReadOnlyList<SyncDeletedRoulette>)_deleted.ToList());
+
+    /// <inheritdoc />
+    public Task SaveGroupAsync(RouletteGroup group)
     {
-        foreach (var group in groups)
+        SaveGroupCallCount++;
+        var stored = _groups.FirstOrDefault(g => g.Id == group.Id);
+        if (stored is not null)
         {
-            if (_groups.All(g => g.Id != group.Id))
-            {
-                _groups.Add(new GroupRecord(
-                    group.Id,
-                    group.DisplayName,
-                    group.Id,
-                    isDeleted: false));
-                _nextId = Math.Max(_nextId, group.Id + 1);
-            }
+            CopyValues(group, stored);
         }
 
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// 保存済みのグループ名を非同期で取得します。
-    /// </summary>
-    /// <returns>グループIDと表示名の対応表。</returns>
-    public Task<IReadOnlyDictionary<int, string>> GetGroupNamesAsync() =>
-        Task.FromResult((IReadOnlyDictionary<int, string>)_groups
-            .Where(g => !g.IsDeleted)
-            .ToDictionary(g => g.Id, g => g.DisplayName));
-
-    /// <summary>
-    /// 指定されたグループ名を非同期で保存します。
-    /// </summary>
-    /// <param name="groupId">保存対象グループの識別子。</param>
-    /// <param name="displayName">保存する表示名。</param>
-    public Task SaveGroupNameAsync(int groupId, string displayName)
-    {
-        var group = _groups.FirstOrDefault(g => g.Id == groupId);
-        if (group is not null)
-        {
-            group.DisplayName = displayName;
-        }
-        else
-        {
-            _groups.Add(new GroupRecord(groupId, displayName, groupId, isDeleted: false));
-            _nextId = Math.Max(_nextId, groupId + 1);
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// 指定されたグループの「当たったら除外」設定を非同期で保存します。
-    /// </summary>
-    /// <param name="groupId">保存対象グループの識別子。</param>
-    /// <param name="excludeOnWin">「当たったら除外」の有効状態。</param>
-    public Task SaveGroupExcludeOnWinAsync(int groupId, bool excludeOnWin)
-    {
-        var group = _groups.FirstOrDefault(g => g.Id == groupId);
-        if (group is not null)
-        {
-            group.ExcludeOnWin = excludeOnWin;
-        }
-
-        return Task.CompletedTask;
-    }
-
-    /// <summary>
-    /// 新しいグループを非同期で追加します。
-    /// </summary>
-    /// <param name="displayName">追加するグループの表示名。</param>
-    /// <param name="sortOrder">追加するグループの表示順。</param>
-    /// <returns>追加されたグループ。</returns>
-    public Task<RouletteGroup> AddGroupAsync(string displayName, int sortOrder)
+    /// <inheritdoc />
+    public Task AddGroupAsync(RouletteGroup group)
     {
         if (ShouldFailOnAdd)
         {
             throw new IOException("テスト用の保存失敗");
         }
 
-        var group = new GroupRecord(_nextId++, displayName, sortOrder, isDeleted: false);
-        _groups.Add(group);
-        return Task.FromResult(new RouletteGroup(group.Id, group.DisplayName));
+        group.Id = _nextId++;
+        _groups.Add(Copy(group));
+        return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// 指定されたグループを非同期で削除済みにします。
-    /// </summary>
-    /// <param name="groupId">削除対象グループの識別子。</param>
-    public Task DeleteGroupAsync(int groupId)
+    /// <inheritdoc />
+    public Task DeleteGroupAsync(int groupId, DateTimeOffset deletedAt, Guid deletedBy)
     {
-        var group = _groups.FirstOrDefault(g => g.Id == groupId);
-        if (group is not null)
+        var stored = _groups.FirstOrDefault(g => g.Id == groupId);
+        if (stored is not null)
         {
-            group.IsDeleted = true;
+            _groups.Remove(stored);
+            _ = ItemRepository?.DeleteItemsByGroupAsync(groupId);
+            _deleted.Add(new SyncDeletedRoulette
+            {
+                Id = stored.Uuid,
+                UpdatedAt = deletedAt,
+                UpdatedBy = deletedBy,
+            });
         }
 
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    /// グループ一覧の表示順を非同期で保存します。
-    /// </summary>
-    /// <param name="groups">表示順を保存するグループ一覧。</param>
+    /// <inheritdoc />
     public Task SaveGroupOrderAsync(IReadOnlyList<RouletteGroup> groups)
     {
-        for (var i = 0; i < groups.Count; i++)
+        foreach (var group in groups)
         {
-            var group = _groups.First(g => g.Id == groups[i].Id);
-            group.SortOrder = i + 1;
+            var stored = _groups.First(g => g.Id == group.Id);
+            stored.SortOrder = group.SortOrder;
+            stored.UpdatedAt = group.UpdatedAt;
+            stored.UpdatedBy = group.UpdatedBy;
         }
 
         return Task.CompletedTask;
     }
 
     /// <summary>
-    /// 全グループを削除済みにしたうえで、指定したグループ一覧で置き換えます。
+    /// 今のグループを削除の記録にしたうえで、指定したグループ一覧を追加します。
     /// <see cref="FakeBackupRepository"/> から呼び出します。
     /// </summary>
     /// <param name="groups">置き換え後のグループ一覧（表示順）。</param>
-    public void ReplaceAll(IReadOnlyList<RouletteGroup> groups)
+    /// <param name="replacedAt">置き換えた日時。</param>
+    /// <param name="deviceId">置き換えた端末の ID。</param>
+    public void ReplaceAll(
+        IReadOnlyList<RouletteGroup> groups,
+        DateTimeOffset replacedAt,
+        Guid deviceId)
     {
-        foreach (var record in _groups)
+        foreach (var stored in _groups.ToList())
         {
-            record.IsDeleted = true;
+            _ = DeleteGroupAsync(stored.Id, replacedAt, deviceId);
         }
 
-        for (var i = 0; i < groups.Count; i++)
+        foreach (var group in groups)
         {
-            var group = groups[i];
-            var record = _groups.FirstOrDefault(g => g.Id == group.Id);
-            if (record is null)
-            {
-                record = new GroupRecord(group.Id, group.DisplayName, i + 1, isDeleted: false);
-                _groups.Add(record);
-            }
-
-            record.DisplayName = group.DisplayName;
-            record.SortOrder = i + 1;
-            record.IsDeleted = false;
-            record.ExcludeOnWin = group.ExcludeOnWin;
-            _nextId = Math.Max(_nextId, group.Id + 1);
+            _ = AddGroupAsync(group);
         }
     }
 
-    private sealed class GroupRecord
+    /// <summary>
+    /// 削除していないグループを表示順で返します。
+    /// </summary>
+    private IEnumerable<RouletteGroup> Ordered() =>
+        _groups
+            .OrderBy(g => g.SortOrder)
+            .ThenBy(g => g.CreatedAt)
+            .ThenBy(g => SyncFormat.IdText(g.Uuid), StringComparer.Ordinal);
+
+    /// <summary>
+    /// アイテムを含まないグループのコピーを作ります。
+    /// </summary>
+    private static RouletteGroup Copy(RouletteGroup group)
     {
-        public GroupRecord(
-            int id,
-            string displayName,
-            int sortOrder,
-            bool isDeleted)
-        {
-            Id = id;
-            DisplayName = displayName;
-            SortOrder = sortOrder;
-            IsDeleted = isDeleted;
-        }
+        var copy = new RouletteGroup(group.Id, group.DisplayName);
+        CopyValues(group, copy);
+        return copy;
+    }
 
-        public int Id { get; }
-
-        public string DisplayName { get; set; }
-
-        public int SortOrder { get; set; }
-
-        public bool IsDeleted { get; set; }
-
-        public bool ExcludeOnWin { get; set; }
+    /// <summary>
+    /// グループの値（アイテムと番号を除く）を写します。
+    /// </summary>
+    private static void CopyValues(RouletteGroup source, RouletteGroup target)
+    {
+        target.Uuid = source.Uuid;
+        target.DisplayName = source.DisplayName;
+        target.ExcludeOnWin = source.ExcludeOnWin;
+        target.SortOrder = source.SortOrder;
+        target.CreatedAt = source.CreatedAt;
+        target.UpdatedAt = source.UpdatedAt;
+        target.UpdatedBy = source.UpdatedBy;
     }
 }

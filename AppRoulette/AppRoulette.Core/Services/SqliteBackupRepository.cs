@@ -1,4 +1,5 @@
 using AppRoulette.Models;
+using AppRoulette.Sync;
 using Microsoft.Data.Sqlite;
 
 namespace AppRoulette.Services;
@@ -29,7 +30,10 @@ public class SqliteBackupRepository : IBackupRepository
     }
 
     /// <inheritdoc />
-    public async Task ReplaceAllAsync(IReadOnlyList<RouletteGroup> groups)
+    public async Task ReplaceAllAsync(
+        IReadOnlyList<RouletteGroup> groups,
+        DateTimeOffset replacedAt,
+        Guid deviceId)
     {
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
@@ -37,11 +41,23 @@ public class SqliteBackupRepository : IBackupRepository
 
         try
         {
-            // 既定グループの再作成を防ぐため、既存のグループは行を残して削除済みにする
+            // 今のリストは行を残して削除の記録にする（同期で、ほかの端末からも消すため）
             await using (var deleteGroupsCommand = connection.CreateCommand())
             {
                 deleteGroupsCommand.Transaction = transaction;
-                deleteGroupsCommand.CommandText = "UPDATE Groups SET IsDeleted = 1";
+                deleteGroupsCommand.CommandText = @"
+                    UPDATE Groups SET
+                        IsDeleted = 1,
+                        DeletedAt = @replacedAt,
+                        UpdatedAt = @replacedAt,
+                        UpdatedBy = @deviceId
+                    WHERE IsDeleted = 0";
+                deleteGroupsCommand.Parameters.AddWithValue(
+                    "@replacedAt",
+                    SyncTimestamp.Format(replacedAt));
+                deleteGroupsCommand.Parameters.AddWithValue(
+                    "@deviceId",
+                    SyncFormat.IdText(deviceId));
                 await deleteGroupsCommand.ExecuteNonQueryAsync();
             }
 
@@ -52,27 +68,14 @@ public class SqliteBackupRepository : IBackupRepository
                 await deleteItemsCommand.ExecuteNonQueryAsync();
             }
 
-            for (var i = 0; i < groups.Count; i++)
+            foreach (var group in groups)
             {
-                var group = groups[i];
-
                 await using (var groupCommand = connection.CreateCommand())
                 {
                     groupCommand.Transaction = transaction;
-                    groupCommand.CommandText = @"
-                        INSERT INTO Groups (Id, DisplayName, SortOrder, IsDeleted, ExcludeOnWin)
-                        VALUES (@id, @displayName, @sortOrder, 0, @excludeOnWin)
-                        ON CONFLICT(Id) DO UPDATE SET
-                            DisplayName = excluded.DisplayName,
-                            SortOrder = excluded.SortOrder,
-                            IsDeleted = 0,
-                            ExcludeOnWin = excluded.ExcludeOnWin";
-                    groupCommand.Parameters.AddWithValue("@id", group.Id);
-                    groupCommand.Parameters.AddWithValue("@displayName", group.DisplayName);
-                    groupCommand.Parameters.AddWithValue("@sortOrder", i + 1);
-                    groupCommand.Parameters.AddWithValue(
-                        "@excludeOnWin", group.ExcludeOnWin ? 1 : 0);
-                    await groupCommand.ExecuteNonQueryAsync();
+                    AddGroupCommand.Prepare(groupCommand, group);
+                    group.Id = Convert.ToInt32(
+                        await groupCommand.ExecuteScalarAsync());
                 }
 
                 foreach (var item in group.Items)
@@ -80,13 +83,16 @@ public class SqliteBackupRepository : IBackupRepository
                     await using var itemCommand = connection.CreateCommand();
                     itemCommand.Transaction = transaction;
                     itemCommand.CommandText = @"
-                        INSERT INTO Items (Label, Weight, [GroupId], IsEnabled)
-                        VALUES (@label, @weight, @groupId, @isEnabled);";
+                        INSERT INTO Items (
+                            Label, Weight, [GroupId], IsEnabled, Uuid)
+                        VALUES (@label, @weight, @groupId, @isEnabled, @uuid);";
                     itemCommand.Parameters.AddWithValue("@label", item.Name);
                     itemCommand.Parameters.AddWithValue("@weight", item.Weight);
                     itemCommand.Parameters.AddWithValue("@groupId", group.Id);
                     itemCommand.Parameters.AddWithValue(
                         "@isEnabled", item.IsEnabled ? 1 : 0);
+                    itemCommand.Parameters.AddWithValue(
+                        "@uuid", SyncFormat.IdText(item.Uuid));
                     await itemCommand.ExecuteNonQueryAsync();
                 }
             }

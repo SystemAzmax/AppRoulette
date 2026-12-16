@@ -58,6 +58,23 @@
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch" />
 
+            <!-- リストをすべて削除したときの表示（文字は作業 3 でリソースに移す） -->
+            <StackPanel
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Spacing="12"
+                Visibility="{x:Bind ViewModel.HasNoGroups, Mode=OneWay}">
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource SubtitleTextBlockStyle}"
+                    Text="リストがありません" />
+                <Button
+                    HorizontalAlignment="Center"
+                    Style="{StaticResource AccentButtonStyle}"
+                    Content="リストを追加"
+                    Command="{x:Bind ViewModel.AddGroupCommand}" />
+            </StackPanel>
+
         </Grid>
 
         <!-- ===== 中央列：リスト項目タブ（詳細 / テキスト） ===== -->

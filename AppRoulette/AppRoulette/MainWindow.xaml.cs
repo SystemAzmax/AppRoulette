@@ -1,5 +1,6 @@
 using AppRoulette.Models;
 using AppRoulette.Services;
+using AppRoulette.Sync;
 using AppRoulette.ViewModels;
 using AppRoulette.Views;
 using Microsoft.Graphics.Canvas.UI.Xaml;
@@ -109,7 +110,8 @@ namespace AppRoulette
                 new OneDriveFolderSyncService(),
                 new SyncTimestampStore(),
                 _dialogService,
-                new SqliteBackupRepository());
+                new SqliteBackupRepository(),
+                new SyncDeviceStateStore());
 
             ViewModel.PropertyChanged += (_, e) =>
             {

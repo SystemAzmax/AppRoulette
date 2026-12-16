@@ -18,6 +18,11 @@ internal class FakeItemRepository : IItemRepository
     public bool ShouldFailOnSave { get; set; }
 
     /// <summary>
+    /// <see cref="SaveItemsByGroupAsync"/> が呼ばれた回数を取得します。
+    /// </summary>
+    public int SaveItemsCallCount { get; private set; }
+
+    /// <summary>
     /// すべてのアイテムを非同期で取得します。
     /// </summary>
     public Task<List<Item>> GetItemsAsync() =>
@@ -70,6 +75,7 @@ internal class FakeItemRepository : IItemRepository
         int groupId,
         IReadOnlyList<RouletteItem> items)
     {
+        SaveItemsCallCount++;
         if (ShouldFailOnSave)
         {
             throw new IOException("テスト用の保存失敗");
@@ -82,6 +88,7 @@ internal class FakeItemRepository : IItemRepository
             _items.Add(new Item(item.Name, item.Weight, groupId)
             {
                 Id = _nextId++,
+                Uuid = item.Uuid,
                 IsEnabled = item.IsEnabled,
             });
         }

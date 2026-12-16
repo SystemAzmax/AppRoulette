@@ -36,7 +36,10 @@ internal class FakeBackupRepository : IBackupRepository
     /// 全グループとアイテムを置き換えます。
     /// 失敗する設定の場合は、何も変更せずに例外を投げます。
     /// </summary>
-    public Task ReplaceAllAsync(IReadOnlyList<RouletteGroup> groups)
+    public Task ReplaceAllAsync(
+        IReadOnlyList<RouletteGroup> groups,
+        DateTimeOffset replacedAt,
+        Guid deviceId)
     {
         ReplaceAllCallCount++;
         if (_shouldFail)
@@ -44,10 +47,11 @@ internal class FakeBackupRepository : IBackupRepository
             throw new IOException("テスト用の保存失敗");
         }
 
-        _groupRepository.ReplaceAll(groups);
+        _groupRepository.ReplaceAll(groups, replacedAt, deviceId);
         _itemRepository.InitializeWithItems(groups.SelectMany(group => group.Items
             .Select(item => new Item(item.Name, item.Weight, group.Id)
             {
+                Uuid = item.Uuid,
                 IsEnabled = item.IsEnabled,
             })));
 

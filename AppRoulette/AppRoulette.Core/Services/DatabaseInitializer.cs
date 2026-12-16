@@ -1,3 +1,4 @@
+using AppRoulette.Sync;
 using Microsoft.Data.Sqlite;
 
 namespace AppRoulette.Services;
@@ -13,6 +14,11 @@ public class DatabaseInitializer
     /// SQLite データベースファイルの名前。
     /// </summary>
     private const string DB_FILE_NAME = "roulette.db";
+
+    /// <summary>
+    /// 初回のテンプレートを入れるかどうかの判定を済ませたことを覚えておく設定のキー。
+    /// </summary>
+    public const string INITIAL_SETUP_DONE_KEY = "InitialSetupDone";
 
     /// <summary>
     /// データベースが既に初期化済みかどうかを示すフラグ。
@@ -89,7 +95,7 @@ public class DatabaseInitializer
             }
         }
 
-        // 비동기 작업として完了を返す
+        // 非同期の処理として完了を返す
         await Task.CompletedTask;
     }
 
@@ -111,7 +117,12 @@ public class DatabaseInitializer
                 DisplayName TEXT NOT NULL,
                 SortOrder INTEGER NOT NULL DEFAULT 0,
                 IsDeleted INTEGER NOT NULL DEFAULT 0,
-                ExcludeOnWin INTEGER NOT NULL DEFAULT 0
+                ExcludeOnWin INTEGER NOT NULL DEFAULT 0,
+                Uuid TEXT,
+                CreatedAt TEXT,
+                UpdatedAt TEXT,
+                UpdatedBy TEXT,
+                DeletedAt TEXT
             );
 
             CREATE TABLE IF NOT EXISTS Items (
@@ -119,7 +130,8 @@ public class DatabaseInitializer
                 Label TEXT NOT NULL,
                 Weight INTEGER NOT NULL,
                 [GroupId] INTEGER NOT NULL,
-                IsEnabled INTEGER NOT NULL DEFAULT 1
+                IsEnabled INTEGER NOT NULL DEFAULT 1,
+                Uuid TEXT
             );
 
             CREATE TABLE IF NOT EXISTS AppSettings (
@@ -129,18 +141,173 @@ public class DatabaseInitializer
 
         _ = command.ExecuteNonQuery();
 
-        EnsureColumn(connection, "Groups", "SortOrder", "INTEGER NOT NULL DEFAULT 0");
+        if (EnsureColumn(
+                connection,
+                "Groups",
+                "SortOrder",
+                "INTEGER NOT NULL DEFAULT 0"))
+        {
+            // 並び順を持たない、とても古い版のデータは、番号の順に並べる
+            Execute(connection, null, "UPDATE Groups SET SortOrder = Id;");
+        }
+
         EnsureColumn(connection, "Groups", "IsDeleted", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "Groups", "ExcludeOnWin", "INTEGER NOT NULL DEFAULT 0");
         EnsureColumn(connection, "Items", "IsEnabled", "INTEGER NOT NULL DEFAULT 1");
-        using var updateCommand = connection.CreateCommand();
-        updateCommand.CommandText = @"
-            UPDATE Groups
-            SET SortOrder = Id
-            WHERE SortOrder = 0;";
-        _ = updateCommand.ExecuteNonQuery();
+
+        // 同期形式 v1 のための列（S3 で追加）
+        var isUpgrading = EnsureColumn(connection, "Groups", "Uuid", "TEXT");
+        EnsureColumn(connection, "Groups", "CreatedAt", "TEXT");
+        EnsureColumn(connection, "Groups", "UpdatedAt", "TEXT");
+        EnsureColumn(connection, "Groups", "UpdatedBy", "TEXT");
+        EnsureColumn(connection, "Groups", "DeletedAt", "TEXT");
+        EnsureColumn(connection, "Items", "Uuid", "TEXT");
+
+        using var transaction = connection.BeginTransaction();
+        AssignMissingValues(connection, transaction);
+        if (isUpgrading)
+        {
+            MigrateFromVersion1(connection, transaction);
+        }
+
+        Execute(
+            connection,
+            transaction,
+            @"CREATE UNIQUE INDEX IF NOT EXISTS IX_Groups_Uuid
+              ON Groups (Uuid);");
+        transaction.Commit();
 
         connection.Close();
+    }
+
+    /// <summary>
+    /// UUID と日時がまだ無いリストと項目に、新しい値を入れます。
+    /// 今の版より前に作ったデータに使います。
+    /// </summary>
+    /// <param name="connection">SQLite 接続。</param>
+    /// <param name="transaction">トランザクション。</param>
+    private static void AssignMissingValues(
+        SqliteConnection connection,
+        SqliteTransaction transaction)
+    {
+        foreach (var table in new[] { "Groups", "Items" })
+        {
+            foreach (var id in SelectIds(
+                connection,
+                transaction,
+                $"SELECT Id FROM {table} WHERE Uuid IS NULL;"))
+            {
+                using var update = connection.CreateCommand();
+                update.Transaction = transaction;
+                update.CommandText =
+                    $"UPDATE {table} SET Uuid = @uuid WHERE Id = @id;";
+                update.Parameters.AddWithValue(
+                    "@uuid",
+                    SyncFormat.IdText(Guid.NewGuid()));
+                update.Parameters.AddWithValue("@id", id);
+                _ = update.ExecuteNonQuery();
+            }
+        }
+
+        using var stamp = connection.CreateCommand();
+        stamp.Transaction = transaction;
+        stamp.CommandText = @"
+            UPDATE Groups SET CreatedAt = @now WHERE CreatedAt IS NULL;
+            UPDATE Groups SET UpdatedAt = @now WHERE UpdatedAt IS NULL;";
+        stamp.Parameters.AddWithValue(
+            "@now",
+            SyncTimestamp.Format(SyncTimestamp.Now()));
+        _ = stamp.ExecuteNonQuery();
+    }
+
+    /// <summary>
+    /// 今の版より前（同期形式 v1 を持たない版）のデータを移行します。
+    /// 表示中のリストの並び順を 0 から振り直し（2.2）、
+    /// リストがあれば初回のテンプレートは入れないことにします。
+    /// 今の版より前に削除したリストは、削除の記録にはしません（同期には出さない）。
+    /// </summary>
+    /// <param name="connection">SQLite 接続。</param>
+    /// <param name="transaction">トランザクション。</param>
+    private static void MigrateFromVersion1(
+        SqliteConnection connection,
+        SqliteTransaction transaction)
+    {
+        // 古い版は起動のたびに、並び順が 0 のリストを番号の位置に並べていたので、それに合わせる
+        var liveIds = SelectIds(
+            connection,
+            transaction,
+            @"SELECT Id FROM Groups WHERE IsDeleted = 0
+              ORDER BY
+                  CASE WHEN SortOrder = 0 THEN Id ELSE SortOrder END,
+                  Id;");
+        for (var i = 0; i < liveIds.Count; i++)
+        {
+            using var update = connection.CreateCommand();
+            update.Transaction = transaction;
+            update.CommandText =
+                "UPDATE Groups SET SortOrder = @sortOrder WHERE Id = @id;";
+            update.Parameters.AddWithValue("@sortOrder", i);
+            update.Parameters.AddWithValue("@id", liveIds[i]);
+            _ = update.ExecuteNonQuery();
+        }
+
+        var hasGroups = SelectIds(
+            connection,
+            transaction,
+            "SELECT Id FROM Groups LIMIT 1;").Count > 0;
+        if (hasGroups)
+        {
+            using var setting = connection.CreateCommand();
+            setting.Transaction = transaction;
+            setting.CommandText = @"
+                INSERT INTO AppSettings (Key, Value)
+                VALUES (@key, '1')
+                ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value;";
+            setting.Parameters.AddWithValue("@key", INITIAL_SETUP_DONE_KEY);
+            _ = setting.ExecuteNonQuery();
+        }
+    }
+
+    /// <summary>
+    /// 整数の ID を選ぶ SQL を実行し、結果を一覧で取得します。
+    /// </summary>
+    /// <param name="connection">SQLite 接続。</param>
+    /// <param name="transaction">トランザクション。</param>
+    /// <param name="sql">実行する SQL。</param>
+    /// <returns>ID の一覧。</returns>
+    private static List<long> SelectIds(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string sql)
+    {
+        using var select = connection.CreateCommand();
+        select.Transaction = transaction;
+        select.CommandText = sql;
+        using var reader = select.ExecuteReader();
+        var ids = new List<long>();
+        while (reader.Read())
+        {
+            ids.Add(reader.GetInt64(0));
+        }
+
+        return ids;
+    }
+
+    /// <summary>
+    /// 結果を返さない SQL を実行します。
+    /// </summary>
+    /// <param name="connection">SQLite 接続。</param>
+    /// <param name="transaction">トランザクション。無ければ <c>null</c>。</param>
+    /// <param name="sql">実行する SQL。</param>
+    private static void Execute(
+        SqliteConnection connection,
+        SqliteTransaction? transaction,
+        string sql)
+    {
+        using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        _ = command.ExecuteNonQuery();
     }
 
     /// <summary>
@@ -150,7 +317,8 @@ public class DatabaseInitializer
     /// <param name="tableName">対象のテーブル名。</param>
     /// <param name="columnName">追加する列名。</param>
     /// <param name="definition">列定義。</param>
-    private static void EnsureColumn(
+    /// <returns>列を追加した場合は <c>true</c>、もともとあった場合は <c>false</c>。</returns>
+    private static bool EnsureColumn(
         SqliteConnection connection,
         string tableName,
         string columnName,
@@ -167,7 +335,7 @@ public class DatabaseInitializer
                 columnName,
                 StringComparison.OrdinalIgnoreCase))
             {
-                return;
+                return false;
             }
         }
 
@@ -175,5 +343,6 @@ public class DatabaseInitializer
         alterCommand.CommandText =
             $"ALTER TABLE {tableName} ADD COLUMN {columnName} {definition};";
         _ = alterCommand.ExecuteNonQuery();
+        return true;
     }
 }
