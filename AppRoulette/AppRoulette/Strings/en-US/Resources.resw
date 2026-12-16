@@ -75,6 +75,14 @@
     <value>“{0}” was picked!</value>
     <comment>{0}：当たったアイテムの名前</comment>
   </data>
+  <data name="Result_CopyButton" xml:space="preserve">
+    <value>Copy</value>
+    <comment>結果を「リスト名：項目名」でコピーするボタン</comment>
+  </data>
+  <data name="Result_CopiedButton" xml:space="preserve">
+    <value>Copied</value>
+    <comment>結果をコピーしたあとのボタン</comment>
+  </data>
   <data name="CsvExport_Title" xml:space="preserve">
     <value>Export CSV</value>
   </data>
@@ -279,6 +287,12 @@
   </data>
   <data name="AlwaysOnTopToggleButton.Content" xml:space="preserve">
     <value>Always on Top</value>
+  </data>
+  <data name="SpinningLabel.Text" xml:space="preserve">
+    <value>Spinning</value>
+  </data>
+  <data name="SoundEffectsToggleSwitch.Header" xml:space="preserve">
+    <value>Sound Effects</value>
   </data>
   <data name="AppInfoLabel.Text" xml:space="preserve">
     <value>App Info</value>

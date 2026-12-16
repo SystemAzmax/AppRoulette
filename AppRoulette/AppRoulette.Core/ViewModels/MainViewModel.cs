@@ -77,6 +77,9 @@ public class MainViewModel : ObservableObject
 
     private bool _isSpinning;
 
+    /// <summary>回すときの効果音を鳴らすか。</summary>
+    private bool _isSoundEffectsEnabled = true;
+
     private int _selectedItemIndex = -1;
 
     private string _saveStatusText = CoreStrings.SaveStatus_Saved;
@@ -312,6 +315,22 @@ public class MainViewModel : ObservableObject
             Stamp(SelectedGroup, Now());
             OnPropertyChanged();
             _ = SaveExcludeOnWinSafelyAsync(SelectedGroup);
+        }
+    }
+
+    /// <summary>
+    /// 回すときの効果音（境目の「カチッ」と止まったときの「ポーン」）を
+    /// 鳴らすかを取得または設定します。変えたときは保存します。
+    /// </summary>
+    public bool IsSoundEffectsEnabled
+    {
+        get => _isSoundEffectsEnabled;
+        set
+        {
+            if (SetProperty(ref _isSoundEffectsEnabled, value))
+            {
+                _ = SaveSoundEffectsEnabledSafelyAsync(value);
+            }
         }
     }
 
@@ -630,6 +649,7 @@ public class MainViewModel : ObservableObject
     private async Task InitializeAsync()
     {
         await LoadDeviceIdAsync();
+        await LoadSoundEffectsEnabledAsync();
 
         List<RouletteGroup> groups;
         int lastSelectedGroupId;
@@ -662,6 +682,43 @@ public class MainViewModel : ObservableObject
         UpdateGroupCommandStates();
 
         await DownloadOnStartupAsync();
+    }
+
+    /// <summary>
+    /// 効果音を鳴らすかの設定を読みます。
+    /// 読めない場合はログに記録し、鳴らす設定のままにします。
+    /// </summary>
+    private async Task LoadSoundEffectsEnabledAsync()
+    {
+        try
+        {
+            // 読んだ値を保存し直さないよう、フィールドに入れて知らせる
+            _isSoundEffectsEnabled =
+                await _appSettingsRepository.GetSoundEffectsEnabledAsync();
+            OnPropertyChanged(nameof(IsSoundEffectsEnabled));
+        }
+        catch (Exception ex)
+        {
+            ApplicationLogger.LogError("効果音の設定の読み込み", ex);
+        }
+    }
+
+    /// <summary>
+    /// 効果音を鳴らすかの設定を保存します。
+    /// 保存できない場合はログに記録します（この起動の間は変えた設定で動きます）。
+    /// </summary>
+    /// <param name="isEnabled">鳴らす場合は <c>true</c>。</param>
+    private async Task SaveSoundEffectsEnabledSafelyAsync(bool isEnabled)
+    {
+        try
+        {
+            await _appSettingsRepository
+                .SaveSoundEffectsEnabledAsync(isEnabled);
+        }
+        catch (Exception ex)
+        {
+            ApplicationLogger.LogError("効果音の設定の保存", ex);
+        }
     }
 
     /// <summary>
@@ -1018,6 +1075,27 @@ public class MainViewModel : ObservableObject
             _lastSpinGroup = SelectedGroup;
             SelectedItemIndex = wheelItems.ToList().IndexOf(selectedItem);
         }
+    }
+
+    /// <summary>
+    /// 出ている結果を、クリップボードにコピーする 1 行
+    /// 「リスト名：項目名」にして返します。
+    /// </summary>
+    /// <returns>コピーする文字。結果が出ていないときは <c>null</c>。</returns>
+    public string? CreateResultCopyText()
+    {
+        var items = WheelItems;
+        if (SelectedGroup is null
+            || SelectedItemIndex < 0
+            || SelectedItemIndex >= items.Count)
+        {
+            return null;
+        }
+
+        return Text.Format(
+            CoreStrings.Result_CopyTextFormat,
+            SelectedGroup.DisplayName,
+            items[SelectedItemIndex].Name);
     }
 
     /// <summary>

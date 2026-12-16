@@ -14,6 +14,7 @@ using Microsoft.UI;
 using Microsoft.UI.Windowing;
 using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
+using Windows.ApplicationModel.DataTransfer;
 
 namespace AppRoulette
 {
@@ -77,6 +78,9 @@ namespace AppRoulette
 
         /// <summary>確認やメッセージのダイアログを表示するサービス。</summary>
         private readonly IDialogService _dialogService;
+
+        /// <summary>回すときの効果音を鳴らす部品。</summary>
+        private readonly SoundEffectPlayer _soundEffectPlayer = new();
 
         // ---------------------------------------------------------------
         // ViewModel
@@ -151,6 +155,9 @@ namespace AppRoulette
                 Interval = System.TimeSpan.FromMilliseconds(TIMER_INTERVAL_MS),
             };
             _spinTimer.Tick += OnSpinTimerTick;
+
+            // 閉じたら、効果音の部品を片付ける
+            Closed += (_, _) => _soundEffectPlayer.Dispose();
 
             try
             {
@@ -462,6 +469,7 @@ namespace AppRoulette
             UpdateItemViewTabVisualState(ItemViewTab.Detail);
             UpdateOperationTabVisualState(isDataSelected: true);
             FillTemplateMenus();
+            await _soundEffectPlayer.InitializeAsync();
         }
 
         /// <summary>
@@ -818,16 +826,41 @@ namespace AppRoulette
         private async void OnSpinTimerTick(object? sender, object e)
         {
             var spinAnimation = ViewModel.SpinAnimation;
+            var previousAngle = spinAnimation.RotationAngle;
             spinAnimation.AdvanceAnimation(TIMER_INTERVAL_MS);
+            PlayTickIfBoundaryPassed(
+                previousAngle, spinAnimation.RotationAngle);
 
             RouletteCanvas.Invalidate();
 
             if (spinAnimation.IsAnimationComplete)
             {
                 _spinTimer.Stop();
+                if (ViewModel.IsSoundEffectsEnabled)
+                {
+                    _soundEffectPlayer.PlayFinish();
+                }
+
                 ViewModel.IsSpinning = false;
                 await ViewModel.RecordSpinResultAsync();
                 await ShowResultDialogAsync();
+            }
+        }
+
+        /// <summary>
+        /// 回転角度が変わる間に扇形の境目がインジケーターを通ったら、
+        /// 効果音の設定が ON のときに「カチッ」を鳴らします。
+        /// </summary>
+        /// <param name="previousAngle">変わる前の回転角度（ラジアン）。</param>
+        /// <param name="currentAngle">変わった後の回転角度（ラジアン）。</param>
+        private void PlayTickIfBoundaryPassed(
+            float previousAngle, float currentAngle)
+        {
+            if (ViewModel.IsSoundEffectsEnabled
+                && WheelBoundaries.CountCrossings(
+                    ViewModel.WheelItems, previousAngle, currentAngle) > 0)
+            {
+                _soundEffectPlayer.PlayTick();
             }
         }
 
@@ -884,8 +917,36 @@ namespace AppRoulette
                 FontSize = 14,
             };
 
+            // 結果を「リスト名：項目名」の 1 行でコピーするボタン。
+            // 「当たったら除外」で盤面が変わる前に、コピーする文字を作っておく
+            var copyText = ViewModel.CreateResultCopyText();
+            var copyButton = new Button
+            {
+                Content = AppStrings.Get("Result_CopyButton"),
+                Width = button.Width,
+                Height = button.Height,
+                FontSize = button.FontSize,
+                IsEnabled = copyText is not null,
+            };
+            copyButton.Click += (sender, e) =>
+            {
+                if (copyText is not null && TryCopyToClipboard(copyText))
+                {
+                    copyButton.Content = AppStrings.Get("Result_CopiedButton");
+                }
+            };
+
+            var buttonPanel = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                Spacing = stackPanel.Spacing,
+                HorizontalAlignment = HorizontalAlignment.Center,
+            };
+            buttonPanel.Children.Add(copyButton);
+            buttonPanel.Children.Add(button);
+
             stackPanel.Children.Add(textBlock);
-            stackPanel.Children.Add(button);
+            stackPanel.Children.Add(buttonPanel);
 
             var dialog = new ContentDialog
             {
@@ -905,6 +966,32 @@ namespace AppRoulette
             // 「当たったら除外」モードの場合は当選アイテムを除外して再描画
             ViewModel.ExcludeWinnerIfNeeded();
             RouletteCanvas.Invalidate();
+        }
+
+        /// <summary>
+        /// 文字をクリップボードにコピーします。
+        /// コピーできないときは、ログに記録して <c>false</c> を返します。
+        /// </summary>
+        /// <param name="text">コピーする文字。</param>
+        /// <returns>コピーできたら <c>true</c>。</returns>
+        private static bool TryCopyToClipboard(string text)
+        {
+            try
+            {
+                var package = new DataPackage();
+                package.SetText(text);
+                Clipboard.SetContent(package);
+
+                // アプリを閉じたあとも貼り付けられるようにする
+                Clipboard.Flush();
+                return true;
+            }
+            catch (Exception ex)
+            {
+                // ほかのアプリがクリップボードを使っているときなど
+                ApplicationLogger.LogError("結果のコピー", ex);
+                return false;
+            }
         }
 
         /// <summary>

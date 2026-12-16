@@ -9,6 +9,15 @@ public class SqliteAppSettingsRepository : IAppSettingsRepository
 {
     private const string LAST_SELECTED_GROUP_ID_KEY = "LastSelectedGroupId";
 
+    /// <summary>効果音を鳴らすかの設定のキー。</summary>
+    private const string SOUND_EFFECTS_ENABLED_KEY = "SoundEffectsEnabled";
+
+    /// <summary>設定値で「はい」を表す文字。</summary>
+    private const string TRUE_VALUE = "1";
+
+    /// <summary>設定値で「いいえ」を表す文字。</summary>
+    private const string FALSE_VALUE = "0";
+
     private readonly string _connectionString;
 
     /// <summary>
@@ -59,11 +68,22 @@ public class SqliteAppSettingsRepository : IAppSettingsRepository
 
     /// <inheritdoc />
     public async Task<bool> GetInitialSetupDoneAsync() =>
-        await GetValueAsync(DatabaseInitializer.INITIAL_SETUP_DONE_KEY) == "1";
+        await GetValueAsync(DatabaseInitializer.INITIAL_SETUP_DONE_KEY)
+            == TRUE_VALUE;
 
     /// <inheritdoc />
     public Task SaveInitialSetupDoneAsync() =>
-        SaveValueAsync(DatabaseInitializer.INITIAL_SETUP_DONE_KEY, "1");
+        SaveValueAsync(DatabaseInitializer.INITIAL_SETUP_DONE_KEY, TRUE_VALUE);
+
+    /// <inheritdoc />
+    public async Task<bool> GetSoundEffectsEnabledAsync() =>
+        await GetValueAsync(SOUND_EFFECTS_ENABLED_KEY) != FALSE_VALUE;
+
+    /// <inheritdoc />
+    public Task SaveSoundEffectsEnabledAsync(bool isEnabled) =>
+        SaveValueAsync(
+            SOUND_EFFECTS_ENABLED_KEY,
+            isEnabled ? TRUE_VALUE : FALSE_VALUE);
 
     /// <summary>
     /// 設定値を非同期で取得します。

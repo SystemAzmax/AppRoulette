@@ -241,4 +241,8 @@
   <data name="RestoreExcluded_ConfirmButton" xml:space="preserve">
     <value>Reset</value>
   </data>
+  <data name="Result_CopyTextFormat" xml:space="preserve">
+    <value>{0}: {1}</value>
+    <comment>クリップボードにコピーする結果。{0}：リスト名、{1}：当たったアイテムの名前</comment>
+  </data>
 </root>

@@ -27,4 +27,16 @@ public interface IAppSettingsRepository
     /// 初回のテンプレートを入れるかどうかの判定を済ませたことを非同期で保存します。
     /// </summary>
     Task SaveInitialSetupDoneAsync();
+
+    /// <summary>
+    /// 回すときの効果音を鳴らすかを非同期で取得します。
+    /// </summary>
+    /// <returns>鳴らす場合は <c>true</c>。保存していない場合も <c>true</c>。</returns>
+    Task<bool> GetSoundEffectsEnabledAsync();
+
+    /// <summary>
+    /// 回すときの効果音を鳴らすかを非同期で保存します。
+    /// </summary>
+    /// <param name="isEnabled">鳴らす場合は <c>true</c>。</param>
+    Task SaveSoundEffectsEnabledAsync(bool isEnabled);
 }

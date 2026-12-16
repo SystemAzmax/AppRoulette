@@ -784,6 +784,16 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
 
+                    <!-- 回すとき -->
+                    <TextBlock
+                        x:Uid="SpinningLabel"
+                        Margin="0,8,0,0"
+                        FontSize="12"
+                        FontWeight="SemiBold" />
+                    <ToggleSwitch
+                        x:Uid="SoundEffectsToggleSwitch"
+                        IsOn="{x:Bind ViewModel.IsSoundEffectsEnabled, Mode=TwoWay}" />
+
                     <!-- アプリの情報 -->
                     <TextBlock
                         x:Uid="AppInfoLabel"

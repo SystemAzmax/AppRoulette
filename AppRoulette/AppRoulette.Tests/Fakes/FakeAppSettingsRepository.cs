@@ -63,4 +63,39 @@ internal class FakeAppSettingsRepository : IAppSettingsRepository
         InitialSetupDone = true;
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// 効果音を鳴らすかの設定を取得または設定します。既定は <c>true</c>。
+    /// </summary>
+    public bool SoundEffectsEnabled { get; set; } = true;
+
+    /// <summary>
+    /// SaveSoundEffectsEnabledAsync() が呼び出された回数を取得します。
+    /// </summary>
+    public int SaveSoundEffectsEnabledCallCount { get; private set; }
+
+    /// <summary>
+    /// 効果音の設定を読むときに失敗させるかを取得または設定します。
+    /// </summary>
+    public bool ShouldFailOnLoadSoundEffects { get; set; }
+
+    /// <summary>
+    /// 効果音を鳴らすかの設定を返します。
+    /// </summary>
+    /// <returns><see cref="SoundEffectsEnabled"/> の値。</returns>
+    public Task<bool> GetSoundEffectsEnabledAsync() =>
+        ShouldFailOnLoadSoundEffects
+            ? Task.FromException<bool>(new IOException("テスト用の読み込み失敗"))
+            : Task.FromResult(SoundEffectsEnabled);
+
+    /// <summary>
+    /// 効果音を鳴らすかの設定を記録します。呼び出し回数をカウントします。
+    /// </summary>
+    /// <param name="isEnabled">鳴らす場合は <c>true</c>。</param>
+    public Task SaveSoundEffectsEnabledAsync(bool isEnabled)
+    {
+        SaveSoundEffectsEnabledCallCount++;
+        SoundEffectsEnabled = isEnabled;
+        return Task.CompletedTask;
+    }
 }

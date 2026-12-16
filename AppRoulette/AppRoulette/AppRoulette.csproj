@@ -29,6 +29,9 @@
     <Content Include="ThirdPartyNotices.txt" CopyToOutputDirectory="PreserveNewest" />
     <!-- exe のアイコンと同じものを、ウィンドウとタスクバーのアイコンにも使う（App.xaml.cs で読み込む） -->
     <Content Include="Copilot_20260614_202528.ico" CopyToOutputDirectory="PreserveNewest" />
+    <!-- 回すときの効果音（SoundEffectPlayer で読み込む）。
+         Apple 版の AppRoulette/Sounds と同じファイルを置く（Apple 版の tools/generate_sounds.py で作ったもの） -->
+    <Content Include="Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
