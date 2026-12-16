@@ -1,0 +1,242 @@
+using AppRoulette.Resources;
+using AppRoulette.Services;
+using AppRoulette.Sync;
+using CommunityToolkit.Mvvm.ComponentModel;
+using System.Collections.ObjectModel;
+using System.Globalization;
+
+namespace AppRoulette.ViewModels;
+
+/// <summary>
+/// 履歴の 1 行（画面に出すもの）。
+/// </summary>
+/// <param name="Id">回した結果の ID。</param>
+/// <param name="Label">当たった項目名（回したときのもの）。</param>
+/// <param name="SpunAtText">
+/// 回した日時（この PC の時刻で、表示言語の書き方）。
+/// </param>
+public sealed record HistoryEntry(Guid Id, string Label, string SpunAtText);
+
+/// <summary>
+/// 履歴の画面の状態を持つ ViewModel。
+/// この端末で回した結果と、履歴を消した日時を覚え、選択中のリストの履歴を
+/// 新しい順に並べます（<c>shared/sync-format.md</c> 2.3、2.4、3.2）。
+/// </summary>
+public class HistoryViewModel : ObservableObject
+{
+    private readonly IHistoryRepository? _repository;
+    private readonly TimeProvider _timeProvider;
+
+    /// <summary>この端末で回した結果（古い順）。</summary>
+    private List<SyncSpinResult> _ownResults = new();
+
+    /// <summary>履歴を消した日時。一度も消していなければ <c>null</c>。</summary>
+    private DateTimeOffset? _clearedAt;
+
+    private ObservableCollection<HistoryEntry> _entries = new();
+
+    private bool _hasAnyResults;
+
+    /// <summary>
+    /// <see cref="HistoryViewModel"/> を初期化します。
+    /// </summary>
+    /// <param name="repository">
+    /// 履歴を保存する場所。null の場合は保存せず、アプリを閉じると消えます。
+    /// </param>
+    /// <param name="timeProvider">日時を表示する時間帯を返すもの。</param>
+    public HistoryViewModel(
+        IHistoryRepository? repository,
+        TimeProvider timeProvider)
+    {
+        _repository = repository;
+        _timeProvider = timeProvider;
+    }
+
+    /// <summary>
+    /// 選択中のリストの履歴（新しい順）を取得します。
+    /// </summary>
+    public ObservableCollection<HistoryEntry> Entries
+    {
+        get => _entries;
+        private set
+        {
+            if (SetProperty(ref _entries, value))
+            {
+                OnPropertyChanged(nameof(HasEntries));
+                OnPropertyChanged(nameof(HasNoEntries));
+            }
+        }
+    }
+
+    /// <summary>
+    /// 選択中のリストに履歴があるかどうかを取得します。
+    /// </summary>
+    public bool HasEntries => Entries.Count > 0;
+
+    /// <summary>
+    /// 選択中のリストに履歴が無いかどうかを取得します
+    /// （「履歴はありません」を出すのに使います）。
+    /// </summary>
+    public bool HasNoEntries => !HasEntries;
+
+    /// <summary>
+    /// どれかのリストに履歴があるかどうかを取得します
+    /// （「履歴を消去」はすべてのリストの履歴を消すため、これで使えるかを決めます）。
+    /// </summary>
+    public bool HasAnyResults
+    {
+        get => _hasAnyResults;
+        private set => SetProperty(ref _hasAnyResults, value);
+    }
+
+    /// <summary>
+    /// 履歴の件数の決まりを説明する文を取得します。
+    /// </summary>
+    public string FootnoteText => Text.Format(
+        CoreStrings.History_FootnoteFormat,
+        SyncMerge.MAX_MERGED_HISTORY_COUNT);
+
+    /// <summary>
+    /// この端末で回した結果（古い順）を取得します。
+    /// </summary>
+    public IReadOnlyList<SyncSpinResult> OwnResults => _ownResults;
+
+    /// <summary>
+    /// 履歴を消した日時を取得します。一度も消していなければ <c>null</c>。
+    /// </summary>
+    public DateTimeOffset? ClearedAt => _clearedAt;
+
+    /// <summary>
+    /// この端末で回した結果と、履歴を消した日時を読みます。
+    /// </summary>
+    public async Task LoadAsync()
+    {
+        if (_repository is null)
+        {
+            return;
+        }
+
+        _ownResults = (await _repository.GetResultsAsync()).ToList();
+        _clearedAt = await _repository.GetClearedAtAsync();
+    }
+
+    /// <summary>
+    /// 回した結果を追加して保存します。
+    /// 自分の結果は 100 件までにし、それより古いものと、
+    /// 消したリストの結果は消します（3.2 の 1、3）。
+    /// </summary>
+    /// <param name="result">回した結果。</param>
+    /// <param name="liveRouletteIds">端末の中にあるリストの ID。</param>
+    public async Task AddAsync(
+        SyncSpinResult result,
+        IReadOnlySet<Guid> liveRouletteIds)
+    {
+        var kept = SyncMerge.OwnHistoryToWrite(
+            _ownResults.Append(result),
+            _clearedAt,
+            liveRouletteIds);
+        var keptIds = kept.Select(keptResult => keptResult.Id).ToHashSet();
+        var removedIds = _ownResults
+            .Select(own => own.Id)
+            .Where(id => !keptIds.Contains(id))
+            .ToList();
+
+        if (_repository is not null)
+        {
+            if (keptIds.Contains(result.Id))
+            {
+                await _repository.AddResultAsync(result);
+            }
+
+            await _repository.DeleteResultsAsync(removedIds);
+        }
+
+        _ownResults = kept.ToList();
+    }
+
+    /// <summary>
+    /// 削除したリストの、この端末の結果を消します（3.2 の 3）。
+    /// ほかの端末の結果は、画面に出さないだけにします。
+    /// </summary>
+    /// <param name="rouletteId">削除したリストの ID。</param>
+    public async Task RemoveRouletteAsync(Guid rouletteId)
+    {
+        var removedIds = _ownResults
+            .Where(result => result.RouletteId == rouletteId)
+            .Select(result => result.Id)
+            .ToList();
+        if (removedIds.Count == 0)
+        {
+            return;
+        }
+
+        if (_repository is not null)
+        {
+            await _repository.DeleteResultsAsync(removedIds);
+        }
+
+        _ownResults = _ownResults
+            .Where(result => result.RouletteId != rouletteId)
+            .ToList();
+    }
+
+    /// <summary>
+    /// すべてのリストの履歴を消します（2.4）。
+    /// この端末の結果を消し、履歴を消した日時を覚えます
+    /// （同期では、この日時より前のほかの端末の結果も出さなくなります）。
+    /// </summary>
+    /// <param name="clearedAt">履歴を消した日時。</param>
+    public async Task ClearAsync(DateTimeOffset clearedAt)
+    {
+        if (_repository is not null)
+        {
+            await _repository.ClearAsync(clearedAt);
+        }
+
+        _ownResults = new List<SyncSpinResult>();
+        _clearedAt = SyncMerge.LatestClearedAt(_clearedAt, clearedAt);
+    }
+
+    /// <summary>
+    /// 画面に出す履歴を作り直します。
+    /// すべてのリストを合わせて新しい順に 100 件までとし（2.3）、
+    /// そのうち選択中のリストの結果を並べます。
+    /// </summary>
+    /// <param name="selectedRouletteId">
+    /// 選択中のリストの ID。無ければ <c>null</c>。
+    /// </param>
+    /// <param name="liveRouletteIds">端末の中にあるリストの ID。</param>
+    /// <param name="ownDeviceId">この端末の ID。</param>
+    public void Refresh(
+        Guid? selectedRouletteId,
+        IReadOnlySet<Guid> liveRouletteIds,
+        Guid ownDeviceId)
+    {
+        var merged = SyncMerge.MergedHistory(
+            _ownResults,
+            Array.Empty<SyncHistoryFile>(),
+            ownDeviceId,
+            _clearedAt,
+            liveRouletteIds);
+        HasAnyResults = merged.Count > 0;
+
+        var culture = CultureInfo.GetCultureInfo(
+            AppLanguage.ResourceLanguageTag());
+        Entries = new ObservableCollection<HistoryEntry>(merged
+            .Where(result => result.RouletteId == selectedRouletteId)
+            .Select(result => new HistoryEntry(
+                result.Id,
+                result.Label,
+                FormatSpunAt(result.SpunAt, culture))));
+    }
+
+    /// <summary>
+    /// 回した日時を、この PC の時刻にして、表示言語の書き方で表します。
+    /// </summary>
+    /// <param name="spunAt">回した日時（UTC）。</param>
+    /// <param name="culture">表示言語。</param>
+    /// <returns>表示する文字列。</returns>
+    private string FormatSpunAt(DateTimeOffset spunAt, CultureInfo culture) =>
+        TimeZoneInfo.ConvertTime(spunAt, _timeProvider.LocalTimeZone)
+            .ToString(CoreStrings.History_TimeFormat, culture);
+}

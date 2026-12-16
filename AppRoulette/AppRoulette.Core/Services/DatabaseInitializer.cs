@@ -137,6 +137,15 @@ public class DatabaseInitializer
             CREATE TABLE IF NOT EXISTS AppSettings (
                 Key TEXT PRIMARY KEY,
                 Value TEXT NOT NULL
+            );
+
+            -- この端末で回した結果（S3 で追加。shared/sync-format.md 2.3）
+            CREATE TABLE IF NOT EXISTS History (
+                Uuid TEXT PRIMARY KEY,
+                RouletteUuid TEXT NOT NULL,
+                ItemUuid TEXT NOT NULL,
+                Label TEXT NOT NULL,
+                SpunAt TEXT NOT NULL
             );";
 
         _ = command.ExecuteNonQuery();

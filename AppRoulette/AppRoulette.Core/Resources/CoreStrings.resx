@@ -198,4 +198,33 @@
     <value>{0}&#xA;Version {1}</value>
     <comment>{0}：アプリ名、{1}：バージョン</comment>
   </data>
+  <data name="History_TimeFormat" xml:space="preserve">
+    <value>MMM d, h:mm tt</value>
+    <comment>履歴の回した日時の書き方（.NET の日時の書式）</comment>
+  </data>
+  <data name="History_FootnoteFormat" xml:space="preserve">
+    <value>Up to {0} recent spins are kept across all lists.</value>
+    <comment>{0}：残す件数</comment>
+  </data>
+  <data name="ClearHistory_Title" xml:space="preserve">
+    <value>Clear all history?</value>
+  </data>
+  <data name="ClearHistory_Message" xml:space="preserve">
+    <value>The history of all lists will be cleared. This can't be undone.</value>
+  </data>
+  <data name="ClearHistory_ConfirmButton" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="Error_SaveHistoryFailed" xml:space="preserve">
+    <value>Couldn't save the result to the history.</value>
+  </data>
+  <data name="Error_DeleteHistoryFailed" xml:space="preserve">
+    <value>Couldn't delete the history of the deleted list.</value>
+  </data>
+  <data name="Error_ClearHistoryFailed" xml:space="preserve">
+    <value>Couldn't clear the history.</value>
+  </data>
+  <data name="Error_LoadHistoryFailed" xml:space="preserve">
+    <value>Couldn't load the history.</value>
+  </data>
 </root>

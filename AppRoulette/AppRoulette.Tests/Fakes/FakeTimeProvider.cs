@@ -23,6 +23,15 @@ internal sealed class FakeTimeProvider : TimeProvider
     /// <param name="duration">進める時間。</param>
     public void Advance(TimeSpan duration) => UtcNow += duration;
 
+    /// <summary>
+    /// この PC の時間帯を取得または設定します。既定は UTC（テストを PC の設定に
+    /// 左右されないようにするため）。
+    /// </summary>
+    public TimeZoneInfo TimeZone { get; set; } = TimeZoneInfo.Utc;
+
     /// <inheritdoc />
     public override DateTimeOffset GetUtcNow() => UtcNow;
+
+    /// <inheritdoc />
+    public override TimeZoneInfo LocalTimeZone => TimeZone;
 }

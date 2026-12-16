@@ -198,4 +198,33 @@
     <value>{0}&#xA;バージョン {1}</value>
     <comment>{0}：アプリ名、{1}：バージョン</comment>
   </data>
+  <data name="History_TimeFormat" xml:space="preserve">
+    <value>M/d H:mm</value>
+    <comment>履歴の回した日時の書き方（.NET の日時の書式）</comment>
+  </data>
+  <data name="History_FootnoteFormat" xml:space="preserve">
+    <value>すべてのリストを合わせて、新しいものから {0} 件まで残します。</value>
+    <comment>{0}：残す件数</comment>
+  </data>
+  <data name="ClearHistory_Title" xml:space="preserve">
+    <value>履歴をすべて消去しますか？</value>
+  </data>
+  <data name="ClearHistory_Message" xml:space="preserve">
+    <value>すべてのリストの履歴を消去します。この操作は元に戻せません。</value>
+  </data>
+  <data name="ClearHistory_ConfirmButton" xml:space="preserve">
+    <value>消去</value>
+  </data>
+  <data name="Error_SaveHistoryFailed" xml:space="preserve">
+    <value>回した結果を履歴に保存できませんでした。</value>
+  </data>
+  <data name="Error_DeleteHistoryFailed" xml:space="preserve">
+    <value>削除したリストの履歴を消せませんでした。</value>
+  </data>
+  <data name="Error_ClearHistoryFailed" xml:space="preserve">
+    <value>履歴を消去できませんでした。</value>
+  </data>
+  <data name="Error_LoadHistoryFailed" xml:space="preserve">
+    <value>履歴を読み込めませんでした。</value>
+  </data>
 </root>

@@ -122,6 +122,18 @@
   <data name="TextTabButton.Content" xml:space="preserve">
     <value>Text</value>
   </data>
+  <data name="HistoryTabButton.Content" xml:space="preserve">
+    <value>History</value>
+  </data>
+  <data name="HistoryEmptyTitle.Text" xml:space="preserve">
+    <value>No History</value>
+  </data>
+  <data name="HistoryEmptyDescription.Text" xml:space="preserve">
+    <value>Spin results will appear here.</value>
+  </data>
+  <data name="ClearHistoryButton.Content" xml:space="preserve">
+    <value>Clear History</value>
+  </data>
   <data name="ItemsEnabledHeader.Text" xml:space="preserve">
     <value>On</value>
     <comment>表の見出し</comment>

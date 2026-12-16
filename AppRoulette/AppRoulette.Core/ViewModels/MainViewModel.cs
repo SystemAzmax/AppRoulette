@@ -107,6 +107,11 @@ public class MainViewModel : ObservableObject
     private RouletteItem? _lastWinner;
 
     /// <summary>
+    /// 直近のスピンで回したグループ。履歴に記録したら <c>null</c> に戻します。
+    /// </summary>
+    private RouletteGroup? _lastSpinGroup;
+
+    /// <summary>
     /// ComboBox に表示するグループ一覧を取得します。
     /// </summary>
     public ObservableCollection<RouletteGroup> GroupList
@@ -420,6 +425,16 @@ public class MainViewModel : ObservableObject
     public IAsyncRelayCommand SyncAllCommand { get; }
 
     /// <summary>
+    /// 利用者に確認したうえで、すべてのリストの履歴を消去するコマンド。
+    /// </summary>
+    public IAsyncRelayCommand ClearHistoryCommand { get; }
+
+    /// <summary>
+    /// 履歴の画面の状態を取得します。
+    /// </summary>
+    public HistoryViewModel History { get; }
+
+    /// <summary>
     /// 同期機能が利用可能（OneDrive フォルダー検出済み）か
     /// どうかを取得します。
     /// </summary>
@@ -492,6 +507,9 @@ public class MainViewModel : ObservableObject
     /// 初めて起動したときに入れるテンプレートを返す処理。
     /// null の場合は <see cref="RouletteTemplates.LoadBundled()"/>。
     /// </param>
+    /// <param name="historyRepository">
+    /// 回した結果（履歴）を保存する場所。null の場合は保存しません。
+    /// </param>
     public MainViewModel(
         IRandomService randomService,
         IItemRepository itemRepository,
@@ -503,7 +521,8 @@ public class MainViewModel : ObservableObject
         IBackupRepository? backupRepository = null,
         ISyncDeviceStateStore? deviceStateStore = null,
         TimeProvider? timeProvider = null,
-        Func<IReadOnlyList<RouletteTemplate>>? templateProvider = null)
+        Func<IReadOnlyList<RouletteTemplate>>? templateProvider = null,
+        IHistoryRepository? historyRepository = null)
     {
         _randomService = randomService;
         _itemRepository = itemRepository;
@@ -516,6 +535,7 @@ public class MainViewModel : ObservableObject
         _deviceStateStore = deviceStateStore;
         _timeProvider = timeProvider ?? TimeProvider.System;
         _templateProvider = templateProvider ?? RouletteTemplates.LoadBundled;
+        History = new HistoryViewModel(historyRepository, _timeProvider);
         InitializeCommand = new AsyncRelayCommand(InitializeAsync);
         SpinCommand = new RelayCommand(Spin, CanSpin);
         ClearItemsCommand = new AsyncRelayCommand(ClearItemsAsync);
@@ -537,6 +557,7 @@ public class MainViewModel : ObservableObject
         SyncAllCommand = new AsyncRelayCommand(
             SyncAllAsync,
             () => IsSyncAvailable);
+        ClearHistoryCommand = new AsyncRelayCommand(ClearHistoryAsync);
 
         EditableItems.CollectionChanged += EditableItems_CollectionChanged;
     }
@@ -572,6 +593,7 @@ public class MainViewModel : ObservableObject
             return;
         }
 
+        await LoadHistorySafelyAsync();
         GroupList = new ObservableCollection<RouletteGroup>(groups);
 
         // 前回起動時に選択されたグループを復元
@@ -934,9 +956,144 @@ public class MainViewModel : ObservableObject
         if (selectedItem is not null)
         {
             _lastWinner = selectedItem;
+            _lastSpinGroup = SelectedGroup;
             SelectedItemIndex = wheelItems.ToList().IndexOf(selectedItem);
         }
     }
+
+    /// <summary>
+    /// 直近のスピンの結果を履歴に記録します。
+    /// 回転のアニメーションが止まったとき（結果を出す前）に呼びます。
+    /// 保存できなかった場合は、利用者に知らせます。
+    /// </summary>
+    public async Task RecordSpinResultAsync()
+    {
+        var group = _lastSpinGroup;
+        var winner = _lastWinner;
+        _lastSpinGroup = null;
+        if (group is null || winner is null)
+        {
+            return;
+        }
+
+        var result = new SyncSpinResult(
+            Guid.NewGuid(),
+            group.Uuid,
+            winner.Uuid,
+            winner.Name,
+            Now());
+        try
+        {
+            await History.AddAsync(result, LiveRouletteIds());
+        }
+        catch (Exception ex)
+        {
+            ReportSaveFailure(
+                "履歴の保存",
+                CoreStrings.Error_SaveHistoryFailed,
+                ex);
+        }
+
+        RefreshHistory();
+    }
+
+    /// <summary>
+    /// 履歴を読みます。読めない場合は、利用者に知らせて、空の履歴で続けます。
+    /// </summary>
+    private async Task LoadHistorySafelyAsync()
+    {
+        try
+        {
+            await History.LoadAsync();
+        }
+        catch (Exception ex)
+        {
+            ApplicationLogger.LogError("履歴の読み込み", ex);
+            ShowError(
+                CoreStrings.Error_LoadFailedTitle,
+                Text.Format(
+                    CoreStrings.Error_DetailsFormat,
+                    CoreStrings.Error_LoadHistoryFailed,
+                    ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// 削除したリストの、この端末の履歴を消します。
+    /// 消せなかった場合は、利用者に知らせます。
+    /// </summary>
+    /// <param name="rouletteId">削除したリストの ID。</param>
+    private async Task RemoveHistoryOfSafelyAsync(Guid rouletteId)
+    {
+        try
+        {
+            await History.RemoveRouletteAsync(rouletteId);
+        }
+        catch (Exception ex)
+        {
+            ReportSaveFailure(
+                "削除したリストの履歴の削除",
+                CoreStrings.Error_DeleteHistoryFailed,
+                ex);
+        }
+
+        RefreshHistory();
+    }
+
+    /// <summary>
+    /// 利用者に確認したうえで、すべてのリストの履歴を消去します。
+    /// </summary>
+    private async Task ClearHistoryAsync()
+    {
+        if (!History.HasAnyResults)
+        {
+            return;
+        }
+
+        if (!await ConfirmAsync(
+                CoreStrings.ClearHistory_Title,
+                CoreStrings.ClearHistory_Message,
+                CoreStrings.ClearHistory_ConfirmButton))
+        {
+            return;
+        }
+
+        await ClearHistorySafelyAsync();
+    }
+
+    /// <summary>
+    /// すべてのリストの履歴を、今の日時で消去します。
+    /// 消せなかった場合は、利用者に知らせます。
+    /// </summary>
+    private async Task ClearHistorySafelyAsync()
+    {
+        try
+        {
+            await History.ClearAsync(Now());
+        }
+        catch (Exception ex)
+        {
+            ReportSaveFailure(
+                "履歴の消去",
+                CoreStrings.Error_ClearHistoryFailed,
+                ex);
+        }
+
+        RefreshHistory();
+    }
+
+    /// <summary>
+    /// 選択中のリストに合わせて、画面に出す履歴を作り直します。
+    /// </summary>
+    private void RefreshHistory() =>
+        History.Refresh(SelectedGroup?.Uuid, LiveRouletteIds(), _deviceId);
+
+    /// <summary>
+    /// 端末の中にあるリストの ID を返します。
+    /// </summary>
+    /// <returns>リストの ID。</returns>
+    private HashSet<Guid> LiveRouletteIds() =>
+        GroupList.Select(group => group.Uuid).ToHashSet();
 
     /// <summary>
     /// 「当たったら除外」モードが有効な場合、
@@ -1216,7 +1373,10 @@ public class MainViewModel : ObservableObject
                 "グループ削除",
                 CoreStrings.Error_DeleteGroupFailed,
                 ex);
+            return;
         }
+
+        await RemoveHistoryOfSafelyAsync(group.Uuid);
     }
 
     /// <summary>
@@ -1998,6 +2158,7 @@ public class MainViewModel : ObservableObject
             GroupNameText = string.Empty;
             UpdateGroupNameUnsavedState();
             ItemCount = 0;
+            RefreshHistory();
             return;
         }
 
@@ -2012,6 +2173,7 @@ public class MainViewModel : ObservableObject
         _lastWinner = null;
         OnPropertyChanged(nameof(IsExcludeOnWinEnabled));
         OnPropertyChanged(nameof(WheelItems));
+        RefreshHistory();
 
         _ = SaveLastSelectedGroupIdSafelyAsync(value.Id);
     }
@@ -2276,6 +2438,9 @@ public class MainViewModel : ObservableObject
                     ex.Message));
             return;
         }
+
+        // 復元はすべて置き換えるので、履歴も消す（shared/sync-format.md 2.4）
+        await ClearHistorySafelyAsync();
 
         // OneDrive 同期を使っている場合は、復元した内容を他の PC にも反映する
         foreach (var group in groups)

@@ -122,6 +122,18 @@
   <data name="TextTabButton.Content" xml:space="preserve">
     <value>テキスト</value>
   </data>
+  <data name="HistoryTabButton.Content" xml:space="preserve">
+    <value>履歴</value>
+  </data>
+  <data name="HistoryEmptyTitle.Text" xml:space="preserve">
+    <value>履歴はありません</value>
+  </data>
+  <data name="HistoryEmptyDescription.Text" xml:space="preserve">
+    <value>回した結果がここに表示されます。</value>
+  </data>
+  <data name="ClearHistoryButton.Content" xml:space="preserve">
+    <value>履歴を消去</value>
+  </data>
   <data name="ItemsEnabledHeader.Text" xml:space="preserve">
     <value>有効</value>
     <comment>表の見出し</comment>

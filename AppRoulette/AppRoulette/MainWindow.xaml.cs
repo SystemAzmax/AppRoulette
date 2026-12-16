@@ -112,7 +112,8 @@ namespace AppRoulette
                 new SyncTimestampStore(),
                 _dialogService,
                 new SqliteBackupRepository(),
-                new SyncDeviceStateStore());
+                new SyncDeviceStateStore(),
+                historyRepository: new SqliteHistoryRepository());
 
             ViewModel.PropertyChanged += (_, e) =>
             {
@@ -458,7 +459,7 @@ namespace AppRoulette
         private async void OnRootGridLoaded(object sender, RoutedEventArgs e)
         {
             await ViewModel.InitializeCommand.ExecuteAsync(null);
-            UpdateItemViewTabVisualState(isDetailSelected: true);
+            UpdateItemViewTabVisualState(ItemViewTab.Detail);
             UpdateOperationTabVisualState(isDataSelected: true);
         }
 
@@ -488,8 +489,23 @@ namespace AppRoulette
         }
 
         // ---------------------------------------------------------------
-        // リスト項目タブ（詳細 / テキスト）切り替え
+        // リスト項目タブ（詳細 / テキスト / 履歴）切り替え
         // ---------------------------------------------------------------
+
+        /// <summary>
+        /// 中央列のタブ。
+        /// </summary>
+        private enum ItemViewTab
+        {
+            /// <summary>表の形でアイテムを編集する「詳細」タブ。</summary>
+            Detail,
+
+            /// <summary>1 行に 1 つずつ入力する「テキスト」タブ。</summary>
+            Text,
+
+            /// <summary>選択中のリストの「履歴」タブ。</summary>
+            History,
+        }
 
         /// <summary>
         /// 「詳細」タブボタンのクリックイベントハンドラー。
@@ -499,37 +515,55 @@ namespace AppRoulette
         /// <param name="e">イベント引数。</param>
         private void OnDetailTabButtonClick(object sender, RoutedEventArgs e)
         {
-            UpdateItemViewTabVisualState(isDetailSelected: true);
+            UpdateItemViewTabVisualState(ItemViewTab.Detail);
         }
 
         /// <summary>
         /// 「テキスト」タブボタンのクリックイベントハンドラー。
-        /// テキストパネルを表示し、詳細表パネルを非表示にします。
+        /// テキストパネルを表示し、ほかのパネルを非表示にします。
         /// </summary>
         /// <param name="sender">送信元ボタン。</param>
         /// <param name="e">イベント引数。</param>
         private void OnTextTabButtonClick(object sender, RoutedEventArgs e)
         {
-            UpdateItemViewTabVisualState(isDetailSelected: false);
+            UpdateItemViewTabVisualState(ItemViewTab.Text);
         }
 
         /// <summary>
-        /// リスト項目タブの表示状態（パネルの表示切り替え・ボタンの選択状態）を更新します。
+        /// 「履歴」タブボタンのクリックイベントハンドラー。
+        /// 選択中のリストの履歴を表示し、ほかのパネルを非表示にします。
         /// </summary>
-        /// <param name="isDetailSelected">「詳細」タブを選択状態にする場合は <c>true</c>。</param>
-        private void UpdateItemViewTabVisualState(bool isDetailSelected)
+        /// <param name="sender">送信元ボタン。</param>
+        /// <param name="e">イベント引数。</param>
+        private void OnHistoryTabButtonClick(object sender, RoutedEventArgs e)
+        {
+            UpdateItemViewTabVisualState(ItemViewTab.History);
+        }
+
+        /// <summary>
+        /// リスト項目タブの表示状態（パネルの表示切り替え・ボタンの選択状態）を
+        /// 更新します。
+        /// </summary>
+        /// <param name="tab">選択状態にするタブ。</param>
+        private void UpdateItemViewTabVisualState(ItemViewTab tab)
         {
             if (DetailTabPanel is null || TextTabPanel is null
-                || DetailTabButton is null || TextTabButton is null)
+                || HistoryTabPanel is null || DetailTabButton is null
+                || TextTabButton is null || HistoryTabButton is null)
             {
                 return;
             }
 
+            // 並びは ItemViewTab の順
             ApplyTabVisualState(
-                isDetailSelected ? DetailTabButton : TextTabButton,
-                isDetailSelected ? TextTabButton : DetailTabButton,
-                isDetailSelected ? DetailTabPanel : TextTabPanel,
-                isDetailSelected ? TextTabPanel : DetailTabPanel);
+                (int)tab,
+                new[] { DetailTabButton, TextTabButton, HistoryTabButton },
+                new UIElement[]
+                {
+                    DetailTabPanel,
+                    TextTabPanel,
+                    HistoryTabPanel,
+                });
         }
 
         // ---------------------------------------------------------------
@@ -571,36 +605,41 @@ namespace AppRoulette
             }
 
             ApplyTabVisualState(
-                isDataSelected ? DataTabButton : OtherTabButton,
-                isDataSelected ? OtherTabButton : DataTabButton,
-                isDataSelected ? DataTabPanel : OtherTabPanel,
-                isDataSelected ? OtherTabPanel : DataTabPanel);
+                isDataSelected ? 0 : 1,
+                new[] { DataTabButton, OtherTabButton },
+                new UIElement[] { DataTabPanel, OtherTabPanel });
         }
 
         /// <summary>
-        /// ボタンで作ったタブについて、選択したタブのパネルを表示し、
+        /// ボタンで作ったタブについて、選択したタブのパネルだけを表示し、
         /// タブボタンの文字色と太さを選択状態に合わせて更新します。
         /// </summary>
-        /// <param name="selectedButton">選択したタブのボタン。</param>
-        /// <param name="unselectedButton">選択していないタブのボタン。</param>
-        /// <param name="selectedPanel">選択したタブのパネル。</param>
-        /// <param name="unselectedPanel">選択していないタブのパネル。</param>
+        /// <param name="selectedIndex">選択したタブの位置。</param>
+        /// <param name="buttons">タブのボタン（タブの並び順）。</param>
+        /// <param name="panels">
+        /// タブのパネル（<paramref name="buttons"/> と同じ順）。
+        /// </param>
         private static void ApplyTabVisualState(
-            Button selectedButton,
-            Button unselectedButton,
-            UIElement selectedPanel,
-            UIElement unselectedPanel)
+            int selectedIndex,
+            IReadOnlyList<Button> buttons,
+            IReadOnlyList<UIElement> panels)
         {
-            selectedPanel.Visibility = Visibility.Visible;
-            unselectedPanel.Visibility = Visibility.Collapsed;
+            var selectedBrush = (Brush)Application.Current
+                .Resources["AccentTextFillColorPrimaryBrush"];
+            var unselectedBrush = (Brush)Application.Current
+                .Resources["TextFillColorSecondaryBrush"];
 
-            selectedButton.Foreground =
-                (Brush)Application.Current.Resources["AccentTextFillColorPrimaryBrush"];
-            selectedButton.FontWeight = Microsoft.UI.Text.FontWeights.SemiBold;
-
-            unselectedButton.Foreground =
-                (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"];
-            unselectedButton.FontWeight = Microsoft.UI.Text.FontWeights.Normal;
+            for (var i = 0; i < buttons.Count; i++)
+            {
+                var isSelected = i == selectedIndex;
+                panels[i].Visibility =
+                    isSelected ? Visibility.Visible : Visibility.Collapsed;
+                buttons[i].Foreground =
+                    isSelected ? selectedBrush : unselectedBrush;
+                buttons[i].FontWeight = isSelected
+                    ? Microsoft.UI.Text.FontWeights.SemiBold
+                    : Microsoft.UI.Text.FontWeights.Normal;
+            }
         }
 
         // ---------------------------------------------------------------
@@ -765,6 +804,7 @@ namespace AppRoulette
             {
                 _spinTimer.Stop();
                 ViewModel.IsSpinning = false;
+                await ViewModel.RecordSpinResultAsync();
                 await ShowResultDialogAsync();
             }
         }
