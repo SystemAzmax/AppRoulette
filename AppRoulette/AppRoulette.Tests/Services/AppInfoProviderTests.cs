@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Reflection;
 using AppRoulette.Services;
 
@@ -30,34 +29,32 @@ public class AppInfoProviderTests
     /// </summary>
     /// <param name="cultureName">表示言語。</param>
     /// <param name="expectedName">期待するアプリ名。</param>
+    /// <param name="expectedVersionLabel">期待するバージョンの見出し。</param>
+    /// <param name="expectedEdition">期待する版の種類の書き方。</param>
     [Theory]
-    [InlineData("ja-JP", "かんたんルーレット")]
-    [InlineData("en-US", "AppRoulette")]
+    [InlineData("ja-JP", "かんたんルーレット", "バージョン", "（exe 版）")]
+    [InlineData("en-US", "AppRoulette", "Version", " (exe)")]
     public void CreateAboutMessage_パッケージなしで実行した場合_exe版としてアプリ名と著作権表記を含む(
         string cultureName,
-        string expectedName)
+        string expectedName,
+        string expectedVersionLabel,
+        string expectedEdition)
     {
         // Arrange
         var copyright = typeof(AppInfoProvider).Assembly
             .GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
-        var originalCulture = CultureInfo.CurrentUICulture;
-        CultureInfo.CurrentUICulture = new CultureInfo(cultureName);
+        using var culture = TestCulture.Use(cultureName);
 
-        try
-        {
-            // Act
-            var message = AppInfoProvider.CreateAboutMessage();
+        // Act
+        var message = AppInfoProvider.CreateAboutMessage();
 
-            // Assert
-            Assert.False(string.IsNullOrWhiteSpace(copyright));
-            Assert.StartsWith($"{expectedName}\nバージョン ", message);
-            Assert.Contains("（exe 版）", message);
-            Assert.EndsWith($"\n\n{copyright}", message);
-        }
-        finally
-        {
-            CultureInfo.CurrentUICulture = originalCulture;
-        }
+        // Assert
+        Assert.False(string.IsNullOrWhiteSpace(copyright));
+        Assert.StartsWith(
+            $"{expectedName}\n{expectedVersionLabel} ",
+            message);
+        Assert.Contains(expectedEdition, message);
+        Assert.EndsWith($"\n\n{copyright}", message);
     }
 
     /// <summary>

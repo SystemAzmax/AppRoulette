@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Numerics;
 using AppRoulette.Models;
+using AppRoulette.Services;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Geometry;
 using Microsoft.Graphics.Canvas.Text;
@@ -378,7 +379,7 @@ internal static class RouletteRenderer
         };
 
         session.DrawText(
-            "クリックして回転させる",
+            AppStrings.Get("Roulette_Placeholder"),
             cx, cy,
             PLACEHOLDER_TEXT,
             textFormat);

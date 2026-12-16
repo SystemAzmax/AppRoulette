@@ -1,0 +1,209 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Core（ViewModel など）が画面に出す英語の文字（既定）。日本語は CoreStrings.ja.resx。
+  文字を足したり直したりしたら、両方を同時に直す。
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="SaveStatus_Saved" xml:space="preserve">
+    <value>Saved</value>
+    <comment>保存の状態</comment>
+  </data>
+  <data name="SaveStatus_Saving" xml:space="preserve">
+    <value>Saving</value>
+    <comment>保存の状態</comment>
+  </data>
+  <data name="SaveStatus_Failed" xml:space="preserve">
+    <value>Save failed</value>
+    <comment>保存の状態</comment>
+  </data>
+  <data name="SaveStatus_LoadFailed" xml:space="preserve">
+    <value>Load failed</value>
+    <comment>保存の状態</comment>
+  </data>
+  <data name="SyncStatus_Ready" xml:space="preserve">
+    <value>Waiting to sync</value>
+    <comment>OneDrive 同期の状態</comment>
+  </data>
+  <data name="SyncStatus_Syncing" xml:space="preserve">
+    <value>Syncing</value>
+    <comment>OneDrive 同期の状態</comment>
+  </data>
+  <data name="SyncStatus_Synced" xml:space="preserve">
+    <value>Synced</value>
+    <comment>OneDrive 同期の状態</comment>
+  </data>
+  <data name="SyncStatus_Failed" xml:space="preserve">
+    <value>Sync failed</value>
+    <comment>OneDrive 同期の状態</comment>
+  </data>
+  <data name="Error_SaveFailedTitle" xml:space="preserve">
+    <value>Couldn't Save</value>
+    <comment>エラーの帯の見出し</comment>
+  </data>
+  <data name="Error_LoadFailedTitle" xml:space="preserve">
+    <value>Couldn't Load Data</value>
+    <comment>エラーの帯の見出し</comment>
+  </data>
+  <data name="Error_LoadFailedMessage" xml:space="preserve">
+    <value>Couldn't load your saved lists and items. Changes you make may not be saved. Please restart the app.</value>
+  </data>
+  <data name="Error_DetailsFormat" xml:space="preserve">
+    <value>{0}&#xA;&#xA;Details: {1}</value>
+    <comment>{0}：知らせる内容、{1}：例外のメッセージ</comment>
+  </data>
+  <data name="Error_ExcludeOnWinSaveFailed" xml:space="preserve">
+    <value>Couldn't save the Remove Winners setting.</value>
+  </data>
+  <data name="Error_RenameFailedFormat" xml:space="preserve">
+    <value>Couldn't save the list name “{0}”.</value>
+    <comment>{0}：リスト名</comment>
+  </data>
+  <data name="Error_AddGroupFailed" xml:space="preserve">
+    <value>Couldn't add the list.</value>
+  </data>
+  <data name="Error_DuplicateGroupFailed" xml:space="preserve">
+    <value>Couldn't duplicate the list.</value>
+  </data>
+  <data name="Error_DeleteGroupFailed" xml:space="preserve">
+    <value>Couldn't delete the list.</value>
+  </data>
+  <data name="Error_MoveGroupFailed" xml:space="preserve">
+    <value>Couldn't save the order of the lists.</value>
+  </data>
+  <data name="Error_SaveItemsFailedFormat" xml:space="preserve">
+    <value>Couldn't save the changes to the items in “{0}”. Edit the items again to save them again.</value>
+    <comment>{0}：リスト名</comment>
+  </data>
+  <data name="NewGroupName" xml:space="preserve">
+    <value>New List</value>
+    <comment>追加したリストの名前</comment>
+  </data>
+  <data name="DuplicateGroupNameFormat" xml:space="preserve">
+    <value>{0} Copy</value>
+    <comment>複製したリストの名前。{0}：元のリスト名</comment>
+  </data>
+  <data name="NewItemName" xml:space="preserve">
+    <value>New Item</value>
+    <comment>追加したアイテムの名前（2 つめからは後ろに番号を付ける）</comment>
+  </data>
+  <data name="NewItemNumberedNameFormat" xml:space="preserve">
+    <value>{0} {1}</value>
+    <comment>同じ名前があるときの、追加したアイテムの名前。{0}：NewItemName、{1}：番号（2 から）</comment>
+  </data>
+  <data name="Button_Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>確認のダイアログの実行ボタン</comment>
+  </data>
+  <data name="DeleteGroup_Title" xml:space="preserve">
+    <value>Delete This List?</value>
+  </data>
+  <data name="DeleteGroup_MessageFormat" xml:space="preserve">
+    <value>“{0}” will be deleted. This can't be undone.</value>
+    <comment>{0}：リスト名</comment>
+  </data>
+  <data name="DeleteGroup_WithItemsMessageFormat" xml:space="preserve">
+    <value>“{0}” and its {1} items will be deleted. This can't be undone.</value>
+    <comment>{0}：リスト名、{1}：アイテムの数</comment>
+  </data>
+  <data name="ClearItems_Title" xml:space="preserve">
+    <value>Delete All Items?</value>
+  </data>
+  <data name="ClearItems_MessageFormat" xml:space="preserve">
+    <value>All {1} items in “{0}” will be deleted. This can't be undone.</value>
+    <comment>{0}：リスト名、{1}：アイテムの数</comment>
+  </data>
+  <data name="ItemEdit_MaxFormat" xml:space="preserve">
+    <value>Up to {0} items</value>
+    <comment>{0}：アイテムの上限</comment>
+  </data>
+  <data name="ItemEdit_DuplicatesFormat" xml:space="preserve">
+    <value>Duplicates: {0}</value>
+    <comment>{0}：重複している名前（, 区切り）</comment>
+  </data>
+  <data name="Csv_Header" xml:space="preserve">
+    <value>Item,Weight</value>
+    <comment>CSV の 1 行目（見出し）。読み込みでは、日本語と英語のどちらの見出しも飛ばす</comment>
+  </data>
+  <data name="CsvImport_Title" xml:space="preserve">
+    <value>Import CSV</value>
+  </data>
+  <data name="CsvImport_ConfirmButton" xml:space="preserve">
+    <value>Replace</value>
+  </data>
+  <data name="CsvImport_NoItems" xml:space="preserve">
+    <value>No items could be read. In the CSV file, write one item per line as “Name,Weight”.</value>
+  </data>
+  <data name="CsvImport_ConfirmTitle" xml:space="preserve">
+    <value>Replace the Items?</value>
+  </data>
+  <data name="CsvImport_ConfirmMessageFormat" xml:space="preserve">
+    <value>The {1} items in “{0}” will be replaced with the {2} items in the CSV file.{3}</value>
+    <comment>{0}：リスト名、{1}：今のアイテムの数、{2}：読み込むアイテムの数、{3}：読み込まない件数の説明（無ければ空）</comment>
+  </data>
+  <data name="CsvImport_SkipFormat" xml:space="preserve">
+    <value> Only {0} items can be added, so the {2} items from item {1} on won't be imported.</value>
+    <comment>置き換えの確認に付ける説明。{0}：上限、{1}：上限 + 1、{2}：読み込まない数。英語は前に空白を置く</comment>
+  </data>
+  <data name="CsvImport_SkippedFormat" xml:space="preserve">
+    <value>Only {0} items can be added, so the {2} items from item {1} on weren't imported.</value>
+    <comment>{0}：上限、{1}：上限 + 1、{2}：読み込まなかった数</comment>
+  </data>
+  <data name="BackupRestore_Title" xml:space="preserve">
+    <value>Restore from Backup</value>
+  </data>
+  <data name="BackupRestore_ConfirmButton" xml:space="preserve">
+    <value>Restore</value>
+  </data>
+  <data name="BackupRestore_ConfirmTitle" xml:space="preserve">
+    <value>Restore from the Backup?</value>
+  </data>
+  <data name="BackupRestore_ConfirmMessageFormat" xml:space="preserve">
+    <value>Your {0} current lists and their items will be deleted and replaced with the {1} lists ({2} items) in the backup. This can't be undone.</value>
+    <comment>{0}：今のリストの数、{1}：バックアップのリストの数、{2}：バックアップのアイテムの数</comment>
+  </data>
+  <data name="BackupRestore_Failed" xml:space="preserve">
+    <value>Couldn't restore. Your data hasn't been changed.</value>
+  </data>
+  <data name="BackupRestore_DoneFormat" xml:space="preserve">
+    <value>Restored from the backup ({0} lists, {1} items).</value>
+    <comment>{0}：リストの数、{1}：アイテムの数</comment>
+  </data>
+  <data name="Backup_InvalidFormat" xml:space="preserve">
+    <value>The backup file's format isn't valid.</value>
+  </data>
+  <data name="Backup_NotThisAppFormat" xml:space="preserve">
+    <value>This file isn't an {0} backup.</value>
+    <comment>{0}：アプリ名</comment>
+  </data>
+  <data name="Backup_NewerVersionFormat" xml:space="preserve">
+    <value>This backup was made by a newer version of {0}. Update the app, then restore it.</value>
+    <comment>{0}：アプリ名</comment>
+  </data>
+  <data name="Backup_NoLists" xml:space="preserve">
+    <value>This backup has no lists.</value>
+  </data>
+  <data name="About_MessageFormat" xml:space="preserve">
+    <value>{0}&#xA;Version {1} ({2})</value>
+    <comment>{0}：アプリ名、{1}：バージョン、{2}：版の種類</comment>
+  </data>
+  <data name="About_StoreEdition" xml:space="preserve">
+    <value>Microsoft Store</value>
+    <comment>版の種類</comment>
+  </data>
+  <data name="About_ExeEdition" xml:space="preserve">
+    <value>exe</value>
+    <comment>版の種類</comment>
+  </data>
+</root>

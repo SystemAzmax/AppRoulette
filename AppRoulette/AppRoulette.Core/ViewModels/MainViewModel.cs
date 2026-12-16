@@ -1,4 +1,5 @@
 using AppRoulette.Models;
+using AppRoulette.Resources;
 using AppRoulette.Services;
 using AppRoulette.Sync;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -6,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
+using System.Globalization;
 using System.Threading;
 
 namespace AppRoulette.ViewModels;
@@ -18,31 +20,12 @@ public class MainViewModel : ObservableObject
 {
     private const int SAVE_DEBOUNCE_MS = 50;
 
-    private const string DEFAULT_NEW_GROUP_DISPLAY_NAME = "New Roulette";
-
-    private const string SAVE_STATUS_SAVED = "保存済み";
-
-    private const string SAVE_STATUS_SAVING = "保存中";
-
-    private const string SAVE_STATUS_FAILED = "保存失敗";
-
-    private const string SAVE_STATUS_LOAD_FAILED = "読み込み失敗";
-
-    private const string SAVE_FAILED_TITLE = "保存できませんでした";
-
-    private const string LOAD_FAILED_TITLE = "データを読み込めませんでした";
-
-    private const string DEFAULT_NEW_ITEM_NAME = "新しいアイテム";
-
-    private const string SYNC_STATUS_READY = "同期待機";
-
-    private const string SYNC_STATUS_SYNCING = "同期中";
-
-    private const string SYNC_STATUS_SYNCED = "同期済み";
-
-    private const string SYNC_STATUS_FAILED = "同期失敗";
-
-    private const string DELETE_CONFIRM_BUTTON_TEXT = "削除";
+    /// <summary>CSV の見出しとして認める言語（日本語と英語）。</summary>
+    private static readonly CultureInfo[] CSV_HEADER_CULTURES =
+    [
+        CultureInfo.GetCultureInfo(AppLanguage.JAPANESE_TAG),
+        CultureInfo.GetCultureInfo(AppLanguage.ENGLISH_TAG),
+    ];
 
     private readonly IRandomService _randomService;
     private readonly IItemRepository _itemRepository;
@@ -96,7 +79,7 @@ public class MainViewModel : ObservableObject
 
     private int _selectedItemIndex = -1;
 
-    private string _saveStatusText = SAVE_STATUS_SAVED;
+    private string _saveStatusText = CoreStrings.SaveStatus_Saved;
 
     private string _itemEditStatusText = string.Empty;
 
@@ -112,7 +95,7 @@ public class MainViewModel : ObservableObject
 
     private bool _isSyncingEditableItems;
 
-    private string _syncStatusText = SYNC_STATUS_READY;
+    private string _syncStatusText = CoreStrings.SyncStatus_Ready;
 
     private string _errorTitle = string.Empty;
 
@@ -579,12 +562,13 @@ public class MainViewModel : ObservableObject
         {
             // データベースを開けないなどで読み込めない場合も、アプリを落とさずに知らせる
             ApplicationLogger.LogError("データ読み込み", ex);
-            SaveStatusText = SAVE_STATUS_LOAD_FAILED;
+            SaveStatusText = CoreStrings.SaveStatus_LoadFailed;
             ShowError(
-                LOAD_FAILED_TITLE,
-                "保存しているリストとアイテムを読み込めませんでした。"
-                + "このまま操作しても、変更が保存されない場合があります。アプリを再起動してください。"
-                + $"\n\n詳細: {ex.Message}");
+                CoreStrings.Error_LoadFailedTitle,
+                Text.Format(
+                    CoreStrings.Error_DetailsFormat,
+                    CoreStrings.Error_LoadFailedMessage,
+                    ex.Message));
             return;
         }
 
@@ -755,9 +739,14 @@ public class MainViewModel : ObservableObject
     /// <param name="exception">発生した例外。</param>
     private void ReportSaveFailure(string context, string message, Exception exception)
     {
-        SaveStatusText = SAVE_STATUS_FAILED;
+        SaveStatusText = CoreStrings.SaveStatus_Failed;
         ApplicationLogger.LogError(context, exception);
-        ShowError(SAVE_FAILED_TITLE, $"{message}\n\n詳細: {exception.Message}");
+        ShowError(
+            CoreStrings.Error_SaveFailedTitle,
+            Text.Format(
+                CoreStrings.Error_DetailsFormat,
+                message,
+                exception.Message));
     }
 
     /// <summary>
@@ -774,8 +763,8 @@ public class MainViewModel : ObservableObject
         var succeeded = SelectedGroup is null
             || await DownloadAndApplyGroupAsync(SelectedGroup.Id);
         SyncStatusText = succeeded
-            ? SYNC_STATUS_SYNCED
-            : SYNC_STATUS_FAILED;
+            ? CoreStrings.SyncStatus_Synced
+            : CoreStrings.SyncStatus_Failed;
     }
 
     /// <summary>
@@ -791,7 +780,7 @@ public class MainViewModel : ObservableObject
             return;
         }
 
-        SyncStatusText = SYNC_STATUS_SYNCING;
+        SyncStatusText = CoreStrings.SyncStatus_Syncing;
 
         try
         {
@@ -832,12 +821,12 @@ public class MainViewModel : ObservableObject
             var uploaded =
                 await _cloudSyncService.UploadAllGroupsAsync(uploadTargets);
             SyncStatusText = allDownloaded && uploaded
-                ? SYNC_STATUS_SYNCED
-                : SYNC_STATUS_FAILED;
+                ? CoreStrings.SyncStatus_Synced
+                : CoreStrings.SyncStatus_Failed;
         }
         catch (Exception ex)
         {
-            SyncStatusText = SYNC_STATUS_FAILED;
+            SyncStatusText = CoreStrings.SyncStatus_Failed;
             ApplicationLogger.LogError("手動同期", ex);
         }
     }
@@ -1002,7 +991,7 @@ public class MainViewModel : ObservableObject
         {
             ReportSaveFailure(
                 "当たったら除外設定保存",
-                "「当たったら除外」の設定を保存できませんでした。",
+                CoreStrings.Error_ExcludeOnWinSaveFailed,
                 ex);
         }
     }
@@ -1041,19 +1030,19 @@ public class MainViewModel : ObservableObject
 
         try
         {
-            SaveStatusText = SAVE_STATUS_SAVING;
+            SaveStatusText = CoreStrings.SaveStatus_Saving;
             SelectedGroup.DisplayName = displayName;
             Stamp(SelectedGroup, Now());
             OnPropertyChanged(nameof(GroupList));
             await _groupRepository.SaveGroupAsync(SelectedGroup);
             UpdateGroupNameUnsavedState();
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
         }
         catch (Exception ex)
         {
             ReportSaveFailure(
                 "グループ名保存",
-                $"リスト名「{displayName}」を保存できませんでした。",
+                Text.Format(CoreStrings.Error_RenameFailedFormat, displayName),
                 ex);
         }
     }
@@ -1075,7 +1064,7 @@ public class MainViewModel : ObservableObject
             return Task.CompletedTask;
         }
 
-        GroupNameText = DEFAULT_NEW_GROUP_DISPLAY_NAME;
+        GroupNameText = CoreStrings.NewGroupName;
         return Task.CompletedTask;
     }
 
@@ -1107,9 +1096,9 @@ public class MainViewModel : ObservableObject
     {
         try
         {
-            SaveStatusText = SAVE_STATUS_SAVING;
+            SaveStatusText = CoreStrings.SaveStatus_Saving;
             var group = CreateNewGroup(
-                DEFAULT_NEW_GROUP_DISPLAY_NAME,
+                CoreStrings.NewGroupName,
                 NextSortOrder(),
                 Now());
             await _groupRepository.AddGroupAsync(group);
@@ -1117,12 +1106,15 @@ public class MainViewModel : ObservableObject
 
             GroupList.Add(group);
             SelectedGroup = group;
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
         {
-            ReportSaveFailure("グループ追加", "リストを追加できませんでした。", ex);
+            ReportSaveFailure(
+                "グループ追加",
+                CoreStrings.Error_AddGroupFailed,
+                ex);
         }
     }
 
@@ -1139,9 +1131,11 @@ public class MainViewModel : ObservableObject
 
         try
         {
-            SaveStatusText = SAVE_STATUS_SAVING;
+            SaveStatusText = CoreStrings.SaveStatus_Saving;
             var sourceGroup = SelectedGroup;
-            var displayName = $"{sourceGroup.DisplayName} Copy";
+            var displayName = Text.Format(
+                CoreStrings.DuplicateGroupNameFormat,
+                sourceGroup.DisplayName);
 
             // 複製したリストの項目は別の項目なので、新しい ID を付ける
             var copiedItems = sourceGroup.Items
@@ -1161,12 +1155,15 @@ public class MainViewModel : ObservableObject
 
             GroupList.Add(group);
             SelectedGroup = group;
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
         {
-            ReportSaveFailure("グループ複製", "リストを複製できませんでした。", ex);
+            ReportSaveFailure(
+                "グループ複製",
+                CoreStrings.Error_DuplicateGroupFailed,
+                ex);
         }
     }
 
@@ -1181,19 +1178,22 @@ public class MainViewModel : ObservableObject
         }
 
         var group = SelectedGroup;
-        var itemCountText = group.Items.Count > 0
-            ? $"と、そのアイテム {group.Items.Count} 件"
-            : string.Empty;
-        if (!await ConfirmDeleteAsync(
-                "リストを削除しますか？",
-                $"「{group.DisplayName}」{itemCountText}を削除します。この操作は元に戻せません。"))
+        var message = group.Items.Count > 0
+            ? Text.Format(
+                CoreStrings.DeleteGroup_WithItemsMessageFormat,
+                group.DisplayName,
+                group.Items.Count)
+            : Text.Format(
+                CoreStrings.DeleteGroup_MessageFormat,
+                group.DisplayName);
+        if (!await ConfirmDeleteAsync(CoreStrings.DeleteGroup_Title, message))
         {
             return;
         }
 
         try
         {
-            SaveStatusText = SAVE_STATUS_SAVING;
+            SaveStatusText = CoreStrings.SaveStatus_Saving;
             var currentIndex = GroupList.IndexOf(group);
 
             // 保存待ちのアイテムが、削除したリストに書き込まれないようにする
@@ -1207,12 +1207,15 @@ public class MainViewModel : ObservableObject
             SelectedGroup = GroupList.Count == 0
                 ? null
                 : GroupList[Math.Min(currentIndex, GroupList.Count - 1)];
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
         {
-            ReportSaveFailure("グループ削除", "リストを削除できませんでした。", ex);
+            ReportSaveFailure(
+                "グループ削除",
+                CoreStrings.Error_DeleteGroupFailed,
+                ex);
         }
     }
 
@@ -1255,7 +1258,7 @@ public class MainViewModel : ObservableObject
 
         try
         {
-            SaveStatusText = SAVE_STATUS_SAVING;
+            SaveStatusText = CoreStrings.SaveStatus_Saving;
             var selectedGroup = SelectedGroup;
             var oldIndex = GroupList.IndexOf(selectedGroup);
             var newIndex = oldIndex + direction;
@@ -1263,12 +1266,15 @@ public class MainViewModel : ObservableObject
             await _groupRepository.SaveGroupOrderAsync(RenumberGroups());
             SelectedGroup = selectedGroup;
             OnPropertyChanged(nameof(SelectedGroupPositionText));
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
         {
-            ReportSaveFailure("グループ並び替え", "リストの並び順を保存できませんでした。", ex);
+            ReportSaveFailure(
+                "グループ並び替え",
+                CoreStrings.Error_MoveGroupFailed,
+                ex);
         }
     }
 
@@ -1496,12 +1502,16 @@ public class MainViewModel : ObservableObject
         var messages = new List<string>();
         if (EditableItems.Count >= RouletteGroup.MAX_ITEM_COUNT)
         {
-            messages.Add($"最大{RouletteGroup.MAX_ITEM_COUNT}件です");
+            messages.Add(Text.Format(
+                CoreStrings.ItemEdit_MaxFormat,
+                RouletteGroup.MAX_ITEM_COUNT));
         }
 
         if (duplicateNames.Count > 0)
         {
-            messages.Add($"重複: {string.Join(", ", duplicateNames)}");
+            messages.Add(Text.Format(
+                CoreStrings.ItemEdit_DuplicatesFormat,
+                string.Join(", ", duplicateNames)));
         }
 
         ItemEditStatusText = string.Join(" / ", messages);
@@ -1655,15 +1665,18 @@ public class MainViewModel : ObservableObject
     {
         if (EditableItems.All(item => !string.Equals(
                 item.Name,
-                DEFAULT_NEW_ITEM_NAME,
+                CoreStrings.NewItemName,
                 StringComparison.CurrentCultureIgnoreCase)))
         {
-            return DEFAULT_NEW_ITEM_NAME;
+            return CoreStrings.NewItemName;
         }
 
         for (var i = 2; i <= RouletteGroup.MAX_ITEM_COUNT; i++)
         {
-            var name = $"{DEFAULT_NEW_ITEM_NAME}{i}";
+            var name = Text.Format(
+                CoreStrings.NewItemNumberedNameFormat,
+                CoreStrings.NewItemName,
+                i);
             if (EditableItems.All(item => !string.Equals(
                     item.Name,
                     name,
@@ -1673,7 +1686,7 @@ public class MainViewModel : ObservableObject
             }
         }
 
-        return DEFAULT_NEW_ITEM_NAME;
+        return CoreStrings.NewItemName;
     }
 
     /// <summary>
@@ -1704,8 +1717,11 @@ public class MainViewModel : ObservableObject
         var group = SelectedGroup;
         if (group.Items.Count > 0
             && !await ConfirmDeleteAsync(
-                "アイテムをすべて削除しますか？",
-                $"「{group.DisplayName}」のアイテム {group.Items.Count} 件をすべて削除します。この操作は元に戻せません。"))
+                CoreStrings.ClearItems_Title,
+                Text.Format(
+                    CoreStrings.ClearItems_MessageFormat,
+                    group.DisplayName,
+                    group.Items.Count)))
         {
             return;
         }
@@ -1721,7 +1737,7 @@ public class MainViewModel : ObservableObject
     /// <param name="message">確認の本文。</param>
     /// <returns>削除を実行する場合は <c>true</c>。</returns>
     private Task<bool> ConfirmDeleteAsync(string title, string message) =>
-        ConfirmAsync(title, message, DELETE_CONFIRM_BUTTON_TEXT);
+        ConfirmAsync(title, message, CoreStrings.Button_Delete);
 
     /// <summary>
     /// 操作の実行を利用者に確認します。
@@ -1857,7 +1873,7 @@ public class MainViewModel : ObservableObject
 
         var cts = new CancellationTokenSource();
         _saveDebounceTokens[group.Id] = cts;
-        SaveStatusText = SAVE_STATUS_SAVING;
+        SaveStatusText = CoreStrings.SaveStatus_Saving;
 
         _ = SaveItemsAfterDebounceAsync(group, cts);
     }
@@ -1883,8 +1899,9 @@ public class MainViewModel : ObservableObject
         {
             ReportSaveFailure(
                 "アイテム保存",
-                $"「{group.DisplayName}」のアイテムの変更を保存できませんでした。"
-                + "アイテムをもう一度編集すると、保存し直します。",
+                Text.Format(
+                    CoreStrings.Error_SaveItemsFailedFormat,
+                    group.DisplayName),
                 ex);
         }
         finally
@@ -1919,7 +1936,7 @@ public class MainViewModel : ObservableObject
         if (_savedItemsKeys.TryGetValue(group.Id, out var savedKey)
             && savedKey == key)
         {
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
             return;
         }
 
@@ -1929,7 +1946,7 @@ public class MainViewModel : ObservableObject
         _savedItemsKeys[group.Id] = key;
 
         cancellationToken.ThrowIfCancellationRequested();
-        SaveStatusText = SAVE_STATUS_SAVED;
+        SaveStatusText = CoreStrings.SaveStatus_Saved;
 
         // Fire-and-forget: クラウドへの自動アップロードは保存完了を
         // ブロックしない。失敗時はログと状態表示のみ更新する。
@@ -1955,12 +1972,12 @@ public class MainViewModel : ObservableObject
             var data = SyncGroupData.FromGroup(group, now);
             var succeeded = await _cloudSyncService.UploadGroupAsync(data);
             SyncStatusText = succeeded
-                ? SYNC_STATUS_SYNCED
-                : SYNC_STATUS_FAILED;
+                ? CoreStrings.SyncStatus_Synced
+                : CoreStrings.SyncStatus_Failed;
         }
         catch (Exception ex)
         {
-            SyncStatusText = SYNC_STATUS_FAILED;
+            SyncStatusText = CoreStrings.SyncStatus_Failed;
             ApplicationLogger.LogError("自動アップロード", ex);
         }
     }
@@ -2059,29 +2076,40 @@ public class MainViewModel : ObservableObject
     public static string FormatItems(IEnumerable<RouletteItem> items) =>
         string.Join('\n', items.Select(i => $"{i.Name},{i.Weight}"));
 
-    /// <summary>CSVエクスポート時に付与するヘッダー行。</summary>
-    private const string CSV_HEADER = "アイテム名,Weight";
-
-    /// <summary>CSVインポートで表示するダイアログのタイトル。</summary>
-    private const string CSV_IMPORT_TITLE = "CSV インポート";
-
-    /// <summary>CSVインポートでアイテムを置き換える確認の実行ボタンの表示テキスト。</summary>
-    private const string CSV_IMPORT_CONFIRM_BUTTON_TEXT = "置き換え";
-
     /// <summary>
     /// 選択中グループのアイテム一覧をCSV形式のテキストに変換します。
-    /// 先頭行にはヘッダー（<see cref="CSV_HEADER"/>）を付与します。
+    /// 先頭行には、表示言語の見出し（<see cref="CoreStrings.Csv_Header"/>）を
+    /// 付与します。
     /// </summary>
     /// <returns>CSV形式のテキスト。選択中グループがない場合はヘッダーのみを返します。</returns>
     public string ExportItemsToCsv()
     {
         var items = SelectedGroup?.Items ?? new List<RouletteItem>();
-        return CSV_HEADER + "\n" + FormatItems(items);
+        return CoreStrings.Csv_Header + "\n" + FormatItems(items);
+    }
+
+    /// <summary>
+    /// CSV の行が、見出しの行かどうかを返します。
+    /// 別の言語の画面で書き出したファイルも読めるよう、
+    /// 日本語と英語の見出しを両方認めます。
+    /// </summary>
+    /// <param name="line">CSV の行。</param>
+    /// <returns>見出しの行なら <c>true</c>。</returns>
+    private static bool IsCsvHeader(string line)
+    {
+        var text = line.Trim();
+        return CSV_HEADER_CULTURES.Any(culture => string.Equals(
+            text,
+            CoreStrings.ResourceManager.GetString(
+                nameof(CoreStrings.Csv_Header),
+                culture),
+            StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>
     /// CSV形式のテキストを解析し、選択中グループのアイテム一覧を置き換えます。
-    /// 先頭行が <see cref="CSV_HEADER"/> と一致する場合はヘッダー行として除外します。
+    /// 先頭行が見出し（日本語と英語のどちらでも）と一致する場合は、
+    /// 見出しとして除外します。
     /// 既存のアイテムがある場合は置き換える前に利用者に確認し、
     /// 読み込めるアイテムが無い場合や最大件数を超えた場合は利用者に知らせます。
     /// </summary>
@@ -2098,18 +2126,14 @@ public class MainViewModel : ObservableObject
             .Replace("\r\n", "\n")
             .Replace("\r", "\n");
         var lines = normalized.Split('\n');
-        var startIndex = lines.Length > 0
-            && string.Equals(lines[0].Trim(), CSV_HEADER, StringComparison.OrdinalIgnoreCase)
-            ? 1
-            : 0;
+        var startIndex = lines.Length > 0 && IsCsvHeader(lines[0]) ? 1 : 0;
         var parsedItems = ParseItems(string.Join('\n', lines.Skip(startIndex)));
 
         if (parsedItems.Count == 0)
         {
             await ShowMessageAsync(
-                CSV_IMPORT_TITLE,
-                "読み込めるアイテムがありませんでした。"
-                + "CSV ファイルには、1 行に 1 つずつ「名前,Weight」の形式で書いてください。");
+                CoreStrings.CsvImport_Title,
+                CoreStrings.CsvImport_NoItems);
             return;
         }
 
@@ -2121,14 +2145,21 @@ public class MainViewModel : ObservableObject
         if (needsConfirm)
         {
             var skippedText = skippedCount > 0
-                ? $"最大 {RouletteGroup.MAX_ITEM_COUNT} 件のため、"
-                    + $"{RouletteGroup.MAX_ITEM_COUNT + 1} 件目以降の {skippedCount} 件は読み込みません。"
+                ? Text.Format(
+                    CoreStrings.CsvImport_SkipFormat,
+                    RouletteGroup.MAX_ITEM_COUNT,
+                    RouletteGroup.MAX_ITEM_COUNT + 1,
+                    skippedCount)
                 : string.Empty;
             if (!await ConfirmAsync(
-                    "アイテムを置き換えますか？",
-                    $"「{group.DisplayName}」のアイテム {group.Items.Count} 件を、"
-                        + $"CSV ファイルのアイテム {items.Count} 件で置き換えます。{skippedText}",
-                    CSV_IMPORT_CONFIRM_BUTTON_TEXT))
+                    CoreStrings.CsvImport_ConfirmTitle,
+                    Text.Format(
+                        CoreStrings.CsvImport_ConfirmMessageFormat,
+                        group.DisplayName,
+                        group.Items.Count,
+                        items.Count,
+                        skippedText),
+                    CoreStrings.CsvImport_ConfirmButton))
             {
                 return;
             }
@@ -2149,17 +2180,14 @@ public class MainViewModel : ObservableObject
         if (!needsConfirm && skippedCount > 0)
         {
             await ShowMessageAsync(
-                CSV_IMPORT_TITLE,
-                $"最大 {RouletteGroup.MAX_ITEM_COUNT} 件のため、"
-                    + $"{RouletteGroup.MAX_ITEM_COUNT + 1} 件目以降の {skippedCount} 件は読み込みませんでした。");
+                CoreStrings.CsvImport_Title,
+                Text.Format(
+                    CoreStrings.CsvImport_SkippedFormat,
+                    RouletteGroup.MAX_ITEM_COUNT,
+                    RouletteGroup.MAX_ITEM_COUNT + 1,
+                    skippedCount));
         }
     }
-
-    /// <summary>バックアップからの復元で表示するダイアログのタイトル。</summary>
-    private const string BACKUP_RESTORE_TITLE = "バックアップから復元";
-
-    /// <summary>バックアップからの復元の確認の実行ボタンの表示テキスト。</summary>
-    private const string BACKUP_RESTORE_CONFIRM_BUTTON_TEXT = "復元";
 
     /// <summary>
     /// 全リストとアイテムのバックアップファイルの内容を作成します。
@@ -2189,17 +2217,19 @@ public class MainViewModel : ObservableObject
         }
         catch (BackupFormatException ex)
         {
-            await ShowMessageAsync(BACKUP_RESTORE_TITLE, ex.Message);
+            await ShowMessageAsync(CoreStrings.BackupRestore_Title, ex.Message);
             return;
         }
 
         var itemCount = groups.Sum(group => group.Items.Count);
         if (!await ConfirmAsync(
-                "バックアップから復元しますか？",
-                $"今のリスト {GroupList.Count} 件とそのアイテムをすべて削除し、"
-                    + $"バックアップのリスト {groups.Count} 件（アイテム {itemCount} 件）に置き換えます。"
-                    + "この操作は元に戻せません。",
-                BACKUP_RESTORE_CONFIRM_BUTTON_TEXT))
+                CoreStrings.BackupRestore_ConfirmTitle,
+                Text.Format(
+                    CoreStrings.BackupRestore_ConfirmMessageFormat,
+                    GroupList.Count,
+                    groups.Count,
+                    itemCount),
+                CoreStrings.BackupRestore_ConfirmButton))
         {
             return;
         }
@@ -2209,7 +2239,7 @@ public class MainViewModel : ObservableObject
 
         try
         {
-            SaveStatusText = SAVE_STATUS_SAVING;
+            SaveStatusText = CoreStrings.SaveStatus_Saving;
 
             // 復元したリストは、この端末で今作ったリストとして扱う（読んだ順に並べる）
             var now = Now();
@@ -2232,16 +2262,18 @@ public class MainViewModel : ObservableObject
             GroupList = new ObservableCollection<RouletteGroup>(groups);
             SelectedGroup = GroupList[0];
             UpdateGroupCommandStates();
-            SaveStatusText = SAVE_STATUS_SAVED;
+            SaveStatusText = CoreStrings.SaveStatus_Saved;
         }
         catch (Exception ex)
         {
-            SaveStatusText = SAVE_STATUS_FAILED;
+            SaveStatusText = CoreStrings.SaveStatus_Failed;
             ApplicationLogger.LogError("バックアップから復元", ex);
             await ShowMessageAsync(
-                BACKUP_RESTORE_TITLE,
-                "復元できませんでした。データは変更されていません。"
-                + $"\n\n詳細: {ex.Message}");
+                CoreStrings.BackupRestore_Title,
+                Text.Format(
+                    CoreStrings.Error_DetailsFormat,
+                    CoreStrings.BackupRestore_Failed,
+                    ex.Message));
             return;
         }
 
@@ -2252,8 +2284,11 @@ public class MainViewModel : ObservableObject
         }
 
         await ShowMessageAsync(
-            BACKUP_RESTORE_TITLE,
-            $"バックアップから復元しました（リスト {groups.Count} 件、アイテム {itemCount} 件）。");
+            CoreStrings.BackupRestore_Title,
+            Text.Format(
+                CoreStrings.BackupRestore_DoneFormat,
+                groups.Count,
+                itemCount));
     }
 
     /// <summary>

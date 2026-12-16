@@ -1,4 +1,5 @@
 using AppRoulette.Models;
+using AppRoulette.Resources;
 using AppRoulette.Services;
 using AppRoulette.Sync;
 using AppRoulette.ViewModels;
@@ -322,7 +323,9 @@ namespace AppRoulette
             try
             {
                 await _dialogService.ShowMessageAsync(
-                    $"{AppInfoProvider.GetProductName()} について",
+                    AppStrings.Format(
+                        "About_TitleFormat",
+                        AppInfoProvider.GetProductName()),
                     AppInfoProvider.CreateAboutMessage());
             }
             catch (Exception ex)
@@ -349,9 +352,12 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("ライセンス情報表示", ex);
                 await _dialogService.ShowMessageAsync(
-                    "ライセンス情報",
-                    "ライセンス情報のファイルを開けませんでした。"
-                    + $"\n\nファイル: {path}\n詳細: {ex.Message}");
+                    AppStrings.Get("License_Title"),
+                    AppStrings.Format(
+                        "Error_FileDetailsFormat",
+                        AppStrings.Get("License_OpenFailed"),
+                        path,
+                        ex.Message));
             }
         }
 
@@ -373,9 +379,12 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("使い方ガイド表示", ex);
                 await _dialogService.ShowMessageAsync(
-                    "使い方",
-                    "使い方ガイドを開けませんでした。"
-                    + $"\n\nURL: {url}\n詳細: {ex.Message}");
+                    AppStrings.Get("UserGuide_Title"),
+                    AppStrings.Format(
+                        "Error_UrlDetailsFormat",
+                        AppStrings.Get("UserGuide_OpenFailed"),
+                        url,
+                        ex.Message));
             }
         }
 
@@ -402,9 +411,12 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("ログ表示", ex);
                 await _dialogService.ShowMessageAsync(
-                    "ログ",
-                    "ログファイルを開けませんでした。"
-                    + $"\n\nファイル: {path}\n詳細: {ex.Message}");
+                    AppStrings.Get("Log_Title"),
+                    AppStrings.Format(
+                        "Error_FileDetailsFormat",
+                        AppStrings.Get("Log_OpenFailed"),
+                        path,
+                        ex.Message));
             }
         }
 
@@ -791,14 +803,14 @@ namespace AppRoulette
 
             var textBlock = new TextBlock
             {
-                Text = $"「{selectedName}」が選ばれました！",
+                Text = AppStrings.Format("Result_MessageFormat", selectedName),
                 TextAlignment = TextAlignment.Center,
                 FontSize = 16,
             };
 
             var button = new Button
             {
-                Content = "OK",
+                Content = AppStrings.Get("Dialog_Ok"),
                 Width = 120,
                 Height = 44,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -815,7 +827,7 @@ namespace AppRoulette
 
             var dialog = new ContentDialog
             {
-                Title = "🎉 結果",
+                Title = AppStrings.Get("Result_Title"),
                 Content = stackPanel,
                 XamlRoot = Content.XamlRoot,
                 CloseButtonText = string.Empty,
@@ -1046,10 +1058,11 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("CSVエクスポート", ex);
                 await _dialogService.ShowMessageAsync(
-                    "CSV エクスポート",
-                    "CSV ファイルに保存できませんでした。"
-                    + "ファイルが Excel などのアプリで開かれていないか確認してください。"
-                    + $"\n\n詳細: {ex.Message}");
+                    AppStrings.Get("CsvExport_Title"),
+                    Text.Format(
+                        CoreStrings.Error_DetailsFormat,
+                        AppStrings.Get("CsvExport_Failed"),
+                        ex.Message));
             }
         }
 
@@ -1088,10 +1101,11 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("CSVインポート", ex);
                 await _dialogService.ShowMessageAsync(
-                    "CSV インポート",
-                    "CSV ファイルを読み込めませんでした。"
-                    + "ファイルが Excel などのアプリで開かれていないか確認してください。"
-                    + $"\n\n詳細: {ex.Message}");
+                    AppStrings.Get("CsvImport_Title"),
+                    Text.Format(
+                        CoreStrings.Error_DetailsFormat,
+                        AppStrings.Get("CsvImport_ReadFailed"),
+                        ex.Message));
             }
         }
 
@@ -1110,7 +1124,10 @@ namespace AppRoulette
                 picker.SuggestedStartLocation =
                     Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary;
                 picker.FileTypeChoices.Add(
-                    $"{AppDisplayName.JAPANESE} バックアップ", new List<string> { ".json" });
+                    AppStrings.Format(
+                        "Backup_FileTypeFormat",
+                        AppInfoProvider.GetProductName()),
+                    new List<string> { ".json" });
                 picker.SuggestedFileName = $"AppRoulette-backup-{DateTime.Now:yyyyMMdd-HHmm}";
 
                 var file = await picker.PickSaveFileAsync();
@@ -1125,9 +1142,11 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("バックアップ保存", ex);
                 await _dialogService.ShowMessageAsync(
-                    "バックアップ保存",
-                    "バックアップを保存できませんでした。"
-                    + $"\n\n詳細: {ex.Message}");
+                    AppStrings.Get("BackupSave_Title"),
+                    Text.Format(
+                        CoreStrings.Error_DetailsFormat,
+                        AppStrings.Get("BackupSave_Failed"),
+                        ex.Message));
             }
         }
 
@@ -1160,9 +1179,11 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("バックアップから復元", ex);
                 await _dialogService.ShowMessageAsync(
-                    "バックアップから復元",
-                    "バックアップファイルを読み込めませんでした。"
-                    + $"\n\n詳細: {ex.Message}");
+                    AppStrings.Get("BackupRestore_Title"),
+                    Text.Format(
+                        CoreStrings.Error_DetailsFormat,
+                        AppStrings.Get("BackupRestore_ReadFailed"),
+                        ex.Message));
             }
         }
     }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using AppRoulette.Models;
+using AppRoulette.Resources;
 
 namespace AppRoulette.Services;
 
@@ -47,9 +48,6 @@ public static class RouletteTemplates
     /// <summary>埋め込んだテンプレートのファイルの名前（論理名）。</summary>
     public const string RESOURCE_NAME = "AppRoulette.Resources.templates.json";
 
-    /// <summary>日本語を表す言語コード。</summary>
-    private const string JAPANESE = "ja";
-
     /// <summary>日本語以外のときに使う、英語を表す言語コード。</summary>
     private const string ENGLISH = "en";
 
@@ -86,7 +84,7 @@ public static class RouletteTemplates
     /// <param name="culture">表示する言語。</param>
     /// <returns>日本語なら <c>ja</c>、それ以外は <c>en</c>。</returns>
     public static string LanguageOf(CultureInfo culture) =>
-        culture.TwoLetterISOLanguageName == JAPANESE ? JAPANESE : ENGLISH;
+        AppLanguage.IsJapanese(culture) ? AppLanguage.JAPANESE : ENGLISH;
 
     /// <summary>
     /// テンプレートのファイルの中身を読みます。

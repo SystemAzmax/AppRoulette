@@ -8,12 +8,6 @@ namespace AppRoulette.Services
     /// </summary>
     public class ContentDialogService : IDialogService
     {
-        /// <summary>キャンセルボタンの表示テキスト。</summary>
-        private const string CANCEL_BUTTON_TEXT = "キャンセル";
-
-        /// <summary>メッセージを閉じるボタンの表示テキスト。</summary>
-        private const string OK_BUTTON_TEXT = "OK";
-
         /// <summary>ダイアログを表示する XamlRoot を取得する関数。</summary>
         private readonly Func<XamlRoot?> _getXamlRoot;
 
@@ -43,7 +37,7 @@ namespace AppRoulette.Services
             }
 
             dialog.PrimaryButtonText = confirmButtonText;
-            dialog.CloseButtonText = CANCEL_BUTTON_TEXT;
+            dialog.CloseButtonText = AppStrings.Get("Dialog_Cancel");
             // Enter キーで誤って実行しないよう、既定のボタンはキャンセルにする
             dialog.DefaultButton = ContentDialogButton.Close;
 
@@ -69,7 +63,7 @@ namespace AppRoulette.Services
                 return;
             }
 
-            dialog.CloseButtonText = OK_BUTTON_TEXT;
+            dialog.CloseButtonText = AppStrings.Get("Dialog_Ok");
             dialog.DefaultButton = ContentDialogButton.Close;
 
             try

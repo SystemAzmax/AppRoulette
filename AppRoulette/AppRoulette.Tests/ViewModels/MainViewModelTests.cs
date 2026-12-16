@@ -306,7 +306,7 @@ public class MainViewModelTests
 
         // Assert
         Assert.Equal("作業用", sut.SelectedGroup?.DisplayName);
-        Assert.Equal("New Roulette", sut.GroupNameText);
+        Assert.Equal("新しいリスト", sut.GroupNameText);
         Assert.Equal("作業用", restartedSut.GroupList[0].DisplayName);
     }
 
@@ -326,13 +326,13 @@ public class MainViewModelTests
 
         // Assert
         Assert.Equal(10, sut.GroupList.Count);
-        Assert.Equal("New Roulette", sut.SelectedGroup?.DisplayName);
+        Assert.Equal("新しいリスト", sut.SelectedGroup?.DisplayName);
         Assert.Equal(10, restartedSut.GroupList.Count);
-        Assert.Equal("New Roulette", restartedSut.GroupList[9].DisplayName);
+        Assert.Equal("新しいリスト", restartedSut.GroupList[9].DisplayName);
     }
 
     [Fact]
-    public async Task AddGroupCommand_Roulette9が存在する場合_NewRouletteを追加する()
+    public async Task AddGroupCommand_Roulette9が存在する場合_新しいリストを追加する()
     {
         // Arrange
         var fakeGroupRepo = new FakeGroupRepository();
@@ -345,7 +345,7 @@ public class MainViewModelTests
 
         // Assert
         Assert.Contains(sut.GroupList, g => g.DisplayName == "Roulette9");
-        Assert.Equal("New Roulette", sut.SelectedGroup?.DisplayName);
+        Assert.Equal("新しいリスト", sut.SelectedGroup?.DisplayName);
     }
 
     [Fact]
@@ -376,8 +376,8 @@ public class MainViewModelTests
 
         // Assert
         Assert.Equal(10, sut.GroupList.Count);
-        Assert.Equal("Roulette1 Copy", duplicatedGroup.DisplayName);
-        Assert.Equal("Roulette1 Copy", sut.GroupNameText);
+        Assert.Equal("Roulette1 のコピー", duplicatedGroup.DisplayName);
+        Assert.Equal("Roulette1 のコピー", sut.GroupNameText);
         Assert.Equal(2, sut.ItemCount);
         Assert.Equal("アイテムA,3\nアイテムB,5", sut.ItemsText);
         Assert.Collection(
@@ -393,7 +393,9 @@ public class MainViewModelTests
                 Assert.Equal(5, item.Weight);
             });
         Assert.Equal(10, restartedSut.GroupList.Count);
-        Assert.Equal("Roulette1 Copy", restartedSut.GroupList[9].DisplayName);
+        Assert.Equal(
+            "Roulette1 のコピー",
+            restartedSut.GroupList[9].DisplayName);
     }
 
     [Fact]
@@ -423,7 +425,7 @@ public class MainViewModelTests
         await restartedSut.InitializeCommand.ExecuteAsync(null);
 
         // Assert
-        Assert.Equal("Roulette1 Copy", sut.SelectedGroup!.DisplayName);
+        Assert.Equal("Roulette1 のコピー", sut.SelectedGroup!.DisplayName);
         Assert.True(sut.IsExcludeOnWinEnabled);
         Assert.Equal(new[] { true, false, true }, sut.SelectedGroup.Items.Select(item => item.IsEnabled));
         var restartedCopy = restartedSut.GroupList[9];

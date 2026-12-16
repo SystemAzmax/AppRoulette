@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Unicode;
 using AppRoulette.Models;
+using AppRoulette.Resources;
 
 namespace AppRoulette.Services;
 
@@ -62,31 +63,32 @@ public static class BackupSerializer
         catch (JsonException ex)
         {
             throw new BackupFormatException(
-                "バックアップファイルの形式が正しくありません。", ex);
+                CoreStrings.Backup_InvalidFormat,
+                ex);
         }
 
         if (backup is null || backup.App != APP_NAME)
         {
-            throw new BackupFormatException(
-                $"{AppDisplayName.JAPANESE}のバックアップファイルではありません。");
+            throw new BackupFormatException(Text.Format(
+                CoreStrings.Backup_NotThisAppFormat,
+                AppDisplayName.GetCurrent()));
         }
 
         if (backup.FormatVersion > FORMAT_VERSION)
         {
-            throw new BackupFormatException(
-                $"新しいバージョンの{AppDisplayName.JAPANESE}で作られたバックアップです。"
-                + "アプリを更新してから復元してください。");
+            throw new BackupFormatException(Text.Format(
+                CoreStrings.Backup_NewerVersionFormat,
+                AppDisplayName.GetCurrent()));
         }
 
         if (backup.FormatVersion < 1)
         {
-            throw new BackupFormatException(
-                "バックアップファイルの形式が正しくありません。");
+            throw new BackupFormatException(CoreStrings.Backup_InvalidFormat);
         }
 
         if (backup.Groups is null || backup.Groups.Count == 0)
         {
-            throw new BackupFormatException("バックアップにリストがありません。");
+            throw new BackupFormatException(CoreStrings.Backup_NoLists);
         }
 
         return backup.Groups

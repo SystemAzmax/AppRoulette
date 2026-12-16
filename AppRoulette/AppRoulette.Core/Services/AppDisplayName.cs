@@ -1,4 +1,5 @@
 using System.Globalization;
+using AppRoulette.Resources;
 
 namespace AppRoulette.Services;
 
@@ -32,5 +33,5 @@ public static class AppDisplayName
     /// <param name="culture">表示言語。</param>
     /// <returns>日本語の場合は日本語名、それ以外の場合は英語名。</returns>
     public static string Get(CultureInfo culture) =>
-        culture.TwoLetterISOLanguageName == "ja" ? JAPANESE : ENGLISH;
+        AppLanguage.IsJapanese(culture) ? JAPANESE : ENGLISH;
 }

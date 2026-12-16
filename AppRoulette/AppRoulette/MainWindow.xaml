@@ -43,7 +43,9 @@
             IsOpen="{x:Bind ViewModel.IsErrorOpen, Mode=TwoWay}"
             Visibility="{x:Bind ViewModel.IsErrorOpen, Mode=OneWay}">
             <InfoBar.ActionButton>
-                <Button Content="ログを開く" Click="OnOpenErrorLogButtonClick" />
+                <Button
+                    x:Uid="ErrorLogButton"
+                    Click="OnOpenErrorLogButtonClick" />
             </InfoBar.ActionButton>
         </InfoBar>
 
@@ -58,20 +60,20 @@
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch" />
 
-            <!-- リストをすべて削除したときの表示（文字は作業 3 でリソースに移す） -->
+            <!-- リストをすべて削除したときの表示 -->
             <StackPanel
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
                 Spacing="12"
                 Visibility="{x:Bind ViewModel.HasNoGroups, Mode=OneWay}">
                 <TextBlock
+                    x:Uid="EmptyListsText"
                     HorizontalAlignment="Center"
-                    Style="{StaticResource SubtitleTextBlockStyle}"
-                    Text="リストがありません" />
+                    Style="{StaticResource SubtitleTextBlockStyle}" />
                 <Button
+                    x:Uid="EmptyListsAddButton"
                     HorizontalAlignment="Center"
                     Style="{StaticResource AccentButtonStyle}"
-                    Content="リストを追加"
                     Command="{x:Bind ViewModel.AddGroupCommand}" />
             </StackPanel>
 
@@ -107,16 +109,16 @@
 
                     <StackPanel Orientation="Horizontal" Spacing="0">
                         <Button
+                            x:Uid="DetailTabButton"
                             x:Name="DetailTabButton"
-                            Content="詳細"
                             Click="OnDetailTabButtonClick"
                             Padding="16,8"
                             CornerRadius="0"
                             Background="Transparent"
                             BorderThickness="0" />
                         <Button
+                            x:Uid="TextTabButton"
                             x:Name="TextTabButton"
-                            Content="テキスト"
                             Click="OnTextTabButtonClick"
                             Padding="16,8"
                             CornerRadius="0"
@@ -165,14 +167,18 @@
                                 <ColumnDefinition Width="8" />
                                 <ColumnDefinition Width="120" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="有効" FontWeight="SemiBold"
-                                       ToolTipService.ToolTip="チェックを外すと抽選対象から一時的に除外されます。" />
-                            <TextBlock Grid.Column="1" Text="名前" FontWeight="SemiBold" />
                             <TextBlock
+                                x:Uid="ItemsEnabledHeader"
+                                FontWeight="SemiBold" />
+                            <TextBlock
+                                x:Uid="ItemsNameHeader"
+                                Grid.Column="1"
+                                FontWeight="SemiBold" />
+                            <TextBlock
+                                x:Uid="ItemsWeightHeader"
                                 Grid.Column="3"
                                 Text="Weight"
-                                FontWeight="SemiBold"
-                                ToolTipService.ToolTip="Weight は 1～5 の範囲で指定します。値が大きいほど選ばれやすくなります。" />
+                                FontWeight="SemiBold" />
                         </Grid>
 
                         <ListView
@@ -191,18 +197,19 @@
                                             <ColumnDefinition Width="120" />
                                         </Grid.ColumnDefinitions>
                                         <CheckBox
+                                            x:Uid="ItemEnabledCheckBox"
                                             IsChecked="{Binding IsEnabled, Mode=TwoWay}"
                                             IsEnabled="{Binding CanUnchecked, Mode=OneWay}"
                                             MinWidth="0"
                                             Padding="0"
-                                            VerticalAlignment="Center"
-                                            ToolTipService.ToolTip="チェックを外すと抽選対象から一時的に除外されます。" />
+                                            VerticalAlignment="Center" />
                                         <TextBox
+                                            x:Uid="ItemNameTextBox"
                                             Grid.Column="1"
                                             Text="{Binding Name, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                            TextChanged="OnEditableItemTextChanged"
-                                            PlaceholderText="名前" />
+                                            TextChanged="OnEditableItemTextChanged" />
                                         <NumberBox
+                                            x:Uid="ItemWeightNumberBox"
                                             Grid.Column="3"
                                             Value="{Binding Weight, Mode=TwoWay}"
                                             Minimum="1"
@@ -210,8 +217,7 @@
                                             MinWidth="112"
                                             SmallChange="1"
                                             SpinButtonPlacementMode="Compact"
-                                            ValueChanged="OnEditableItemWeightChanged"
-                                            ToolTipService.ToolTip="Weight は 1～5 の範囲で指定します。値が大きいほど選ばれやすくなります。" />
+                                            ValueChanged="OnEditableItemWeightChanged" />
                                     </Grid>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
@@ -235,6 +241,7 @@
                 Margin="0,8,0,0"
                 Visibility="Collapsed">
                 <TextBox
+                    x:Uid="ItemsTextBox"
                     x:Name="ItemsTextBox"
                     TextChanged="OnItemsTextBoxTextChanged"
                     AcceptsReturn="True"
@@ -242,14 +249,13 @@
                     ScrollViewer.VerticalScrollBarVisibility="Auto"
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch"
-                    FontFamily="Consolas"
-                    PlaceholderText="テキスト貼り付けも可能です（名前,Weight / 最大30件）" />
+                    FontFamily="Consolas" />
             </Grid>
 
             <!-- スタートボタン：タブ切替に関わらず常に表示 -->
             <Button
+                x:Uid="SpinButton"
                 Grid.Row="2"
-                Content="スタート"
                 IsEnabled="{x:Bind ViewModel.CanSpinNow, Mode=OneWay}"
                 Click="OnStartButtonClick"
                 Margin="0,12,0,0"
@@ -292,7 +298,7 @@
                         Spacing="2"
                         VerticalAlignment="Center">
                         <TextBlock
-                            Text="リスト"
+                            x:Uid="ListLabel"
                             VerticalAlignment="Center" />
                         <TextBlock
                             Text="{x:Bind ViewModel.SelectedGroupPositionText, Mode=OneWay}"
@@ -300,7 +306,7 @@
                     </StackPanel>
 
                     <Button
-                        Content="クリア"
+                        x:Uid="ClearItemsButton"
                         Command="{x:Bind ViewModel.ClearItemsCommand}"
                         Padding="8,4"
                         CornerRadius="4" />
@@ -315,9 +321,8 @@
 
                 <!-- 当たったら除外モード（グループごと） -->
                 <CheckBox
-                    Content="当たったら除外"
-                    IsChecked="{x:Bind ViewModel.IsExcludeOnWinEnabled, Mode=TwoWay}"
-                    ToolTipService.ToolTip="ONにすると、当選した項目が次回以降の抽選から自動的に除外されます。" />
+                    x:Uid="ExcludeOnWinCheckBox"
+                    IsChecked="{x:Bind ViewModel.IsExcludeOnWinEnabled, Mode=TwoWay}" />
 
                 <!-- グループ名編集 -->
                 <Grid>
@@ -336,20 +341,20 @@
                         CornerRadius="6"
                         Padding="2">
                         <TextBox
-                            Text="{x:Bind ViewModel.GroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                            PlaceholderText="グループ名" />
+                            x:Uid="GroupNameTextBox"
+                            Text="{x:Bind ViewModel.GroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                     </Border>
                     <Button
+                        x:Uid="RenameGroupButton"
                         Grid.Column="2"
-                        Content="変更"
                         Command="{x:Bind ViewModel.RenameGroupCommand}"
                         Padding="8,4"
                         CornerRadius="4"
                         MinWidth="72"
                         HorizontalContentAlignment="Center" />
                     <Button
+                        x:Uid="ResetGroupNameButton"
                         Grid.Column="4"
-                        Content="リセット"
                         Command="{x:Bind ViewModel.ResetGroupNameCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -358,8 +363,8 @@
                 </Grid>
 
                 <TextBlock
+                    x:Uid="GroupNameUnsavedText"
                     x:Name="GroupNameUnsavedText"
-                    Text="未保存"
                     FontSize="12"
                     Foreground="DarkOrange"
                     Opacity="0" />
@@ -372,16 +377,16 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        x:Uid="AddGroupButton"
                         Grid.Column="0"
-                        Content="リストを追加"
                         Command="{x:Bind ViewModel.AddGroupCommand}"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
                     <Button
+                        x:Uid="DeleteGroupButton"
                         Grid.Column="2"
-                        Content="リストを削除"
                         Command="{x:Bind ViewModel.DeleteGroupCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -395,8 +400,8 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        x:Uid="DuplicateGroupButton"
                         Grid.Column="0"
-                        Content="リストを複製"
                         Command="{x:Bind ViewModel.DuplicateGroupCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -410,16 +415,16 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        x:Uid="MoveGroupUpButton"
                         Grid.Column="0"
-                        Content="リストを上へ"
                         Command="{x:Bind ViewModel.MoveGroupUpCommand}"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
                     <Button
+                        x:Uid="MoveGroupDownButton"
                         Grid.Column="2"
-                        Content="リストを下へ"
                         Command="{x:Bind ViewModel.MoveGroupDownCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -429,7 +434,7 @@
 
                 <!-- アイテム操作（選択アイテム・一覧全体） -->
                 <TextBlock
-                    Text="アイテム操作"
+                    x:Uid="ItemOperationsLabel"
                     Margin="0,8,0,0"
                     FontSize="12"
                     FontWeight="SemiBold" />
@@ -440,16 +445,16 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        x:Uid="AddItemRowButton"
                         Grid.Column="0"
-                        Content="アイテム追加"
                         Command="{x:Bind ViewModel.AddItemRowCommand}"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
                     <Button
+                        x:Uid="DeleteItemRowButton"
                         Grid.Column="2"
-                        Content="選択削除"
                         Command="{x:Bind ViewModel.DeleteSelectedItemRowCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -463,16 +468,16 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        x:Uid="MoveItemRowUpButton"
                         Grid.Column="0"
-                        Content="選択を上へ"
                         Command="{x:Bind ViewModel.MoveItemRowUpCommand}"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
                     <Button
+                        x:Uid="MoveItemRowDownButton"
                         Grid.Column="2"
-                        Content="選択を下へ"
                         Command="{x:Bind ViewModel.MoveItemRowDownCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -486,16 +491,16 @@
                         <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <Button
+                        x:Uid="SortItemsButton"
                         Grid.Column="0"
-                        Content="一覧ソート"
                         Command="{x:Bind ViewModel.SortItemsCommand}"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
                     <Button
+                        x:Uid="ShuffleItemsButton"
                         Grid.Column="2"
-                        Content="一覧シャッフル"
                         Command="{x:Bind ViewModel.ShuffleItemsCommand}"
                         Padding="8,4"
                         CornerRadius="4"
@@ -513,16 +518,16 @@
                     BorderThickness="0,0,0,1">
                     <StackPanel Orientation="Horizontal" Spacing="0">
                         <Button
+                            x:Uid="DataTabButton"
                             x:Name="DataTabButton"
-                            Content="データ"
                             Click="OnDataTabButtonClick"
                             Padding="16,8"
                             CornerRadius="0"
                             Background="Transparent"
                             BorderThickness="0" />
                         <Button
+                            x:Uid="OtherTabButton"
                             x:Name="OtherTabButton"
-                            Content="その他"
                             Click="OnOtherTabButtonClick"
                             Padding="16,8"
                             CornerRadius="0"
@@ -538,7 +543,7 @@
 
                     <!-- CSV（選択中のリスト） -->
                     <TextBlock
-                        Text="CSV（選択中のリスト）"
+                        x:Uid="CsvLabel"
                         FontSize="12"
                         FontWeight="SemiBold" />
                     <Grid>
@@ -548,16 +553,16 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Button
+                            x:Uid="ExportCsvButton"
                             Grid.Column="0"
-                            Content="CSVエクスポート"
                             Click="OnExportCsvButtonClick"
                             Padding="8,4"
                             CornerRadius="4"
                             HorizontalAlignment="Stretch"
                             HorizontalContentAlignment="Center" />
                         <Button
+                            x:Uid="ImportCsvButton"
                             Grid.Column="2"
-                            Content="CSVインポート"
                             Click="OnImportCsvButtonClick"
                             Padding="8,4"
                             CornerRadius="4"
@@ -567,7 +572,7 @@
 
                     <!-- 全リストのバックアップ -->
                     <TextBlock
-                        Text="バックアップ（全リスト）"
+                        x:Uid="BackupLabel"
                         Margin="0,8,0,0"
                         FontSize="12"
                         FontWeight="SemiBold" />
@@ -578,28 +583,26 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <Button
+                            x:Uid="SaveBackupButton"
                             Grid.Column="0"
-                            Content="バックアップ保存"
                             Click="OnSaveBackupButtonClick"
                             Padding="8,4"
                             CornerRadius="4"
                             HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"
-                            ToolTipService.ToolTip="すべてのリストとアイテムを 1 つのファイルに保存します。" />
+                            HorizontalContentAlignment="Center" />
                         <Button
+                            x:Uid="RestoreBackupButton"
                             Grid.Column="2"
-                            Content="バックアップ復元"
                             Click="OnRestoreBackupButtonClick"
                             Padding="8,4"
                             CornerRadius="4"
                             HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Center"
-                            ToolTipService.ToolTip="バックアップファイルから、すべてのリストとアイテムを復元します。今のデータは置き換わります。" />
+                            HorizontalContentAlignment="Center" />
                     </Grid>
 
                     <!-- OneDrive 同期 -->
                     <TextBlock
-                        Text="OneDrive 同期"
+                        x:Uid="OneDriveSyncLabel"
                         Margin="0,8,0,0"
                         FontSize="12"
                         FontWeight="SemiBold"
@@ -609,7 +612,7 @@
                         Spacing="8"
                         Visibility="{x:Bind ViewModel.IsSyncAvailable}">
                         <Button
-                            Content="今すぐ同期"
+                            x:Uid="SyncNowButton"
                             Command="{x:Bind ViewModel.SyncAllCommand}"
                             Padding="8,4"
                             CornerRadius="4"
@@ -629,19 +632,19 @@
 
                     <!-- ウィンドウ操作 -->
                     <TextBlock
-                        Text="ウィンドウ操作"
+                        x:Uid="WindowLabel"
                         FontSize="12"
                         FontWeight="SemiBold" />
                     <Button
-                        Content="ウィンドウサイズをリセット"
+                        x:Uid="ResetWindowSizeButton"
                         Click="OnResetWindowSizeButtonClick"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center" />
                     <ToggleButton
+                        x:Uid="AlwaysOnTopToggleButton"
                         x:Name="AlwaysOnTopToggleButton"
-                        Content="常に最前面表示"
                         Click="OnAlwaysOnTopToggleButtonClick"
                         Padding="8,4"
                         CornerRadius="4"
@@ -650,34 +653,31 @@
 
                     <!-- アプリの情報 -->
                     <TextBlock
-                        Text="アプリの情報"
+                        x:Uid="AppInfoLabel"
                         Margin="0,8,0,0"
                         FontSize="12"
                         FontWeight="SemiBold" />
                     <Button
-                        Content="このアプリについて"
+                        x:Uid="AboutButton"
                         Click="OnAboutButtonClick"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        ToolTipService.ToolTip="アプリのバージョンなどを表示します。" />
+                        HorizontalContentAlignment="Center" />
                     <Button
-                        Content="ライセンス情報"
+                        x:Uid="LicenseButton"
                         Click="OnThirdPartyNoticesButtonClick"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        ToolTipService.ToolTip="使用しているソフトウェアのライセンスを表示します。" />
+                        HorizontalContentAlignment="Center" />
                     <Button
-                        Content="使い方"
+                        x:Uid="UserGuideButton"
                         Click="OnUserGuideButtonClick"
                         Padding="8,4"
                         CornerRadius="4"
                         HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        ToolTipService.ToolTip="使い方ガイドを Web ブラウザーで開きます。" />
+                        HorizontalContentAlignment="Center" />
                 </StackPanel>
 
             </StackPanel>

@@ -32,10 +32,24 @@ public class AppAboutInfoTests
 
     /// <summary>
     /// ストア版の本文に、アプリ名・バージョン・版の種類・著作権表記が入ることを検証します。
+    /// 表示言語が日本語なら日本語、それ以外なら英語で書くことも検証します。
     /// </summary>
-    [Fact]
-    public void CreateMessage_ストア版の場合_バージョンと著作権表記を含む()
+    /// <param name="cultureName">表示言語。</param>
+    /// <param name="expected">期待する本文。</param>
+    [Theory]
+    [InlineData(
+        "ja-JP",
+        "AppRoulette\nバージョン 1.2.3（ストア版）\n\n© 2026 azmax")]
+    [InlineData(
+        "en-US",
+        "AppRoulette\nVersion 1.2.3 (Microsoft Store)\n\n© 2026 azmax")]
+    public void CreateMessage_ストア版の場合_バージョンと著作権表記を含む(
+        string cultureName,
+        string expected)
     {
+        // Arrange
+        using var culture = TestCulture.Use(cultureName);
+
         // Act
         var message = AppAboutInfo.CreateMessage(
             "AppRoulette",
@@ -44,15 +58,24 @@ public class AppAboutInfoTests
             copyright: "© 2026 azmax");
 
         // Assert
-        Assert.Equal("AppRoulette\nバージョン 1.2.3（ストア版）\n\n© 2026 azmax", message);
+        Assert.Equal(expected, message);
     }
 
     /// <summary>
     /// exe 版で著作権表記が無い場合は、版の種類を exe 版とし、著作権表記の行を出さないことを検証します。
     /// </summary>
-    [Fact]
-    public void CreateMessage_exe版で著作権表記が無い場合_著作権表記の行を出さない()
+    /// <param name="cultureName">表示言語。</param>
+    /// <param name="expected">期待する本文。</param>
+    [Theory]
+    [InlineData("ja-JP", "AppRoulette\nバージョン 1.0.0（exe 版）")]
+    [InlineData("en-US", "AppRoulette\nVersion 1.0.0 (exe)")]
+    public void CreateMessage_exe版で著作権表記が無い場合_著作権表記の行を出さない(
+        string cultureName,
+        string expected)
     {
+        // Arrange
+        using var culture = TestCulture.Use(cultureName);
+
         // Act
         var message = AppAboutInfo.CreateMessage(
             "AppRoulette",
@@ -61,7 +84,7 @@ public class AppAboutInfoTests
             copyright: null);
 
         // Assert
-        Assert.Equal("AppRoulette\nバージョン 1.0.0（exe 版）", message);
+        Assert.Equal(expected, message);
     }
 
     /// <summary>

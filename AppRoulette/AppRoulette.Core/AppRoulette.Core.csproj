@@ -9,11 +9,28 @@
          Windows の RID でも復元しておく。通常の参照では RID を引き継がないよう RID 非依存のままにする -->
     <RuntimeIdentifiers>win-x86;win-x64;win-arm64</RuntimeIdentifiers>
     <IsRidAgnostic>true</IsRidAgnostic>
+    <!-- 既定の文字（CoreStrings.resx）は英語。日本語は CoreStrings.ja.resx -->
+    <NeutralLanguage>en-US</NeutralLanguage>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
     <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
+  </ItemGroup>
+
+  <!-- 画面に出す文字。CoreStrings.resx が英語（既定）、
+       CoreStrings.ja.resx が日本語。
+       表示言語（CurrentUICulture）が日本語なら日本語、それ以外は英語になる。
+       Visual Studio のデザイナーが無くても作れるよう、
+       ビルドのときに CoreStrings クラスを作る -->
+  <ItemGroup>
+    <EmbeddedResource Update="Resources\CoreStrings.resx">
+      <StronglyTypedFileName>$(IntermediateOutputPath)CoreStrings.Designer.cs</StronglyTypedFileName>
+      <StronglyTypedLanguage>CSharp</StronglyTypedLanguage>
+      <StronglyTypedNamespace>AppRoulette.Resources</StronglyTypedNamespace>
+      <StronglyTypedClassName>CoreStrings</StronglyTypedClassName>
+      <PublicClass>true</PublicClass>
+    </EmbeddedResource>
   </ItemGroup>
 
   <ItemGroup>

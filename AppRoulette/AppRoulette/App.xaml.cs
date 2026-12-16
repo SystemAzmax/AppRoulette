@@ -1,4 +1,5 @@
-﻿using AppRoulette.Services;
+﻿using AppRoulette.Resources;
+using AppRoulette.Services;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
@@ -30,9 +31,6 @@ namespace AppRoulette
         /// <summary>エラーのログファイルの名前。</summary>
         private const string LOG_FILE_NAME = "error.log";
 
-        /// <summary>予期しない例外を利用者に知らせるときの見出し。</summary>
-        private const string UNEXPECTED_ERROR_TITLE = "予期しないエラーが発生しました";
-
         private MainWindow? _window;
 
         /// <summary>
@@ -45,6 +43,10 @@ namespace AppRoulette
 
             // リリース版でも原因を調べられるよう、エラーをファイルにも記録する
             ApplicationLogger.Configure(GetLogFilePath());
+
+            // 画面の文字（resw）の言語を、Core の文字（resx）と同じにする。
+            // ウィンドウを作る前に行う
+            AppStrings.ApplyLanguage();
 
             UnhandledException += OnUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
@@ -81,10 +83,11 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("データベース初期化", ex);
                 _window.ViewModel.ShowError(
-                    "データベースを開けませんでした",
-                    "リストとアイテムの保存先を準備できませんでした。"
-                    + "変更が保存されない場合があります。アプリを再起動してください。"
-                    + $"\n\n詳細: {ex.Message}");
+                    AppStrings.Get("App_DatabaseOpenFailedTitle"),
+                    Text.Format(
+                        CoreStrings.Error_DetailsFormat,
+                        AppStrings.Get("App_DatabaseOpenFailedMessage"),
+                        ex.Message));
             }
 
             // ウィンドウアイコンを設定（exe と同じ ico を出力フォルダーから読み込む）
@@ -148,10 +151,11 @@ namespace AppRoulette
 
             e.Handled = true;
             _window.ViewModel.ShowError(
-                UNEXPECTED_ERROR_TITLE,
-                "完了していない操作がある可能性があります。"
-                + "動作がおかしい場合は、アプリを再起動してください。"
-                + $"\n\n詳細: {e.Exception.Message}");
+                AppStrings.Get("App_UnexpectedErrorTitle"),
+                Text.Format(
+                    CoreStrings.Error_DetailsFormat,
+                    AppStrings.Get("App_UnexpectedErrorMessage"),
+                    e.Exception.Message));
         }
 
         /// <summary>

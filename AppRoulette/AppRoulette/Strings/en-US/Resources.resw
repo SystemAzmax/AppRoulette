@@ -1,0 +1,280 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  画面（MainWindow.xaml の x:Uid と、画面のコード）に出す文字（en-US）。
+  日本語と英語以外の言語では、英語（en-US）を使う。
+  文字を足したり直したりしたら、Strings\ja-JP\Resources.resw も同時に直す。
+-->
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="App_UnexpectedErrorTitle" xml:space="preserve">
+    <value>An Unexpected Error Occurred</value>
+  </data>
+  <data name="App_UnexpectedErrorMessage" xml:space="preserve">
+    <value>Some operations may not have finished. If the app doesn't work correctly, please restart it.</value>
+  </data>
+  <data name="App_DatabaseOpenFailedTitle" xml:space="preserve">
+    <value>Couldn't Open the Database</value>
+  </data>
+  <data name="App_DatabaseOpenFailedMessage" xml:space="preserve">
+    <value>Couldn't prepare the place to save your lists and items. Changes may not be saved. Please restart the app.</value>
+  </data>
+  <data name="Dialog_Cancel" xml:space="preserve">
+    <value>Cancel</value>
+    <comment>確認のダイアログのボタン</comment>
+  </data>
+  <data name="Dialog_Ok" xml:space="preserve">
+    <value>OK</value>
+    <comment>ダイアログのボタン</comment>
+  </data>
+  <data name="About_TitleFormat" xml:space="preserve">
+    <value>About {0}</value>
+    <comment>{0}：アプリ名</comment>
+  </data>
+  <data name="License_Title" xml:space="preserve">
+    <value>Licenses</value>
+  </data>
+  <data name="License_OpenFailed" xml:space="preserve">
+    <value>Couldn't open the license file.</value>
+  </data>
+  <data name="UserGuide_Title" xml:space="preserve">
+    <value>How to Use</value>
+  </data>
+  <data name="UserGuide_OpenFailed" xml:space="preserve">
+    <value>Couldn't open the user guide.</value>
+  </data>
+  <data name="Log_Title" xml:space="preserve">
+    <value>Log</value>
+  </data>
+  <data name="Log_OpenFailed" xml:space="preserve">
+    <value>Couldn't open the log file.</value>
+  </data>
+  <data name="Error_FileDetailsFormat" xml:space="preserve">
+    <value>{0}&#xA;&#xA;File: {1}&#xA;Details: {2}</value>
+    <comment>{0}：知らせる内容、{1}：ファイルのパス、{2}：例外のメッセージ</comment>
+  </data>
+  <data name="Error_UrlDetailsFormat" xml:space="preserve">
+    <value>{0}&#xA;&#xA;URL: {1}&#xA;Details: {2}</value>
+    <comment>{0}：知らせる内容、{1}：URL、{2}：例外のメッセージ</comment>
+  </data>
+  <data name="Result_Title" xml:space="preserve">
+    <value>🎉 Result</value>
+    <comment>当たりを知らせるダイアログの見出し</comment>
+  </data>
+  <data name="Result_MessageFormat" xml:space="preserve">
+    <value>“{0}” was picked!</value>
+    <comment>{0}：当たったアイテムの名前</comment>
+  </data>
+  <data name="CsvExport_Title" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="CsvExport_Failed" xml:space="preserve">
+    <value>Couldn't save the CSV file. Make sure the file isn't open in another app such as Excel.</value>
+  </data>
+  <data name="CsvImport_Title" xml:space="preserve">
+    <value>Import CSV</value>
+  </data>
+  <data name="CsvImport_ReadFailed" xml:space="preserve">
+    <value>Couldn't read the CSV file. Make sure the file isn't open in another app such as Excel.</value>
+  </data>
+  <data name="Backup_FileTypeFormat" xml:space="preserve">
+    <value>{0} Backup</value>
+    <comment>保存のダイアログのファイルの種類。{0}：アプリ名</comment>
+  </data>
+  <data name="BackupSave_Title" xml:space="preserve">
+    <value>Save Backup</value>
+  </data>
+  <data name="BackupSave_Failed" xml:space="preserve">
+    <value>Couldn't save the backup.</value>
+  </data>
+  <data name="BackupRestore_Title" xml:space="preserve">
+    <value>Restore from Backup</value>
+  </data>
+  <data name="BackupRestore_ReadFailed" xml:space="preserve">
+    <value>Couldn't read the backup file.</value>
+  </data>
+  <data name="Roulette_Placeholder" xml:space="preserve">
+    <value>Click to spin</value>
+    <comment>アイテムが無いときの盤面の文字</comment>
+  </data>
+  <data name="ErrorLogButton.Content" xml:space="preserve">
+    <value>Open Log</value>
+  </data>
+  <data name="EmptyListsText.Text" xml:space="preserve">
+    <value>No Lists</value>
+  </data>
+  <data name="EmptyListsAddButton.Content" xml:space="preserve">
+    <value>Add List</value>
+  </data>
+  <data name="DetailTabButton.Content" xml:space="preserve">
+    <value>Details</value>
+  </data>
+  <data name="TextTabButton.Content" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="ItemsEnabledHeader.Text" xml:space="preserve">
+    <value>On</value>
+    <comment>表の見出し</comment>
+  </data>
+  <data name="ItemsEnabledHeader.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Uncheck an item to leave it out of the draw for now.</value>
+  </data>
+  <data name="ItemsNameHeader.Text" xml:space="preserve">
+    <value>Name</value>
+    <comment>表の見出し</comment>
+  </data>
+  <data name="ItemsWeightHeader.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Set a weight from 1 to 5. The higher the weight, the more likely the item is picked.</value>
+  </data>
+  <data name="ItemEnabledCheckBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Uncheck an item to leave it out of the draw for now.</value>
+  </data>
+  <data name="ItemNameTextBox.PlaceholderText" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="ItemWeightNumberBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Set a weight from 1 to 5. The higher the weight, the more likely the item is picked.</value>
+  </data>
+  <data name="ItemsTextBox.PlaceholderText" xml:space="preserve">
+    <value>You can also paste text (Name,Weight / up to 30 items)</value>
+  </data>
+  <data name="SpinButton.Content" xml:space="preserve">
+    <value>Spin</value>
+  </data>
+  <data name="ListLabel.Text" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="ClearItemsButton.Content" xml:space="preserve">
+    <value>Clear</value>
+  </data>
+  <data name="ExcludeOnWinCheckBox.Content" xml:space="preserve">
+    <value>Remove Winners</value>
+  </data>
+  <data name="ExcludeOnWinCheckBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>When this is on, the item that wins is left out of the following draws.</value>
+  </data>
+  <data name="GroupNameTextBox.PlaceholderText" xml:space="preserve">
+    <value>List name</value>
+  </data>
+  <data name="RenameGroupButton.Content" xml:space="preserve">
+    <value>Rename</value>
+  </data>
+  <data name="ResetGroupNameButton.Content" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="GroupNameUnsavedText.Text" xml:space="preserve">
+    <value>Not saved</value>
+  </data>
+  <data name="AddGroupButton.Content" xml:space="preserve">
+    <value>Add List</value>
+  </data>
+  <data name="DeleteGroupButton.Content" xml:space="preserve">
+    <value>Delete List</value>
+  </data>
+  <data name="DuplicateGroupButton.Content" xml:space="preserve">
+    <value>Duplicate List</value>
+  </data>
+  <data name="MoveGroupUpButton.Content" xml:space="preserve">
+    <value>Move List Up</value>
+  </data>
+  <data name="MoveGroupDownButton.Content" xml:space="preserve">
+    <value>Move List Down</value>
+  </data>
+  <data name="ItemOperationsLabel.Text" xml:space="preserve">
+    <value>Items</value>
+  </data>
+  <data name="AddItemRowButton.Content" xml:space="preserve">
+    <value>Add Item</value>
+  </data>
+  <data name="DeleteItemRowButton.Content" xml:space="preserve">
+    <value>Delete Selected</value>
+  </data>
+  <data name="MoveItemRowUpButton.Content" xml:space="preserve">
+    <value>Move Up</value>
+  </data>
+  <data name="MoveItemRowDownButton.Content" xml:space="preserve">
+    <value>Move Down</value>
+  </data>
+  <data name="SortItemsButton.Content" xml:space="preserve">
+    <value>Sort</value>
+  </data>
+  <data name="ShuffleItemsButton.Content" xml:space="preserve">
+    <value>Shuffle</value>
+  </data>
+  <data name="DataTabButton.Content" xml:space="preserve">
+    <value>Data</value>
+  </data>
+  <data name="OtherTabButton.Content" xml:space="preserve">
+    <value>Other</value>
+  </data>
+  <data name="CsvLabel.Text" xml:space="preserve">
+    <value>CSV (Selected List)</value>
+  </data>
+  <data name="ExportCsvButton.Content" xml:space="preserve">
+    <value>Export CSV</value>
+  </data>
+  <data name="ImportCsvButton.Content" xml:space="preserve">
+    <value>Import CSV</value>
+  </data>
+  <data name="BackupLabel.Text" xml:space="preserve">
+    <value>Backup (All Lists)</value>
+  </data>
+  <data name="SaveBackupButton.Content" xml:space="preserve">
+    <value>Save Backup</value>
+  </data>
+  <data name="SaveBackupButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Saves all lists and items to one file.</value>
+  </data>
+  <data name="RestoreBackupButton.Content" xml:space="preserve">
+    <value>Restore Backup</value>
+  </data>
+  <data name="RestoreBackupButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Restores all lists and items from a backup file. Your current data will be replaced.</value>
+  </data>
+  <data name="OneDriveSyncLabel.Text" xml:space="preserve">
+    <value>OneDrive Sync</value>
+  </data>
+  <data name="SyncNowButton.Content" xml:space="preserve">
+    <value>Sync Now</value>
+  </data>
+  <data name="WindowLabel.Text" xml:space="preserve">
+    <value>Window</value>
+  </data>
+  <data name="ResetWindowSizeButton.Content" xml:space="preserve">
+    <value>Reset Window Size</value>
+  </data>
+  <data name="AlwaysOnTopToggleButton.Content" xml:space="preserve">
+    <value>Always on Top</value>
+  </data>
+  <data name="AppInfoLabel.Text" xml:space="preserve">
+    <value>App Info</value>
+  </data>
+  <data name="AboutButton.Content" xml:space="preserve">
+    <value>About</value>
+  </data>
+  <data name="AboutButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Shows the app version and other details.</value>
+  </data>
+  <data name="LicenseButton.Content" xml:space="preserve">
+    <value>Licenses</value>
+  </data>
+  <data name="LicenseButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Shows the licenses of the software this app uses.</value>
+  </data>
+  <data name="UserGuideButton.Content" xml:space="preserve">
+    <value>How to Use</value>
+  </data>
+  <data name="UserGuideButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Opens the user guide in your web browser.</value>
+  </data>
+</root>

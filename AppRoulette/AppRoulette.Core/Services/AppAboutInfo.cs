@@ -1,4 +1,5 @@
 using System.Globalization;
+using AppRoulette.Resources;
 
 namespace AppRoulette.Services;
 
@@ -22,7 +23,7 @@ public static class AppAboutInfo
     /// <returns>使い方ガイドの URL。</returns>
     public static string CreateUserGuideUrl(string baseUrl, CultureInfo culture)
     {
-        var fileName = culture.TwoLetterISOLanguageName == "ja"
+        var fileName = AppLanguage.IsJapanese(culture)
             ? USER_GUIDE_JA_FILE_NAME
             : USER_GUIDE_EN_FILE_NAME;
         return $"{baseUrl.TrimEnd('/')}/{fileName}";
@@ -56,8 +57,14 @@ public static class AppAboutInfo
         bool isPackaged,
         string? copyright)
     {
-        var edition = isPackaged ? "ストア版" : "exe 版";
-        var message = $"{productName}\nバージョン {FormatVersion(version)}（{edition}）";
+        var edition = isPackaged
+            ? CoreStrings.About_StoreEdition
+            : CoreStrings.About_ExeEdition;
+        var message = Text.Format(
+            CoreStrings.About_MessageFormat,
+            productName,
+            FormatVersion(version),
+            edition);
         return string.IsNullOrWhiteSpace(copyright)
             ? message
             : $"{message}\n\n{copyright}";
