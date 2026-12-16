@@ -31,7 +31,7 @@ public class AppAboutInfoTests
     }
 
     /// <summary>
-    /// ストア版の本文に、アプリ名・バージョン・版の種類・著作権表記が入ることを検証します。
+    /// 本文に、アプリ名・バージョン・著作権表記が入ることを検証します。
     /// 表示言語が日本語なら日本語、それ以外なら英語で書くことも検証します。
     /// </summary>
     /// <param name="cultureName">表示言語。</param>
@@ -39,11 +39,11 @@ public class AppAboutInfoTests
     [Theory]
     [InlineData(
         "ja-JP",
-        "AppRoulette\nバージョン 1.2.3（ストア版）\n\n© 2026 azmax")]
+        "AppRoulette\nバージョン 1.2.3\n\n© 2026 azmax")]
     [InlineData(
         "en-US",
-        "AppRoulette\nVersion 1.2.3 (Microsoft Store)\n\n© 2026 azmax")]
-    public void CreateMessage_ストア版の場合_バージョンと著作権表記を含む(
+        "AppRoulette\nVersion 1.2.3\n\n© 2026 azmax")]
+    public void CreateMessage_著作権表記がある場合_バージョンと著作権表記を含む(
         string cultureName,
         string expected)
     {
@@ -54,7 +54,6 @@ public class AppAboutInfoTests
         var message = AppAboutInfo.CreateMessage(
             "AppRoulette",
             new Version(1, 2, 3, 0),
-            isPackaged: true,
             copyright: "© 2026 azmax");
 
         // Assert
@@ -62,14 +61,14 @@ public class AppAboutInfoTests
     }
 
     /// <summary>
-    /// exe 版で著作権表記が無い場合は、版の種類を exe 版とし、著作権表記の行を出さないことを検証します。
+    /// 著作権表記が無い場合は、著作権表記の行を出さないことを検証します。
     /// </summary>
     /// <param name="cultureName">表示言語。</param>
     /// <param name="expected">期待する本文。</param>
     [Theory]
-    [InlineData("ja-JP", "AppRoulette\nバージョン 1.0.0（exe 版）")]
-    [InlineData("en-US", "AppRoulette\nVersion 1.0.0 (exe)")]
-    public void CreateMessage_exe版で著作権表記が無い場合_著作権表記の行を出さない(
+    [InlineData("ja-JP", "AppRoulette\nバージョン 1.0.0")]
+    [InlineData("en-US", "AppRoulette\nVersion 1.0.0")]
+    public void CreateMessage_著作権表記が無い場合_著作権表記の行を出さない(
         string cultureName,
         string expected)
     {
@@ -80,7 +79,6 @@ public class AppAboutInfoTests
         var message = AppAboutInfo.CreateMessage(
             "AppRoulette",
             new Version(1, 0, 0, 0),
-            isPackaged: false,
             copyright: null);
 
         // Assert

@@ -2,7 +2,7 @@
 
 English | [日本語](README_ja.md)
 
-A Windows desktop app that spins a roulette wheel to pick one item from the items you register. Its Japanese name is かんたんルーレット, which Windows shows when the display language is Japanese. Built with WinUI 3 and .NET 10, it is available as a Microsoft Store version and as an exe version that needs no installation.
+A Windows desktop app that spins a roulette wheel to pick one item from the items you register. Its Japanese name is かんたんルーレット, which Windows shows when the display language is Japanese. Built with WinUI 3 and .NET 10, it is distributed through the Microsoft Store.
 
 ## Features
 
@@ -27,7 +27,7 @@ A Windows desktop app that spins a roulette wheel to pick one item from the item
 - **Architecture**: MVVM (Model-View-ViewModel)
 - **Community Toolkit**: MVVM Toolkit for property binding and commands
 - **Testing**: xUnit
-- **Distribution**: MSIX package (Microsoft Store), and an exe that includes .NET and the Windows App SDK
+- **Distribution**: MSIX package (Microsoft Store)
 
 ## Project Structure
 
@@ -94,7 +94,7 @@ tools/                            # Scripts that create the icon, package images
 3. Set **AppRoulette (Package)** as the startup project and press F5
 
 - The build output of the `AppRoulette` project (`bin\...\AppRoulette.exe`) is meant for the package, so it crashes if you start it directly.
-- To publish the exe version or create a package for the Store, see the [build guide](docs/BuildGuide.md) (in Japanese).
+- To create a package for the Store, see the [build guide](docs/BuildGuide.md) (in Japanese).
 
 ## Usage
 
@@ -139,20 +139,22 @@ The project includes unit tests in the `AppRoulette.Tests` project. Run tests wi
 dotnet test AppRoulette/AppRoulette.Tests/AppRoulette.Tests.csproj -c Release -p:Platform=x64
 ```
 
-GitHub Actions (`.github/workflows/build.yml`) also runs the tests and publishes the exe version, for example on pushes to the `main` and `product*` branches.
+GitHub Actions (`.github/workflows/build.yml`) also runs the tests, for example on pushes to the `main` and `product*` branches.
 
 ## Data and Files
 
 ### Storage Locations
 
-| | Store version | exe version |
-| --- | --- | --- |
-| Data (SQLite) | `%LOCALAPPDATA%\Packages\<package name>\LocalCache\Local\AppRoulette\roulette.db` | `%LOCALAPPDATA%\AppRoulette\roulette.db` |
-| Error log | `%LOCALAPPDATA%\Packages\<package name>\LocalState\logs\error.log` | `%LOCALAPPDATA%\AppRoulette\logs\error.log` |
-| OneDrive sync | `%OneDrive%\Apps\AppRoulette\groups\<list ID>.json` | Same as the Store version |
+| | Location |
+| --- | --- |
+| Data (SQLite) | `%LOCALAPPDATA%\Packages\<package name>\LocalCache\Local\AppRoulette\roulette.db` |
+| Error log | `%LOCALAPPDATA%\Packages\<package name>\LocalState\logs\error.log` |
+| OneDrive sync | `%OneDrive%\Apps\AppRoulette\groups\<list ID>.json` |
+
+On a PC that used the earlier exe version (the version without a package), the data stays in `%LOCALAPPDATA%\AppRoulette\roulette.db` (see the [build guide](docs/BuildGuide.md), in Japanese).
 
 ### File Formats
-- **CSV**: The first line is a header (`アイテム名,Weight`), followed by one item per line. Files are written in UTF-8 with a BOM; UTF-8, UTF-16, and Shift_JIS files can be read
+- **CSV**: The first line is a header (`Item,Weight` or `アイテム名,Weight`, depending on the display language; either can be read), followed by one item per line. Files are written in UTF-8 with a BOM; UTF-8, UTF-16, and Shift_JIS files can be read
 - **Backup**: A JSON file that contains all lists and items
 - **OneDrive sync**: One JSON file per list (see [how OneDrive folder sync works](docs/OneDriveSyncSetup.md), in Japanese)
 

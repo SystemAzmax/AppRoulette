@@ -2,7 +2,7 @@
 
 [English](README.md) | 日本語
 
-登録したアイテムの中から、ルーレットを回して 1 つを選ぶ Windows 用のデスクトップアプリです。英語名は AppRoulette で、表示言語が日本語以外の Windows では、この名前で表示されます。WinUI 3 と .NET 10 で作っています。Microsoft Store 版と、インストール不要の exe 版があります。
+登録したアイテムの中から、ルーレットを回して 1 つを選ぶ Windows 用のデスクトップアプリです。英語名は AppRoulette で、表示言語が日本語以外の Windows では、この名前で表示されます。WinUI 3 と .NET 10 で作っています。Microsoft Store で配布しています。
 
 ## 機能
 
@@ -27,7 +27,7 @@
 - **アーキテクチャ**: MVVM (Model-View-ViewModel)
 - **Community Toolkit**: MVVM Toolkit によるプロパティバインディングとコマンド
 - **テスト**: xUnit
-- **配布**: MSIX パッケージ（Microsoft Store）と、.NET と Windows App SDK を同梱した exe
+- **配布**: MSIX パッケージ（Microsoft Store）
 
 ## プロジェクト構造
 
@@ -94,7 +94,7 @@ tools/                            # アイコン、パッケージ画像、ラ�
 3. **AppRoulette (Package)** をスタートアップ プロジェクトに設定し、F5 で実行します
 
 - `AppRoulette` プロジェクトのビルド出力（`bin\...\AppRoulette.exe`）はパッケージ用のため、直接起動すると落ちます。
-- exe 版の発行と、ストアに提出するパッケージの作り方は、[ビルド方法](docs/BuildGuide.md)を参照してください。
+- ストアに提出するパッケージの作り方は、[ビルド方法](docs/BuildGuide.md)を参照してください。
 
 ## 使用方法
 
@@ -139,25 +139,27 @@ tools/                            # アイコン、パッケージ画像、ラ�
 dotnet test AppRoulette/AppRoulette.Tests/AppRoulette.Tests.csproj -c Release -p:Platform=x64
 ```
 
-GitHub Actions（`.github/workflows/build.yml`）でも、`main` と `product*` ブランチへのプッシュなどのときに、テストと exe 版の発行を行います。
+GitHub Actions（`.github/workflows/build.yml`）でも、`main` と `product*` ブランチへのプッシュなどのときに、テストを行います。
 
 ## データとファイル
 
 ### 保存場所
 
-| | ストア版 | exe 版 |
-| --- | --- | --- |
-| データ（SQLite） | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalCache\Local\AppRoulette\roulette.db` | `%LOCALAPPDATA%\AppRoulette\roulette.db` |
-| エラーのログ | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalState\logs\error.log` | `%LOCALAPPDATA%\AppRoulette\logs\error.log` |
-| OneDrive 同期 | `%OneDrive%\Apps\AppRoulette\groups\<リストの ID>.json` | 同左 |
+| | 場所 |
+| --- | --- |
+| データ（SQLite） | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalCache\Local\AppRoulette\roulette.db` |
+| エラーのログ | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalState\logs\error.log` |
+| OneDrive 同期 | `%OneDrive%\Apps\AppRoulette\groups\<リストの ID>.json` |
+
+以前の exe 版（パッケージなしの版）を使ったことがある PC では、データは `%LOCALAPPDATA%\AppRoulette\roulette.db` のままです（[ビルド方法](docs/BuildGuide.md)を参照）。
 
 ### ファイル形式
-- **CSV**: 1 行目は見出し（`アイテム名,Weight`）、2 行目から 1 行に 1 アイテム。書き出しは BOM 付き UTF-8、読み込みは UTF-8・UTF-16・Shift_JIS に対応
+- **CSV**: 1 行目は見出し（表示言語に合わせて `アイテム名,Weight` または `Item,Weight`。読み込みはどちらでも可）、2 行目から 1 行に 1 アイテム。書き出しは BOM 付き UTF-8、読み込みは UTF-8・UTF-16・Shift_JIS に対応
 - **バックアップ**: すべてのリストとアイテムを含む JSON ファイル
 - **OneDrive 同期**: リストごとの JSON ファイル（仕組みは [OneDrive フォルダー同期の仕組み](docs/OneDriveSyncSetup.md) を参照）
 
 ### アイコン
-- exe とウィンドウのアイコン: `AppRoulette/AppRoulette/Copilot_20260614_202528.ico`（16〜256px の各サイズを含む ICO）
+- 実行ファイルとウィンドウのアイコン: `AppRoulette/AppRoulette/Copilot_20260614_202528.ico`（16〜256px の各サイズを含む ICO）
 - ストア版のパッケージ画像: `AppRoulette/AppRoulette (Package)/Images/`
 - 元画像: `docs/Copilot_20260614_202528.png`（作り直し方は[ビルド方法](docs/BuildGuide.md)を参照）
 

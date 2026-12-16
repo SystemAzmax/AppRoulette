@@ -35,27 +35,29 @@ namespace AppRoulette.Services
         public static string GetProductName() => AppDisplayName.GetCurrent();
 
         /// <summary>
-        /// アプリのバージョンと、ストア版（パッケージあり）かどうかを取得します。
-        /// ストア版は Package.appxmanifest のバージョン、
-        /// exe 版は AppRoulette.csproj の Version から作られるアセンブリのバージョンを返します。
+        /// アプリのバージョンを取得します。
+        /// Package.appxmanifest のバージョンを返します。パッケージなしで動かしたとき
+        /// （テストなど）は、AppRoulette.csproj の Version から作られる
+        /// アセンブリのバージョンを返します。
         /// </summary>
-        /// <returns>バージョンと、ストア版かどうか。</returns>
-        public static (Version Version, bool IsPackaged) GetVersion()
+        /// <returns>アプリのバージョン。</returns>
+        public static Version GetVersion()
         {
             try
             {
                 var version = Windows.ApplicationModel.Package.Current.Id.Version;
-                return (
-                    new Version(version.Major, version.Minor, version.Build, version.Revision),
-                    true);
+                return new Version(
+                    version.Major,
+                    version.Minor,
+                    version.Build,
+                    version.Revision);
             }
             catch (Exception)
             {
-                // exe 版（パッケージなし）では Package.Current を使えないため、
+                // パッケージなし（テストなど）では Package.Current を使えないため、
                 // アセンブリのバージョンを使う
-                var assemblyVersion = typeof(AppInfoProvider).Assembly.GetName().Version
+                return typeof(AppInfoProvider).Assembly.GetName().Version
                     ?? new Version(0, 0, 0, 0);
-                return (assemblyVersion, false);
             }
         }
 
@@ -65,14 +67,13 @@ namespace AppRoulette.Services
         /// <returns>アプリ名・バージョン・著作権表記を含む本文。</returns>
         public static string CreateAboutMessage()
         {
-            var (version, isPackaged) = GetVersion();
+            var version = GetVersion();
             var copyright = typeof(AppInfoProvider).Assembly
                 .GetCustomAttribute<AssemblyCopyrightAttribute>()?.Copyright;
 
             return AppAboutInfo.CreateMessage(
                 GetProductName(),
                 version,
-                isPackaged,
                 copyright);
         }
     }

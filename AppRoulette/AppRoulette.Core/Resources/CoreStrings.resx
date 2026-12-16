@@ -195,15 +195,7 @@
     <value>This backup has no lists.</value>
   </data>
   <data name="About_MessageFormat" xml:space="preserve">
-    <value>{0}&#xA;Version {1} ({2})</value>
-    <comment>{0}：アプリ名、{1}：バージョン、{2}：版の種類</comment>
-  </data>
-  <data name="About_StoreEdition" xml:space="preserve">
-    <value>Microsoft Store</value>
-    <comment>版の種類</comment>
-  </data>
-  <data name="About_ExeEdition" xml:space="preserve">
-    <value>exe</value>
-    <comment>版の種類</comment>
+    <value>{0}&#xA;Version {1}</value>
+    <comment>{0}：アプリ名、{1}：バージョン</comment>
   </data>
 </root>

@@ -123,7 +123,8 @@ namespace AppRoulette
             }
             catch (Exception)
             {
-                // exe 版（パッケージなし）では ApplicationData を使えないため、データと同じフォルダーに置く
+                // パッケージなし（テストなど）では ApplicationData を使えないため、
+                // データと同じフォルダーに置く
                 folder = System.IO.Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
                     "AppRoulette");
