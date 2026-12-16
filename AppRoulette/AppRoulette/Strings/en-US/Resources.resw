@@ -178,6 +178,12 @@
   <data name="ExcludeOnWinCheckBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>When this is on, the item that wins is left out of the following draws.</value>
   </data>
+  <data name="ResetExclusionButton.Content" xml:space="preserve">
+    <value>Reset</value>
+  </data>
+  <data name="ResetExclusionButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>Turns all removed items back on.</value>
+  </data>
   <data name="GroupNameTextBox.PlaceholderText" xml:space="preserve">
     <value>List name</value>
   </data>

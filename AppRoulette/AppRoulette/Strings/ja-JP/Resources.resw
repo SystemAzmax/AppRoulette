@@ -178,6 +178,12 @@
   <data name="ExcludeOnWinCheckBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>ONにすると、当選した項目が次回以降の抽選から自動的に除外されます。</value>
   </data>
+  <data name="ResetExclusionButton.Content" xml:space="preserve">
+    <value>リセット</value>
+  </data>
+  <data name="ResetExclusionButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
+    <value>除外したアイテムをすべて有効に戻します。</value>
+  </data>
   <data name="GroupNameTextBox.PlaceholderText" xml:space="preserve">
     <value>リスト名</value>
   </data>

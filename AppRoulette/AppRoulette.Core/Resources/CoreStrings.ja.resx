@@ -227,4 +227,18 @@
   <data name="Error_LoadHistoryFailed" xml:space="preserve">
     <value>履歴を読み込めませんでした。</value>
   </data>
+  <data name="Exclusion_StatusFormat" xml:space="preserve">
+    <value>除外中：{0} / {1}</value>
+    <comment>{0}：除外中のアイテムの数、{1}：すべてのアイテムの数</comment>
+  </data>
+  <data name="RestoreExcluded_Title" xml:space="preserve">
+    <value>除外したアイテムをすべて有効に戻しますか？</value>
+  </data>
+  <data name="RestoreExcluded_MessageFormat" xml:space="preserve">
+    <value>「{0}」で除外したアイテム {1} 件を、すべて有効に戻して抽選の対象にします。</value>
+    <comment>{0}：リスト名、{1}：除外中のアイテムの数</comment>
+  </data>
+  <data name="RestoreExcluded_ConfirmButton" xml:space="preserve">
+    <value>リセット</value>
+  </data>
 </root>

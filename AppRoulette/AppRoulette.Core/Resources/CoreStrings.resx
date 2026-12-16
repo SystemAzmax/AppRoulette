@@ -227,4 +227,18 @@
   <data name="Error_LoadHistoryFailed" xml:space="preserve">
     <value>Couldn't load the history.</value>
   </data>
+  <data name="Exclusion_StatusFormat" xml:space="preserve">
+    <value>Removed: {0} / {1}</value>
+    <comment>{0}：除外中のアイテムの数、{1}：すべてのアイテムの数</comment>
+  </data>
+  <data name="RestoreExcluded_Title" xml:space="preserve">
+    <value>Turn all removed items back on?</value>
+  </data>
+  <data name="RestoreExcluded_MessageFormat" xml:space="preserve">
+    <value>All removed items in “{0}” ({1}) will be turned back on and can be picked again.</value>
+    <comment>{0}：リスト名、{1}：除外中のアイテムの数</comment>
+  </data>
+  <data name="RestoreExcluded_ConfirmButton" xml:space="preserve">
+    <value>Reset</value>
+  </data>
 </root>

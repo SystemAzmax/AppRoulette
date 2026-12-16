@@ -316,6 +316,29 @@ public class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 選択中グループで、除外中（「有効」を外した）のアイテムの数を取得します。
+    /// </summary>
+    public int ExcludedItemCount =>
+        SelectedGroup?.Items.Count(item => !item.IsEnabled) ?? 0;
+
+    /// <summary>
+    /// 除外中のアイテムの数とすべてのアイテムの数を「除外中：2 / 6」の形で取得します。
+    /// </summary>
+    public string ExclusionStatusText =>
+        Text.Format(
+            CoreStrings.Exclusion_StatusFormat,
+            ExcludedItemCount,
+            SelectedGroup?.Items.Count ?? 0);
+
+    /// <summary>
+    /// 「除外中」の表示を出すかどうかを取得します。
+    /// 「当たったら除外」が ON のときか、除外中のアイテムがあるときに出します。
+    /// </summary>
+    public bool IsExclusionStatusVisible =>
+        SelectedGroup is not null
+        && (SelectedGroup.ExcludeOnWin || ExcludedItemCount > 0);
+
+    /// <summary>
     /// ルーレットの出目アイテムインデックス（0 始まり）を取得します。
     /// -1 は未選択を示します。
     /// </summary>
@@ -434,6 +457,11 @@ public class MainViewModel : ObservableObject
     /// 利用者に確認したうえで、すべてのリストの履歴を消去するコマンド。
     /// </summary>
     public IAsyncRelayCommand ClearHistoryCommand { get; }
+
+    /// <summary>
+    /// 確認のあと、選択中グループの除外したアイテムをすべて有効に戻すコマンドを取得します。
+    /// </summary>
+    public IAsyncRelayCommand RestoreExcludedItemsCommand { get; }
 
     /// <summary>
     /// 履歴の画面の状態を取得します。
@@ -585,6 +613,8 @@ public class MainViewModel : ObservableObject
             SyncAllAsync,
             () => IsSyncAvailable);
         ClearHistoryCommand = new AsyncRelayCommand(ClearHistoryAsync);
+        RestoreExcludedItemsCommand = new AsyncRelayCommand(
+            RestoreExcludedItemsAsync, CanRestoreExcludedItems);
         AddGroupFromTemplateCommand =
             new AsyncRelayCommand<RouletteTemplate>(AddGroupFromTemplateAsync);
 
@@ -1179,6 +1209,95 @@ public class MainViewModel : ObservableObject
                 "当たったら除外設定保存",
                 CoreStrings.Error_ExcludeOnWinSaveFailed,
                 ex);
+        }
+    }
+
+    /// <summary>
+    /// 除外したアイテムを戻せるかどうかを返します。
+    /// 回転中でなく、除外中のアイテムがある場合に <c>true</c>。
+    /// </summary>
+    private bool CanRestoreExcludedItems() =>
+        !IsSpinning && ExcludedItemCount > 0;
+
+    /// <summary>
+    /// 確認のあと、選択中グループのアイテムをすべて有効に戻します。
+    /// </summary>
+    private async Task RestoreExcludedItemsAsync()
+    {
+        if (!CanRestoreExcludedItems())
+        {
+            return;
+        }
+
+        var group = SelectedGroup!;
+        if (!await ConfirmAsync(
+                CoreStrings.RestoreExcluded_Title,
+                Text.Format(
+                    CoreStrings.RestoreExcluded_MessageFormat,
+                    group.DisplayName,
+                    ExcludedItemCount),
+                CoreStrings.RestoreExcluded_ConfirmButton))
+        {
+            return;
+        }
+
+        // 確認の間にリストを切り替えたり、回し始めたりしたときは戻さない
+        if (!ReferenceEquals(group, SelectedGroup)
+            || !CanRestoreExcludedItems())
+        {
+            return;
+        }
+
+        RestoreExcludedItems();
+    }
+
+    /// <summary>
+    /// 選択中グループのアイテムをすべて有効に戻し、保存を予約します。
+    /// 当選の表示も消し、戻した盤面で次の回を始めます。
+    /// </summary>
+    private void RestoreExcludedItems()
+    {
+        _lastWinner = null;
+
+        // 1 件ずつ反映すると保存の予約が重なるため、まとめて反映する
+        _isSyncingEditableItems = true;
+        try
+        {
+            foreach (var item in EditableItems)
+            {
+                item.IsEnabled = true;
+            }
+        }
+        finally
+        {
+            _isSyncingEditableItems = false;
+        }
+
+        UpdateCanUncheckedForAllItems();
+        ApplyEditableItemsToSelectedGroup();
+    }
+
+    /// <summary>
+    /// プロパティの変更を知らせます。
+    /// 盤面のアイテム、選択中グループ、「当たったら除外」、回転中かどうかが
+    /// 変わったときは、「除外中」の表示とリセットの可否の変更も知らせます。
+    /// </summary>
+    /// <param name="e">変更されたプロパティの情報。</param>
+    protected override void OnPropertyChanged(PropertyChangedEventArgs e)
+    {
+        base.OnPropertyChanged(e);
+        if (e.PropertyName is nameof(WheelItems)
+            or nameof(ItemCount)
+            or nameof(SelectedGroup)
+            or nameof(IsExcludeOnWinEnabled)
+            or nameof(IsSpinning))
+        {
+            OnPropertyChanged(nameof(ExcludedItemCount));
+            OnPropertyChanged(nameof(ExclusionStatusText));
+            OnPropertyChanged(nameof(IsExclusionStatusVisible));
+
+            // コンストラクターでコマンドを作る前にも呼ばれる
+            RestoreExcludedItemsCommand?.NotifyCanExecuteChanged();
         }
     }
 

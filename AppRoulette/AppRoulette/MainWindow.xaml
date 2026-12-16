@@ -426,6 +426,22 @@
                     x:Uid="ExcludeOnWinCheckBox"
                     IsChecked="{x:Bind ViewModel.IsExcludeOnWinEnabled, Mode=TwoWay}" />
 
+                <!-- 「除外中：2 / 6」と、除外したアイテムを戻す「リセット」 -->
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    Visibility="{x:Bind ViewModel.IsExclusionStatusVisible, Mode=OneWay}">
+                    <TextBlock
+                        Text="{x:Bind ViewModel.ExclusionStatusText, Mode=OneWay}"
+                        VerticalAlignment="Center"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                    <Button
+                        x:Uid="ResetExclusionButton"
+                        Command="{x:Bind ViewModel.RestoreExcludedItemsCommand}"
+                        Padding="8,4"
+                        CornerRadius="4" />
+                </StackPanel>
+
                 <!-- グループ名編集 -->
                 <Grid>
                     <Grid.ColumnDefinitions>
