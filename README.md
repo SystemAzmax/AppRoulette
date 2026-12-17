@@ -14,7 +14,7 @@ A Windows desktop app that spins a roulette wheel to pick one item from the item
 - **Automatic Saving**: Changes are saved automatically to a SQLite database
 - **CSV Import and Export**: Read and write the items of the selected list as a CSV file
 - **Backup and Restore**: Save all lists and items to one file, and restore them from it
-- **OneDrive Sync**: On PCs that use OneDrive, sync lists with your other PCs through the OneDrive folder
+- **OneDrive Sync**: On PCs that use OneDrive, sync lists and history with your other PCs automatically through the OneDrive folder
 - **Window**: Opens with the previous size and position, and can stay on top of other windows
 - **Error Notifications**: Save failures and unexpected errors are shown at the top of the window and recorded in a log file
 
@@ -41,8 +41,9 @@ AppRoulette/
 │   ├── Views/                    # Roulette wheel rendering (Win2D)
 │   └── ThirdPartyNotices.txt     # Licenses of the software the app uses
 ├── AppRoulette.Core/             # Code that does not depend on WinUI
-│   ├── Models/                   # Lists, items, and data for sync and backup
-│   ├── Services/                 # SQLite storage, OneDrive sync, backup, CSV, logging
+│   ├── Models/                   # Lists, items, and data for backup
+│   ├── Services/                 # SQLite storage, backup, CSV, logging
+│   ├── Sync/                     # OneDrive sync (file format, reading and writing, merging)
 │   └── ViewModels/               # Screen state and logic, spin animation calculations
 ├── AppRoulette.Tests/            # Unit tests
 └── AppRoulette (Package)/        # MSIX package for the Store (manifest, package images, and display names per language)
@@ -63,7 +64,7 @@ tools/                            # Scripts that create the icon, package images
 ### Services (AppRoulette.Core)
 - **SqliteGroupRepository / SqliteItemRepository / SqliteAppSettingsRepository**: Read and write SQLite
 - **DatabaseInitializer**: Creates the database and its tables
-- **OneDriveFolderSyncService / SyncTimestampStore / SyncConflictResolver**: Sync through the OneDrive folder
+- **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: Sync through the OneDrive folder (`Sync/`)
 - **BackupSerializer / SqliteBackupRepository**: Create and restore backups
 - **CsvFileEncoding**: Detects and converts the text encoding of CSV files
 - **ApplicationLogger / ErrorLogFile**: Error log
@@ -149,14 +150,14 @@ GitHub Actions (`.github/workflows/build.yml`) also runs the tests, for example 
 | --- | --- |
 | Data (SQLite) | `%LOCALAPPDATA%\Packages\<package name>\LocalCache\Local\AppRoulette\roulette.db` |
 | Error log | `%LOCALAPPDATA%\Packages\<package name>\LocalState\logs\error.log` |
-| OneDrive sync | `%OneDrive%\Apps\AppRoulette\groups\<list ID>.json` |
+| OneDrive sync | `%OneDrive%\Apps\AppRoulette\sync\` (`roulettes\<list ID>.json`, `history\<device ID>.json`, and so on) |
 
 On a PC that used the earlier exe version (the version without a package), the data stays in `%LOCALAPPDATA%\AppRoulette\roulette.db` (see the [build guide](docs/BuildGuide.md), in Japanese).
 
 ### File Formats
 - **CSV**: The first line is a header (`Item,Weight` or `アイテム名,Weight`, depending on the display language; either can be read), followed by one item per line. Files are written in UTF-8 with a BOM; UTF-8, UTF-16, and Shift_JIS files can be read
 - **Backup**: A JSON file that contains all lists and items
-- **OneDrive sync**: One JSON file per list (see [how OneDrive folder sync works](docs/OneDriveSyncSetup.md), in Japanese)
+- **OneDrive sync**: One JSON file per list and one history file per device (see [how OneDrive folder sync works](docs/OneDriveSyncSetup.md), in Japanese). The `groups\` folder of older versions is neither read nor written
 
 ### Icons
 - Executable and window icon: `AppRoulette/AppRoulette/Copilot_20260614_202528.ico` (ICO with sizes from 16 to 256 px)

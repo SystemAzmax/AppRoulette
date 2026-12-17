@@ -98,4 +98,25 @@ internal class FakeAppSettingsRepository : IAppSettingsRepository
         SoundEffectsEnabled = isEnabled;
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// 古い版の同期フォルダーのお知らせを出したかを取得または設定します。
+    /// </summary>
+    public bool LegacySyncNoticeShown { get; set; }
+
+    /// <summary>
+    /// 古い版の同期フォルダーのお知らせを出したかを返します。
+    /// </summary>
+    /// <returns><see cref="LegacySyncNoticeShown"/> の値。</returns>
+    public Task<bool> GetLegacySyncNoticeShownAsync() =>
+        Task.FromResult(LegacySyncNoticeShown);
+
+    /// <summary>
+    /// 古い版の同期フォルダーのお知らせを出したことを記録します。
+    /// </summary>
+    public Task SaveLegacySyncNoticeShownAsync()
+    {
+        LegacySyncNoticeShown = true;
+        return Task.CompletedTask;
+    }
 }

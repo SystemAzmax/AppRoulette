@@ -491,7 +491,7 @@ namespace AppRoulette
             await _soundEffectPlayer.InitializeAsync();
 
             // 起動したときは、同期フォルダーと合わせる（sync-format.md 3.4）
-            await ViewModel.SyncInBackgroundAsync();
+            await ViewModel.SyncOnLaunchAsync();
         }
 
         /// <summary>
@@ -528,7 +528,7 @@ namespace AppRoulette
             }
 
             _syncTimer.Start();
-            await ViewModel.SyncInBackgroundAsync();
+            await ViewModel.SyncOnActivatedAsync();
         }
 
         /// <summary>

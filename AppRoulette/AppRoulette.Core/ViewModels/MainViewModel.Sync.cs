@@ -44,24 +44,49 @@ public partial class MainViewModel
     private bool _isSyncStartPostponed;
 
     /// <summary>
+    /// 次の同期で、消された可能性があるリスト（3.5）を見つけたら聞くか。
+    /// 起動したとき・前面に戻ったとき・「今すぐ同期」で立て、
+    /// 変えたあとと決まった間隔の同期では立てません（Apple 版と同じ）。
+    /// </summary>
+    private bool _asksAboutPendingInNextRun;
+
+    /// <summary>
     /// 同期できる（OneDrive が見つかった）かどうかを取得します。
     /// </summary>
     public bool IsSyncAvailable => _syncFolder is not null;
 
     /// <summary>
-    /// 同期フォルダーと合わせます。起動したとき（リストを読んだあと）、
-    /// ウィンドウが前面に戻ったとき、前面にいる間の決まった間隔で呼びます
+    /// 起動したとき（リストを読んだあと）に呼びます。
+    /// 古い版の同期フォルダーがあれば一度だけ知らせてから、同期フォルダーと合わせます。
+    /// </summary>
+    /// <returns>同期し終えたときに完了するタスク。</returns>
+    public async Task SyncOnLaunchAsync()
+    {
+        await ShowLegacySyncNoticeOnceAsync();
+        await SyncWithFolderAsync(isUserRequest: false, asksAboutPending: true);
+    }
+
+    /// <summary>
+    /// ウィンドウが前面に戻ったときに、同期フォルダーと合わせます。
+    /// </summary>
+    /// <returns>同期し終えたときに完了するタスク。</returns>
+    public Task SyncOnActivatedAsync() =>
+        SyncWithFolderAsync(isUserRequest: false, asksAboutPending: true);
+
+    /// <summary>
+    /// ウィンドウが前面にいる間の決まった間隔で、同期フォルダーと合わせます
     /// （ほかの端末の変更を読むため。3.4）。
     /// 初めての同期の合わせ方を「あとで」にしている間は何もしません。
     /// </summary>
     /// <returns>同期し終えたときに完了するタスク。</returns>
     public Task SyncInBackgroundAsync() =>
-        SyncWithFolderAsync(isUserRequest: false);
+        SyncWithFolderAsync(isUserRequest: false, asksAboutPending: false);
 
     /// <summary>
     /// 「今すぐ同期」：同期フォルダーと合わせます。
     /// </summary>
-    private Task SyncAllAsync() => SyncWithFolderAsync(isUserRequest: true);
+    private Task SyncAllAsync() =>
+        SyncWithFolderAsync(isUserRequest: true, asksAboutPending: true);
 
     /// <summary>
     /// 少し待ってから同期するよう予約します（3.4 の「変えたとき」「回したとき」）。
@@ -99,7 +124,9 @@ public partial class MainViewModel
             return;
         }
 
-        await SyncWithFolderAsync(isUserRequest: false);
+        await SyncWithFolderAsync(
+            isUserRequest: false,
+            asksAboutPending: false);
     }
 
     /// <summary>
@@ -107,7 +134,12 @@ public partial class MainViewModel
     /// 終わってからもう一度合わせます。
     /// </summary>
     /// <param name="isUserRequest">「今すぐ同期」を押したときは <c>true</c>。</param>
-    private async Task SyncWithFolderAsync(bool isUserRequest)
+    /// <param name="asksAboutPending">
+    /// 消された可能性があるリストを見つけたら聞くときは <c>true</c>。
+    /// </param>
+    private async Task SyncWithFolderAsync(
+        bool isUserRequest,
+        bool asksAboutPending)
     {
         if (_syncFolder is null || !_isLoaded)
         {
@@ -123,6 +155,7 @@ public partial class MainViewModel
             return;
         }
 
+        _asksAboutPendingInNextRun |= asksAboutPending;
         if (!await _syncGate.WaitAsync(0))
         {
             _isSyncRequestedWhileRunning = true;
@@ -134,7 +167,9 @@ public partial class MainViewModel
             do
             {
                 _isSyncRequestedWhileRunning = false;
-                await SyncOnceAsync(_syncFolder);
+                var asks = _asksAboutPendingInNextRun;
+                _asksAboutPendingInNextRun = false;
+                await SyncOnceAsync(_syncFolder, asks);
             }
             while (_isSyncRequestedWhileRunning && !_isSyncStartPostponed);
         }
@@ -148,7 +183,10 @@ public partial class MainViewModel
     /// 同期フォルダーと 1 回合わせ、結果を同期の状態に出します。
     /// </summary>
     /// <param name="folder">同期フォルダー。</param>
-    private async Task SyncOnceAsync(SyncFolder folder)
+    /// <param name="asksAboutPending">
+    /// 消された可能性があるリストを見つけたら聞くときは <c>true</c>。
+    /// </param>
+    private async Task SyncOnceAsync(SyncFolder folder, bool asksAboutPending)
     {
         SyncStatusText = CoreStrings.SyncStatus_Syncing;
         try
@@ -191,9 +229,19 @@ public partial class MainViewModel
                 await folder.RemoveRouletteAsync(id);
             }
 
+            var bookkeeping = result.Bookkeeping;
+            if (asksAboutPending && bookkeeping.PendingIds.Count > 0)
+            {
+                bookkeeping = await ResolvePendingAsync(
+                    folder,
+                    result.Library.DeletedRoulettes,
+                    bookkeeping,
+                    state.LastSyncedAt);
+            }
+
             await SyncHistoryAsync(folder, historyFiles, remoteClearedAt);
 
-            state.Bookkeeping = result.Bookkeeping;
+            state.Bookkeeping = bookkeeping;
             state.LastSyncedAt = Now();
             if (_deviceStateStore is not null)
             {
@@ -258,17 +306,8 @@ public partial class MainViewModel
         }
 
         // 合わせる直前の端末の中を使う（選ぶ間に変えたものも含める）
-        var snapshot = new Dictionary<Guid, byte[]>();
-        foreach (var group in GroupList)
-        {
-            snapshot[group.Uuid] = EncodeGroup(group);
-        }
-
-        var library = new SyncLibrary
-        {
-            Roulettes = GroupList.Select(SyncRouletteMapper.ToSync).ToList(),
-            DeletedRoulettes = deleted.ToList(),
-        };
+        var snapshot = TakeSnapshot();
+        var library = CreateLibrary(deleted);
         var result = mode is { } startMode
             ? SyncMerge.StartSync(startMode, library, remote, _deviceId, Now())
             : SyncMerge.MergeRoulettes(
@@ -590,6 +629,26 @@ public partial class MainViewModel
             }
         }
     }
+
+    /// <summary>
+    /// 今のリストの中身を、ID ごとに取っておきます
+    /// （合わせている間に利用者が変えたかを、あとで比べるため）。
+    /// </summary>
+    /// <returns>ID ごとの、同期のファイルと同じ形の中身。</returns>
+    private Dictionary<Guid, byte[]> TakeSnapshot() =>
+        GroupList.ToDictionary(group => group.Uuid, EncodeGroup);
+
+    /// <summary>
+    /// 今のリストと削除の記録から、合わせる処理に渡すものを作ります。
+    /// </summary>
+    /// <param name="deleted">端末の中の削除の記録。</param>
+    /// <returns>端末の中のルーレットと削除の記録。</returns>
+    private SyncLibrary CreateLibrary(
+        IReadOnlyList<SyncDeletedRoulette> deleted) => new()
+    {
+        Roulettes = GroupList.Select(SyncRouletteMapper.ToSync).ToList(),
+        DeletedRoulettes = deleted.ToList(),
+    };
 
     /// <summary>
     /// リストを、同期のファイルと同じ形の中身にします（変わったかを比べるため）。

@@ -100,6 +100,82 @@
     <value>同期フォルダーのリストをすべての端末で削除し、この PC のリスト（{0} 件）に置き換えます。元に戻せません。</value>
     <comment>{0} はこの PC のリストの数</comment>
   </data>
+  <data name="SyncPending_Title" xml:space="preserve">
+    <value>ほかの端末で削除？</value>
+    <comment>消された可能性があるリストのダイアログの見出し（sync-format.md 3.5）</comment>
+  </data>
+  <data name="SyncPending_MessageFormat" xml:space="preserve">
+    <value>ほかの端末で削除された可能性があるリストが {0} 件あります。&#xA;&#xA;{1}&#xA;&#xA;この PC にはありますが、同期フォルダーにはもうありません。この PC からも削除するか、すべての端末に戻すかを選んでください。</value>
+    <comment>{0} はリストの数、{1} はリストの名前の一覧（1 行に 1 つ）</comment>
+  </data>
+  <data name="SyncPending_NameFormat" xml:space="preserve">
+    <value>・{0}</value>
+    <comment>消された可能性があるリストの名前の一覧の 1 行。{0} はリストの名前</comment>
+  </data>
+  <data name="SyncPending_ChangedNameFormat" xml:space="preserve">
+    <value>・{0}（この PC で変更あり）</value>
+    <comment>前の同期のあとにこの PC で変えたリストの 1 行。{0} はリストの名前</comment>
+  </data>
+  <data name="SyncPending_DeleteAll" xml:space="preserve">
+    <value>すべて削除する</value>
+    <comment>消された可能性があるリストの選択肢</comment>
+  </data>
+  <data name="SyncPending_RestoreAll" xml:space="preserve">
+    <value>すべて戻す</value>
+    <comment>消された可能性があるリストの選択肢</comment>
+  </data>
+  <data name="SyncPending_ChooseEach" xml:space="preserve">
+    <value>1 件ずつ選ぶ</value>
+    <comment>消された可能性があるリストの選択肢</comment>
+  </data>
+  <data name="SyncPending_ConfirmButton" xml:space="preserve">
+    <value>決定</value>
+    <comment>消された可能性があるリストのダイアログのボタン</comment>
+  </data>
+  <data name="SyncPending_LaterButton" xml:space="preserve">
+    <value>あとで</value>
+    <comment>消された可能性があるリストのダイアログのボタン。押すと保留にし、次に起動したとき・前面に戻ったとき・「今すぐ同期」でまた聞く</comment>
+  </data>
+  <data name="SyncPending_DeleteAllConfirmTitle" xml:space="preserve">
+    <value>この PC からすべて削除しますか？</value>
+    <comment>すべて削除するときの確認の見出し</comment>
+  </data>
+  <data name="SyncPending_DeleteAllConfirmMessageFormat" xml:space="preserve">
+    <value>これらのリスト（{0} 件）と履歴を、この PC から削除します。元に戻せません。</value>
+    <comment>{0} はリストの数</comment>
+  </data>
+  <data name="SyncPending_EachTitleFormat" xml:space="preserve">
+    <value>ほかの端末で削除？（{0} / {1}）</value>
+    <comment>1 件ずつ選ぶときの見出し。{0} は何件目か、{1} はすべての数</comment>
+  </data>
+  <data name="SyncPending_EachMessageFormat" xml:space="preserve">
+    <value>{0}&#xA;アイテム {1} 件</value>
+    <comment>1 件ずつ選ぶときの本文。{0} はリストの名前、{1} はアイテムの数</comment>
+  </data>
+  <data name="SyncPending_EachChangedMessageFormat" xml:space="preserve">
+    <value>{0}&#xA;アイテム {1} 件・この PC で変更あり</value>
+    <comment>1 件ずつ選ぶときの本文（前の同期のあとにこの PC で変えたリスト）</comment>
+  </data>
+  <data name="SyncPending_Restore" xml:space="preserve">
+    <value>戻す</value>
+    <comment>1 件ずつ選ぶときの選択肢</comment>
+  </data>
+  <data name="SyncPending_Delete" xml:space="preserve">
+    <value>削除する</value>
+    <comment>1 件ずつ選ぶときの選択肢</comment>
+  </data>
+  <data name="SyncPending_EachLaterButton" xml:space="preserve">
+    <value>残りはあとで</value>
+    <comment>1 件ずつ選ぶときのボタン。押すと、このリストから先は保留にする</comment>
+  </data>
+  <data name="LegacySync_Title" xml:space="preserve">
+    <value>ほかの PC との同期について</value>
+    <comment>古い版の同期フォルダー（groups）があるときに一度だけ出すお知らせの見出し</comment>
+  </data>
+  <data name="LegacySync_Message" xml:space="preserve">
+    <value>この版から、リストと履歴を OneDrive の新しいフォルダー（「アプリ › AppRoulette › sync」）で同期します。&#xA;&#xA;古い版のかんたんルーレットの PC は、古いフォルダー（groups）を使い続けるため、この PC とは同期しなくなります。すべての PC で、かんたんルーレットを新しい版に更新してください。&#xA;&#xA;この版は古いフォルダーを使いません。すべての PC を更新したあとは、OneDrive で削除してかまいません。</value>
+    <comment>古い版の同期フォルダー（groups）があるときに一度だけ出すお知らせ</comment>
+  </data>
   <data name="Error_SaveFailedTitle" xml:space="preserve">
     <value>保存できませんでした</value>
     <comment>エラーの帯の見出し</comment>

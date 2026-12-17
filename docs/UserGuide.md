@@ -139,15 +139,44 @@ Before you replace your PC or reinstall the app, save a backup file with **バ�
 
 **OneDrive 同期 (OneDrive Sync)**
 
-This appears only if you use OneDrive on the PC. It syncs your lists with your other PCs through your OneDrive folder.
+This appears only if you use OneDrive on the PC. It syncs your lists and history with your other PCs that use the same OneDrive, through your OneDrive folder. No setup is needed.
 
-- When you change items, that list is saved to your OneDrive folder automatically.
-- When the app starts, it reads only the selected list from your OneDrive folder.
-- Select **今すぐ同期** (Sync Now) to sync all lists. For each list, the data that was changed more recently is used.
-- The list name, the items, and the "当たったら除外" (Exclude on Win) setting are synced. Lists are synced only if they exist on both PCs; lists added on another PC are not added.
+- The app syncs automatically when it starts, when its window comes to the front, and every minute while the window is in front. It also syncs shortly after you change a list or spin the wheel.
+- Select **今すぐ同期** (Sync Now) to sync right away.
+- Lists (name, items, Weight, whether each item is enabled, the "当たったら除外" (Exclude on Win) setting, and the order) and the history of spin results are synced. Lists added or deleted on another PC are also reflected.
+- If the same list is changed on two PCs, the later change is used.
+- Settings such as sound effects are not synced.
 - The status shows "同期待機" (Waiting), "同期中" (Syncing), "同期済み" (Synced), or "同期失敗" (Sync failed).
 
-After making changes on another PC, select **今すぐ同期** (Sync Now) before you use the app.
+Changes made on another PC are reflected in the next sync after the OneDrive app brings them to this PC. To reflect them right away, select **今すぐ同期** (Sync Now).
+
+**When you sync for the first time**
+
+If both this PC and OneDrive have lists, you choose how to start syncing.
+
+| Choice | Description |
+| --- | --- |
+| 合わせる (Merge) | Keeps the lists of both |
+| 同期先のデータを使う (Use Sync Folder's Data) | Replaces this PC's lists and history with the ones in OneDrive (can't be undone) |
+| この PC のデータを使う (Use This PC's Data) | Deletes the lists in OneDrive on all your PCs and uses this PC's lists (can't be undone) |
+
+If you select **あとで** (Later), the app doesn't sync until you select **今すぐ同期** (Sync Now).
+
+**Lists that may have been deleted on another PC**
+
+On a PC that hasn't synced for a long time (more than 90 days), lists deleted on another PC may remain only on this PC. In that case, you choose what to do with them.
+
+| Choice | Description |
+| --- | --- |
+| すべて削除する (Delete All) | Deletes them from this PC too (can't be undone) |
+| すべて戻す (Restore All) | Restores them to all your PCs |
+| 1 件ずつ選ぶ (Choose One by One) | Chooses "戻す" (Restore) or "削除する" (Delete) for each list |
+
+If you select **あとで** (Later), you can keep using them on this PC. You are asked again when the app starts, when its window comes to the front, or when you select **今すぐ同期** (Sync Now).
+
+**After updating from an older version**
+
+Starting with this version, the app syncs through a different folder in OneDrive (`Apps\AppRoulette\sync`). PCs with an older version of AppRoulette no longer sync with this PC, so please update AppRoulette on all your PCs. The old folder (`Apps\AppRoulette\groups`) isn't used. After updating all your PCs, you can delete it.
 
 ### その他 (Other)
 
@@ -205,7 +234,9 @@ Sign in to the OneDrive app in Windows, and then restart AppRoulette.
 
 - Check that the OneDrive app has finished syncing, using the OneDrive icon on the taskbar. If you are offline, changes are synced after you connect.
 - After the files are synced, select **今すぐ同期** (Sync Now) in AppRoulette.
+- PCs with an older version of AppRoulette don't sync with this PC. Update AppRoulette on all your PCs.
 - If "同期失敗" (Sync failed) appears, wait a moment and select **今すぐ同期** (Sync Now) again.
+- If a message asks you to update the app to sync, update AppRoulette in the Microsoft Store.
 
 ### I want to move my data to another PC
 
@@ -218,7 +249,7 @@ Sign in to the OneDrive app in Windows, and then restart AppRoulette.
 In the Start menu, right-click "AppRoulette" and choose "Uninstall".
 
 - Uninstalling deletes the lists and items, settings, and error logs saved on your PC.
-- Files in your OneDrive folder (`Apps\AppRoulette`) are not deleted. If you don't need them, delete them in File Explorer.
+- Files in your OneDrive folder (`Apps\AppRoulette`) are not deleted. If you don't need them, delete them in File Explorer. Don't delete them if you keep syncing on your other PCs.
 - CSV files and backup files that you saved are not deleted.
 
 ## Contact

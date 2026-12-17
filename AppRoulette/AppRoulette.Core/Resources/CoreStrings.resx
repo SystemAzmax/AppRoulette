@@ -100,6 +100,82 @@
     <value>The lists in the sync folder will be deleted on all your devices and replaced with this PC's lists ({0}). This can't be undone.</value>
     <comment>{0} はこの PC のリストの数</comment>
   </data>
+  <data name="SyncPending_Title" xml:space="preserve">
+    <value>Deleted on Another Device?</value>
+    <comment>消された可能性があるリストのダイアログの見出し（sync-format.md 3.5）</comment>
+  </data>
+  <data name="SyncPending_MessageFormat" xml:space="preserve">
+    <value>{0} lists may have been deleted on another device.&#xA;&#xA;{1}&#xA;&#xA;They're on this PC but no longer in the sync folder. Choose whether to delete them here too or restore them to all your devices.</value>
+    <comment>{0} はリストの数、{1} はリストの名前の一覧（1 行に 1 つ）</comment>
+  </data>
+  <data name="SyncPending_NameFormat" xml:space="preserve">
+    <value>• {0}</value>
+    <comment>消された可能性があるリストの名前の一覧の 1 行。{0} はリストの名前</comment>
+  </data>
+  <data name="SyncPending_ChangedNameFormat" xml:space="preserve">
+    <value>• {0} (changed on this PC)</value>
+    <comment>前の同期のあとにこの PC で変えたリストの 1 行。{0} はリストの名前</comment>
+  </data>
+  <data name="SyncPending_DeleteAll" xml:space="preserve">
+    <value>Delete All</value>
+    <comment>消された可能性があるリストの選択肢</comment>
+  </data>
+  <data name="SyncPending_RestoreAll" xml:space="preserve">
+    <value>Restore All</value>
+    <comment>消された可能性があるリストの選択肢</comment>
+  </data>
+  <data name="SyncPending_ChooseEach" xml:space="preserve">
+    <value>Choose One by One</value>
+    <comment>消された可能性があるリストの選択肢</comment>
+  </data>
+  <data name="SyncPending_ConfirmButton" xml:space="preserve">
+    <value>Done</value>
+    <comment>消された可能性があるリストのダイアログのボタン</comment>
+  </data>
+  <data name="SyncPending_LaterButton" xml:space="preserve">
+    <value>Later</value>
+    <comment>消された可能性があるリストのダイアログのボタン。押すと保留にし、次に起動したとき・前面に戻ったとき・「今すぐ同期」でまた聞く</comment>
+  </data>
+  <data name="SyncPending_DeleteAllConfirmTitle" xml:space="preserve">
+    <value>Delete All from This PC?</value>
+    <comment>すべて削除するときの確認の見出し</comment>
+  </data>
+  <data name="SyncPending_DeleteAllConfirmMessageFormat" xml:space="preserve">
+    <value>These lists ({0}) and their history will be deleted from this PC. This can't be undone.</value>
+    <comment>{0} はリストの数</comment>
+  </data>
+  <data name="SyncPending_EachTitleFormat" xml:space="preserve">
+    <value>Deleted on Another Device? ({0} of {1})</value>
+    <comment>1 件ずつ選ぶときの見出し。{0} は何件目か、{1} はすべての数</comment>
+  </data>
+  <data name="SyncPending_EachMessageFormat" xml:space="preserve">
+    <value>{0}&#xA;{1} items</value>
+    <comment>1 件ずつ選ぶときの本文。{0} はリストの名前、{1} はアイテムの数</comment>
+  </data>
+  <data name="SyncPending_EachChangedMessageFormat" xml:space="preserve">
+    <value>{0}&#xA;{1} items · Changed on this PC</value>
+    <comment>1 件ずつ選ぶときの本文（前の同期のあとにこの PC で変えたリスト）</comment>
+  </data>
+  <data name="SyncPending_Restore" xml:space="preserve">
+    <value>Restore</value>
+    <comment>1 件ずつ選ぶときの選択肢</comment>
+  </data>
+  <data name="SyncPending_Delete" xml:space="preserve">
+    <value>Delete</value>
+    <comment>1 件ずつ選ぶときの選択肢</comment>
+  </data>
+  <data name="SyncPending_EachLaterButton" xml:space="preserve">
+    <value>Decide the Rest Later</value>
+    <comment>1 件ずつ選ぶときのボタン。押すと、このリストから先は保留にする</comment>
+  </data>
+  <data name="LegacySync_Title" xml:space="preserve">
+    <value>About Syncing with Your Other PCs</value>
+    <comment>古い版の同期フォルダー（groups）があるときに一度だけ出すお知らせの見出し</comment>
+  </data>
+  <data name="LegacySync_Message" xml:space="preserve">
+    <value>This version syncs your lists and history through a new folder in OneDrive (Apps › AppRoulette › sync).&#xA;&#xA;PCs with an older version of AppRoulette keep using the old folder (groups), so they no longer sync with this PC. Please update AppRoulette on all your PCs.&#xA;&#xA;This version doesn't use the old folder. After updating all your PCs, you can delete it in OneDrive.</value>
+    <comment>古い版の同期フォルダー（groups）があるときに一度だけ出すお知らせ</comment>
+  </data>
   <data name="Error_SaveFailedTitle" xml:space="preserve">
     <value>Couldn't Save</value>
     <comment>エラーの帯の見出し</comment>

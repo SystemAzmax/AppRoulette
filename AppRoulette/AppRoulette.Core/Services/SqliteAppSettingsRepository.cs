@@ -12,6 +12,11 @@ public class SqliteAppSettingsRepository : IAppSettingsRepository
     /// <summary>効果音を鳴らすかの設定のキー。</summary>
     private const string SOUND_EFFECTS_ENABLED_KEY = "SoundEffectsEnabled";
 
+    /// <summary>
+    /// 古い版の同期フォルダーのお知らせを出したかを保存するキー。
+    /// </summary>
+    private const string LEGACY_SYNC_NOTICE_SHOWN_KEY = "LegacySyncNoticeShown";
+
     /// <summary>設定値で「はい」を表す文字。</summary>
     private const string TRUE_VALUE = "1";
 
@@ -84,6 +89,14 @@ public class SqliteAppSettingsRepository : IAppSettingsRepository
         SaveValueAsync(
             SOUND_EFFECTS_ENABLED_KEY,
             isEnabled ? TRUE_VALUE : FALSE_VALUE);
+
+    /// <inheritdoc />
+    public async Task<bool> GetLegacySyncNoticeShownAsync() =>
+        await GetValueAsync(LEGACY_SYNC_NOTICE_SHOWN_KEY) == TRUE_VALUE;
+
+    /// <inheritdoc />
+    public Task SaveLegacySyncNoticeShownAsync() =>
+        SaveValueAsync(LEGACY_SYNC_NOTICE_SHOWN_KEY, TRUE_VALUE);
 
     /// <summary>
     /// 設定値を非同期で取得します。

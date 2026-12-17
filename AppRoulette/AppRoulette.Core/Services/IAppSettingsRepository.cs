@@ -39,4 +39,15 @@ public interface IAppSettingsRepository
     /// </summary>
     /// <param name="isEnabled">鳴らす場合は <c>true</c>。</param>
     Task SaveSoundEffectsEnabledAsync(bool isEnabled);
+
+    /// <summary>
+    /// 古い版の同期フォルダー（<c>groups</c>）のお知らせを出したかを非同期で取得します。
+    /// </summary>
+    /// <returns>出した場合は <c>true</c>。保存していない場合は <c>false</c>。</returns>
+    Task<bool> GetLegacySyncNoticeShownAsync();
+
+    /// <summary>
+    /// 古い版の同期フォルダー（<c>groups</c>）のお知らせを出したことを非同期で保存します。
+    /// </summary>
+    Task SaveLegacySyncNoticeShownAsync();
 }

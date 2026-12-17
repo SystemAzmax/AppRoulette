@@ -64,4 +64,18 @@ public class SqliteAppSettingsRepositoryTests : IDisposable
         await _sut.SaveSoundEffectsEnabledAsync(true);
         Assert.True(await _sut.GetSoundEffectsEnabledAsync());
     }
+
+    /// <summary>
+    /// 古い版の同期フォルダーのお知らせは、保存するまで「出していない」で、
+    /// 保存したら「出した」になることを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SaveLegacySyncNoticeShownAsync_保存したら出したことになる()
+    {
+        // Act & Assert
+        Assert.False(await _sut.GetLegacySyncNoticeShownAsync());
+
+        await _sut.SaveLegacySyncNoticeShownAsync();
+        Assert.True(await _sut.GetLegacySyncNoticeShownAsync());
+    }
 }

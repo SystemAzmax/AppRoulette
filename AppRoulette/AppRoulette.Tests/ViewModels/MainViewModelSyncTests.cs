@@ -10,7 +10,7 @@ namespace AppRoulette.Tests.ViewModels;
 /// <see cref="MainViewModel"/> を確かめるテスト。
 /// 同期フォルダーには、テストごとの一時フォルダーを使います。
 /// </summary>
-public sealed class MainViewModelSyncTests : IDisposable
+public sealed partial class MainViewModelSyncTests : IDisposable
 {
     /// <summary>テストで使う端末の ID。</summary>
     private static readonly Guid DEVICE_ID =
@@ -46,6 +46,7 @@ public sealed class MainViewModelSyncTests : IDisposable
     private readonly FakeGroupRepository _groups;
     private readonly FakeItemRepository _items = new();
     private readonly FakeHistoryRepository _history = new();
+    private readonly FakeAppSettingsRepository _settings = new();
     private readonly FakeTimeProvider _time = new(NOW);
     private readonly FakeSyncDeviceStateStore _state = new(DEVICE_ID);
     private readonly FakeDialogService _dialog = new(confirmResult: true);
@@ -79,16 +80,21 @@ public sealed class MainViewModelSyncTests : IDisposable
     /// SUT を作り、初期化します。
     /// </summary>
     /// <param name="withFolder">同期フォルダーを渡すかどうか。</param>
+    /// <param name="dialog">
+    /// ダイアログのフェイク。省略すると、確認で「はい」を選ぶ共通のもの。
+    /// </param>
     /// <returns>初期化した SUT。</returns>
-    private async Task<MainViewModel> CreateSutAsync(bool withFolder = true)
+    private async Task<MainViewModel> CreateSutAsync(
+        bool withFolder = true,
+        FakeDialogService? dialog = null)
     {
         var sut = new MainViewModel(
             new FakeRandomService(0),
             _items,
             _groups,
-            new FakeAppSettingsRepository(),
+            _settings,
             withFolder ? new SyncFolder(_folderPath, _fileSystem) : null,
-            _dialog,
+            dialog ?? _dialog,
             new FakeBackupRepository(_groups, _items),
             _state,
             _time,
@@ -511,17 +517,7 @@ public sealed class MainViewModelSyncTests : IDisposable
         var dialog = new FakeDialogService(confirmResult: false);
         dialog.ChooseResults.Enqueue(1);
         dialog.ChooseResults.Enqueue(null);
-        var sut = new MainViewModel(
-            new FakeRandomService(0),
-            _items,
-            _groups,
-            new FakeAppSettingsRepository(),
-            new SyncFolder(_folderPath),
-            dialog,
-            deviceStateStore: _state,
-            timeProvider: _time,
-            historyRepository: _history);
-        await sut.InitializeCommand.ExecuteAsync(null);
+        var sut = await CreateSutAsync(dialog: dialog);
 
         // Act
         await sut.SyncAllCommand.ExecuteAsync(null);

@@ -21,15 +21,20 @@ SystemAzmax（以下「開発者」）は、Windows 用アプリ「かんたん�
 これらが開発者に送信されることはありません。
 
 - 利用者が登録したリストとアイテム
-- 設定（最後に選んだリスト、ウィンドウの位置と大きさなど）
+- 回した結果の履歴（この PC で回した結果は 100 件まで）
+- 設定（最後に選んだリスト、効果音、ウィンドウの位置と大きさなど）
+- この PC の ID（ランダムに作ったもの）と、同期の状態（OneDrive 同期に使います）
 - エラーの記録（ログ）。エラーの内容のほか、ファイルの場所（Windows のユーザー名を含むことがあります）が記録されることがあります
 
 Microsoft Store からインストールした場合、これらの情報は、本アプリをアンインストールすると削除されます。
 
 ### OneDrive 同期
 
-利用者の PC で OneDrive が設定されている場合、本アプリは、リストとアイテムを
+利用者の PC で OneDrive が設定されている場合、本アプリは、リストとアイテム、回した結果の履歴を、
 利用者の OneDrive フォルダー（`Apps\AppRoulette`）にファイルとして保存します。
+ほかの端末で同じ内容を表示するためです。
+ファイルには、変更したり回したりした端末の ID（ランダムに作ったもの）と、端末の種類（Windows など）も含まれます。
+利用者の名前や PC の名前は含まれません。効果音などの設定は同期しません。
 これらのファイルは、OneDrive のアプリによって利用者自身の OneDrive に同期されます。
 同期されたファイルは Microsoft のサービスで扱われ、開発者がアクセスすることはできません。
 
@@ -73,15 +78,20 @@ The app stores the following information on your PC so that it can work.
 This information is never sent to the developer.
 
 - The lists and items you register
-- Settings, such as the last list you selected and the window position and size
+- The history of spin results (up to 100 results spun on this PC)
+- Settings, such as the last list you selected, sound effects, and the window position and size
+- A randomly generated ID for this PC, and the sync status (used for OneDrive sync)
 - Error logs. In addition to the error details, a log may include file locations, which may contain your Windows user name
 
 If you installed the app from the Microsoft Store, this information is deleted when you uninstall the app.
 
 ### OneDrive Sync
 
-If OneDrive is set up on your PC, the app saves your lists and items as files
-in your OneDrive folder (`Apps\AppRoulette`).
+If OneDrive is set up on your PC, the app saves your lists, items, and the history of spin results as files
+in your OneDrive folder (`Apps\AppRoulette`), so that your other devices show the same data.
+The files also contain the randomly generated ID of the device that made each change or spin,
+and the type of device (such as Windows). They don't contain your name or your PC's name.
+Settings such as sound effects aren't synced.
 The OneDrive app syncs these files to your own OneDrive.
 The synced files are handled by Microsoft's services, and the developer cannot access them.
 

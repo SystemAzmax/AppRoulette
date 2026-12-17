@@ -14,7 +14,7 @@
 - **自動保存**: 変更は自動で SQLite のデータベースに保存されます
 - **CSV のインポート・エクスポート**: 選択中のリストのアイテムを、CSV ファイルで読み書きできます
 - **バックアップと復元**: すべてのリストとアイテムを 1 つのファイルに保存し、そこから復元できます
-- **OneDrive 同期**: OneDrive を使っている PC では、OneDrive フォルダーを通じて、ほかの PC とリストを同期できます
+- **OneDrive 同期**: OneDrive を使っている PC では、OneDrive フォルダーを通じて、ほかの PC とリストと履歴を自動で同期できます
 - **ウィンドウ**: 前回のサイズと位置で開きます。常に最前面に表示することもできます
 - **エラーの通知**: 保存の失敗や予期しないエラーをウィンドウの上部に表示し、ログファイルに記録します
 
@@ -41,8 +41,9 @@ AppRoulette/
 │   ├── Views/                    # ルーレットの描画（Win2D）
 │   └── ThirdPartyNotices.txt     # 使用しているソフトウェアのライセンス表示
 ├── AppRoulette.Core/             # WinUI に依存しない処理
-│   ├── Models/                   # リスト、アイテム、同期・バックアップ用のデータ
-│   ├── Services/                 # SQLite への保存、OneDrive 同期、バックアップ、CSV、ログ
+│   ├── Models/                   # リスト、アイテム、バックアップ用のデータ
+│   ├── Services/                 # SQLite への保存、バックアップ、CSV、ログ
+│   ├── Sync/                     # OneDrive 同期（ファイルの形式、読み書き、合わせ方）
 │   └── ViewModels/               # 画面の状態と処理、回転アニメーションの計算
 ├── AppRoulette.Tests/            # ユニットテスト
 └── AppRoulette (Package)/        # ストア版の MSIX パッケージ（マニフェスト、パッケージ画像、言語ごとの表示名）
@@ -63,7 +64,7 @@ tools/                            # アイコン、パッケージ画像、ラ�
 ### Services（AppRoulette.Core）
 - **SqliteGroupRepository / SqliteItemRepository / SqliteAppSettingsRepository**: SQLite への読み書き
 - **DatabaseInitializer**: データベースとテーブルの作成
-- **OneDriveFolderSyncService / SyncTimestampStore / SyncConflictResolver**: OneDrive フォルダーを使った同期
+- **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: OneDrive フォルダーを使った同期（`Sync/`）
 - **BackupSerializer / SqliteBackupRepository**: バックアップの作成と復元
 - **CsvFileEncoding**: CSV ファイルの文字コードの判別と変換
 - **ApplicationLogger / ErrorLogFile**: エラーのログ
@@ -149,14 +150,14 @@ GitHub Actions（`.github/workflows/build.yml`）でも、`main` と `product*` 
 | --- | --- |
 | データ（SQLite） | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalCache\Local\AppRoulette\roulette.db` |
 | エラーのログ | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalState\logs\error.log` |
-| OneDrive 同期 | `%OneDrive%\Apps\AppRoulette\groups\<リストの ID>.json` |
+| OneDrive 同期 | `%OneDrive%\Apps\AppRoulette\sync\`（`roulettes\<リストの ID>.json`、`history\<端末の ID>.json` など） |
 
 以前の exe 版（パッケージなしの版）を使ったことがある PC では、データは `%LOCALAPPDATA%\AppRoulette\roulette.db` のままです（[ビルド方法](docs/BuildGuide.md)を参照）。
 
 ### ファイル形式
 - **CSV**: 1 行目は見出し（表示言語に合わせて `アイテム名,Weight` または `Item,Weight`。読み込みはどちらでも可）、2 行目から 1 行に 1 アイテム。書き出しは BOM 付き UTF-8、読み込みは UTF-8・UTF-16・Shift_JIS に対応
 - **バックアップ**: すべてのリストとアイテムを含む JSON ファイル
-- **OneDrive 同期**: リストごとの JSON ファイル（仕組みは [OneDrive フォルダー同期の仕組み](docs/OneDriveSyncSetup.md) を参照）
+- **OneDrive 同期**: リストごとと端末ごとの履歴の JSON ファイル（仕組みは [OneDrive フォルダー同期の仕組み](docs/OneDriveSyncSetup.md) を参照）。古い版の `groups\` は読みも書きもしません
 
 ### アイコン
 - 実行ファイルとウィンドウのアイコン: `AppRoulette/AppRoulette/Copilot_20260614_202528.ico`（16〜256px の各サイズを含む ICO）
