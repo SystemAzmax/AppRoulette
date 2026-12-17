@@ -126,7 +126,7 @@ The following are on the "Edit" tab below the combo box and the save status (**C
 | (Save status) | Shows "Saving", "Saved", and so on. If it shows "Save failed", see [Troubleshooting](#couldnt-save-appears) |
 | Remove Winners | When on, the picked item is automatically left out of later draws (its "On" check is cleared). When only one item is left on, no more items are removed |
 | "Removed: 2 / 6" and **Reset** | When "Remove Winners" is on or some items are removed, shows the number of removed items and the number of all items. Select **Reset** to turn all removed items back on after you confirm |
-| The list name box and **Rename** | Type a name for the list and select **Rename** to save it. Until you do, "Not saved" appears |
+| The list name box and **Rename** | Type a name for the list and select **Rename** below the box to save it. Until you do, "Not saved" appears |
 | Reset (next to Rename) | Sets the name box to "New List". To save it, select **Rename** |
 | Add List | Adds a new empty list named "New List" |
 | Delete List | Deletes the selected list after you confirm. Its history is also deleted. You can't undo this |
