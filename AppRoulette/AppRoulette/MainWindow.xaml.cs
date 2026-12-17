@@ -46,6 +46,12 @@ namespace AppRoulette
         private const double DEFAULT_DPI = 96.0;
 
         /// <summary>
+        /// ウィンドウが前面にいる間に、同期フォルダーと合わせる間隔（分）。
+        /// ほかの端末の変更を読むため（Apple 版と同じ。sync-format.md 7 章）。
+        /// </summary>
+        private const int SYNC_INTERVAL_MINUTES = 1;
+
+        /// <summary>
         /// ウィンドウがあるモニターの DPI を取得します。
         /// 失敗した場合は 0 を返します。
         /// </summary>
@@ -82,6 +88,14 @@ namespace AppRoulette
         /// <summary>回すときの効果音を鳴らす部品。</summary>
         private readonly SoundEffectPlayer _soundEffectPlayer = new();
 
+        /// <summary>
+        /// ウィンドウが前面にいる間、決まった間隔で同期するタイマー。
+        /// </summary>
+        private readonly DispatcherTimer _syncTimer = new()
+        {
+            Interval = TimeSpan.FromMinutes(SYNC_INTERVAL_MINUTES),
+        };
+
         // ---------------------------------------------------------------
         // ViewModel
         // ---------------------------------------------------------------
@@ -112,8 +126,7 @@ namespace AppRoulette
                 new SqliteItemRepository(),
                 new SqliteGroupRepository(),
                 new SqliteAppSettingsRepository(),
-                new OneDriveFolderSyncService(),
-                new SyncTimestampStore(),
+                CreateSyncFolder(),
                 _dialogService,
                 new SqliteBackupRepository(),
                 new SyncDeviceStateStore(),
@@ -158,6 +171,12 @@ namespace AppRoulette
 
             // 閉じたら、効果音の部品を片付ける
             Closed += (_, _) => _soundEffectPlayer.Dispose();
+
+            // 前面に戻ったときと、前面にいる間の決まった間隔で同期する
+            _syncTimer.Tick += async (_, _) =>
+                await ViewModel.SyncInBackgroundAsync();
+            Activated += OnActivatedForSync;
+            Closed += (_, _) => _syncTimer.Stop();
 
             try
             {
@@ -470,6 +489,46 @@ namespace AppRoulette
             UpdateOperationTabVisualState(isDataSelected: true);
             FillTemplateMenus();
             await _soundEffectPlayer.InitializeAsync();
+
+            // 起動したときは、同期フォルダーと合わせる（sync-format.md 3.4）
+            await ViewModel.SyncInBackgroundAsync();
+        }
+
+        /// <summary>
+        /// OneDrive の中の同期フォルダーを用意します。
+        /// </summary>
+        /// <returns>同期フォルダー。OneDrive が無いときは <c>null</c>。</returns>
+        private static SyncFolder? CreateSyncFolder()
+        {
+            var appFolder = OneDriveSyncLocation.DetectAppFolder();
+            return appFolder is null
+                ? null
+                : new SyncFolder(
+                    OneDriveSyncLocation.SyncFolderPath(appFolder));
+        }
+
+        /// <summary>
+        /// ウィンドウが前面に戻ったら同期し、前面にいる間だけ決まった間隔で同期します。
+        /// </summary>
+        /// <param name="sender">イベント発生元。</param>
+        /// <param name="args">イベント引数。</param>
+        private async void OnActivatedForSync(
+            object sender,
+            WindowActivatedEventArgs args)
+        {
+            if (args.WindowActivationState == WindowActivationState.Deactivated)
+            {
+                _syncTimer.Stop();
+                return;
+            }
+
+            if (_syncTimer.IsEnabled)
+            {
+                return;
+            }
+
+            _syncTimer.Start();
+            await ViewModel.SyncInBackgroundAsync();
         }
 
         /// <summary>

@@ -46,4 +46,35 @@ internal class FakeDialogService : IDialogService
         ShownMessages.Add(message);
         return Task.CompletedTask;
     }
+
+    /// <summary>
+    /// 選択で返す番号を、呼ばれた順に取得します。空になったら <c>null</c>（選ばずに閉じた）を返します。
+    /// </summary>
+    public Queue<int?> ChooseResults { get; } = new();
+
+    /// <summary>選択が求められた回数を取得します。</summary>
+    public int ChooseCallCount { get; private set; }
+
+    /// <summary>最後に選択が求められたときの本文を取得します。</summary>
+    public string? LastChooseMessage { get; private set; }
+
+    /// <summary>最後に選択が求められたときの選択肢を取得します。</summary>
+    public IReadOnlyList<string> LastChoices { get; private set; } = [];
+
+    /// <summary>
+    /// 選択が求められた内容を記録し、<see cref="ChooseResults"/> の先頭を返します。
+    /// </summary>
+    public Task<int?> ChooseAsync(
+        string title,
+        string message,
+        IReadOnlyList<string> choices,
+        string confirmButtonText,
+        string cancelButtonText)
+    {
+        ChooseCallCount++;
+        LastChooseMessage = message;
+        LastChoices = choices;
+        return Task.FromResult(
+            ChooseResults.Count > 0 ? ChooseResults.Dequeue() : null);
+    }
 }

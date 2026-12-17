@@ -1,0 +1,601 @@
+using AppRoulette.Models;
+using AppRoulette.Resources;
+using AppRoulette.Services;
+using AppRoulette.Sync;
+
+namespace AppRoulette.ViewModels;
+
+/// <summary>
+/// 同期フォルダー（OneDrive の <c>Apps\AppRoulette\sync</c>）との同期
+/// （<c>shared/sync-format.md</c> 3 章）。
+/// 同期のたびに、端末の中のリストと履歴を同期フォルダーのファイルと合わせ、
+/// 変わったファイルだけを書きます。
+/// </summary>
+public partial class MainViewModel
+{
+    /// <summary>
+    /// リストを変えてから同期するまで待つ時間（ミリ秒）。
+    /// 続けて変えたときに、まとめて書くためです。
+    /// </summary>
+    private const int SYNC_DEBOUNCE_MS = 2000;
+
+    /// <summary>同期フォルダー。同期しないときは <c>null</c>。</summary>
+    private readonly SyncFolder? _syncFolder;
+
+    /// <summary>同期を同時に 2 つ動かさないための門。</summary>
+    private readonly SemaphoreSlim _syncGate = new(1, 1);
+
+    /// <summary>端末の中に覚えておく、同期のための値（2.6）。</summary>
+    private SyncDeviceState? _syncState;
+
+    /// <summary>変更のあとの同期を待っている間の取り消し。</summary>
+    private CancellationTokenSource? _syncDebounceCts;
+
+    /// <summary>リストを読み終えたか（読む前は同期しない）。</summary>
+    private bool _isLoaded;
+
+    /// <summary>同期の途中に、もう一度同期を求められたか。</summary>
+    private bool _isSyncRequestedWhileRunning;
+
+    /// <summary>
+    /// 初めての同期の合わせ方（3.3）を「あとで」にしたか。
+    /// この間は自動では同期せず、「今すぐ同期」でまた聞きます。
+    /// </summary>
+    private bool _isSyncStartPostponed;
+
+    /// <summary>
+    /// 同期できる（OneDrive が見つかった）かどうかを取得します。
+    /// </summary>
+    public bool IsSyncAvailable => _syncFolder is not null;
+
+    /// <summary>
+    /// 同期フォルダーと合わせます。起動したとき（リストを読んだあと）、
+    /// ウィンドウが前面に戻ったとき、前面にいる間の決まった間隔で呼びます
+    /// （ほかの端末の変更を読むため。3.4）。
+    /// 初めての同期の合わせ方を「あとで」にしている間は何もしません。
+    /// </summary>
+    /// <returns>同期し終えたときに完了するタスク。</returns>
+    public Task SyncInBackgroundAsync() =>
+        SyncWithFolderAsync(isUserRequest: false);
+
+    /// <summary>
+    /// 「今すぐ同期」：同期フォルダーと合わせます。
+    /// </summary>
+    private Task SyncAllAsync() => SyncWithFolderAsync(isUserRequest: true);
+
+    /// <summary>
+    /// 少し待ってから同期するよう予約します（3.4 の「変えたとき」「回したとき」）。
+    /// 待っている間にまた呼ばれたら、そこから待ち直します。
+    /// </summary>
+    private void RequestSync()
+    {
+        if (_syncFolder is null)
+        {
+            return;
+        }
+
+        _syncDebounceCts?.Cancel();
+        var cts = new CancellationTokenSource();
+        _syncDebounceCts = cts;
+        _ = SyncAfterDebounceAsync(cts.Token);
+    }
+
+    /// <summary>
+    /// 決まった時間待ってから同期します。待っている間に取り消されたら同期しません。
+    /// </summary>
+    /// <param name="cancellationToken">取り消し。</param>
+    private async Task SyncAfterDebounceAsync(
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            await Task.Delay(
+                TimeSpan.FromMilliseconds(SYNC_DEBOUNCE_MS),
+                _timeProvider,
+                cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
+
+        await SyncWithFolderAsync(isUserRequest: false);
+    }
+
+    /// <summary>
+    /// 同期フォルダーと合わせます。同期の途中に求められたときは、
+    /// 終わってからもう一度合わせます。
+    /// </summary>
+    /// <param name="isUserRequest">「今すぐ同期」を押したときは <c>true</c>。</param>
+    private async Task SyncWithFolderAsync(bool isUserRequest)
+    {
+        if (_syncFolder is null || !_isLoaded)
+        {
+            return;
+        }
+
+        if (isUserRequest)
+        {
+            _isSyncStartPostponed = false;
+        }
+        else if (_isSyncStartPostponed)
+        {
+            return;
+        }
+
+        if (!await _syncGate.WaitAsync(0))
+        {
+            _isSyncRequestedWhileRunning = true;
+            return;
+        }
+
+        try
+        {
+            do
+            {
+                _isSyncRequestedWhileRunning = false;
+                await SyncOnceAsync(_syncFolder);
+            }
+            while (_isSyncRequestedWhileRunning && !_isSyncStartPostponed);
+        }
+        finally
+        {
+            _syncGate.Release();
+        }
+    }
+
+    /// <summary>
+    /// 同期フォルダーと 1 回合わせ、結果を同期の状態に出します。
+    /// </summary>
+    /// <param name="folder">同期フォルダー。</param>
+    private async Task SyncOnceAsync(SyncFolder folder)
+    {
+        SyncStatusText = CoreStrings.SyncStatus_Syncing;
+        try
+        {
+            // 保存待ちの編集は、更新日時を付けてから合わせる
+            await FlushPendingItemSavesAsync();
+
+            await folder.PrepareAsync();
+            var remote = await folder.ReadRoulettesAsync();
+            var historyFiles = await folder.ReadHistoryFilesAsync();
+            var remoteClearedAt = await folder.ReadHistoryClearedAsync();
+            var deleted = await _groupRepository.GetDeletedGroupsAsync();
+            var state = _syncState ??= new SyncDeviceState
+            {
+                DeviceId = _deviceId,
+            };
+
+            var merged = await MergeWithFolderAsync(remote, deleted, state);
+            if (merged is null)
+            {
+                SyncStatusText = CoreStrings.SyncStatus_Ready;
+                return;
+            }
+
+            var (result, snapshot, mode) = merged.Value;
+            await ApplyMergeResultAsync(result, deleted, snapshot);
+            if (mode == SyncStartMode.UseRemote)
+            {
+                // 3.3「同期先のデータを使う」：この端末の履歴も捨てる
+                await History.DiscardOwnResultsAsync();
+            }
+
+            foreach (var record in result.Writes)
+            {
+                await folder.WriteRouletteAsync(record);
+            }
+
+            foreach (var id in result.Removals)
+            {
+                await folder.RemoveRouletteAsync(id);
+            }
+
+            await SyncHistoryAsync(folder, historyFiles, remoteClearedAt);
+
+            state.Bookkeeping = result.Bookkeeping;
+            state.LastSyncedAt = Now();
+            if (_deviceStateStore is not null)
+            {
+                await _deviceStateStore.SaveAsync(state);
+            }
+
+            SyncStatusText = CoreStrings.SyncStatus_Synced;
+        }
+        catch (SyncFormatException ex)
+        {
+            ApplicationLogger.LogError("同期フォルダーの確認", ex);
+            SyncStatusText = ex.Kind switch
+            {
+                SyncReadErrorKind.NewerFormatVersion =>
+                    CoreStrings.SyncStatus_NeedsUpdate,
+                SyncReadErrorKind.NotAppRouletteFolder =>
+                    CoreStrings.SyncStatus_NotAppFolder,
+                _ => CoreStrings.SyncStatus_Failed,
+            };
+        }
+        catch (Exception ex)
+        {
+            // 同期できなくても、端末の中のデータでそのまま使える
+            ApplicationLogger.LogError("同期", ex);
+            SyncStatusText = CoreStrings.SyncStatus_Failed;
+        }
+    }
+
+    /// <summary>
+    /// 端末の中のリストを、同期フォルダーのものと合わせます。
+    /// 初めての同期で、両方にリストがあるときは、合わせ方を利用者に選んでもらいます（3.3）。
+    /// </summary>
+    /// <param name="remote">同期フォルダーから読んだもの。</param>
+    /// <param name="deleted">端末の中の削除の記録。</param>
+    /// <param name="state">端末の中に覚えている同期の値。</param>
+    /// <returns>
+    /// 合わせた結果、合わせる前のリストの中身、初めての同期の合わせ方。
+    /// 合わせ方を「あとで」にしたときは <c>null</c>。
+    /// </returns>
+    private async Task<(
+        SyncMergeResult Result,
+        Dictionary<Guid, byte[]> Snapshot,
+        SyncStartMode? Mode)?> MergeWithFolderAsync(
+        SyncRemoteRoulettes remote,
+        IReadOnlyList<SyncDeletedRoulette> deleted,
+        SyncDeviceState state)
+    {
+        SyncStartMode? mode = null;
+        if (IsFirstSync(state))
+        {
+            mode = SyncStartMode.Merge;
+            var remoteCount = remote.Records.Values.Count(r => !r.IsDeleted);
+            if (GroupList.Count > 0 && remoteCount > 0)
+            {
+                mode = await ChooseSyncStartModeAsync(remoteCount);
+                if (mode is null)
+                {
+                    _isSyncStartPostponed = true;
+                    return null;
+                }
+            }
+        }
+
+        // 合わせる直前の端末の中を使う（選ぶ間に変えたものも含める）
+        var snapshot = new Dictionary<Guid, byte[]>();
+        foreach (var group in GroupList)
+        {
+            snapshot[group.Uuid] = EncodeGroup(group);
+        }
+
+        var library = new SyncLibrary
+        {
+            Roulettes = GroupList.Select(SyncRouletteMapper.ToSync).ToList(),
+            DeletedRoulettes = deleted.ToList(),
+        };
+        var result = mode is { } startMode
+            ? SyncMerge.StartSync(startMode, library, remote, _deviceId, Now())
+            : SyncMerge.MergeRoulettes(
+                library, remote, state.Bookkeeping, _deviceId, Now());
+        return (result, snapshot, mode);
+    }
+
+    /// <summary>
+    /// 初めての同期かどうかを調べます（同期したことも、同期フォルダーを見たこともない）。
+    /// </summary>
+    /// <param name="state">端末の中に覚えている同期の値。</param>
+    /// <returns>初めてなら <c>true</c>。</returns>
+    private static bool IsFirstSync(SyncDeviceState state) =>
+        state.LastSyncedAt is null
+        && state.Bookkeeping.SeenIds.Count == 0
+        && state.Bookkeeping.PendingIds.Count == 0;
+
+    /// <summary>
+    /// 初めての同期の合わせ方を、利用者に選んでもらいます（3.3）。
+    /// どちらかのデータが消える合わせ方は、もう一度確かめます。
+    /// やめたら、合わせ方を選ぶところに戻ります。
+    /// ダイアログを出せないときは「合わせる」にします。
+    /// </summary>
+    /// <param name="remoteCount">同期フォルダーにあるリストの数。</param>
+    /// <returns>選んだ合わせ方。「あとで」なら <c>null</c>。</returns>
+    private async Task<SyncStartMode?> ChooseSyncStartModeAsync(int remoteCount)
+    {
+        if (_dialogService is null)
+        {
+            return SyncStartMode.Merge;
+        }
+
+        var modes = new[]
+        {
+            SyncStartMode.Merge,
+            SyncStartMode.UseRemote,
+            SyncStartMode.UseLocal,
+        };
+        while (true)
+        {
+            var index = await _dialogService.ChooseAsync(
+                CoreStrings.SyncStart_Title,
+                Text.Format(
+                    CoreStrings.SyncStart_MessageFormat,
+                    GroupList.Count,
+                    remoteCount),
+                [
+                    CoreStrings.SyncStart_Merge,
+                    CoreStrings.SyncStart_UseRemote,
+                    CoreStrings.SyncStart_UseLocal,
+                ],
+                CoreStrings.SyncStart_ConfirmButton,
+                CoreStrings.SyncStart_LaterButton);
+            if (index is not { } i || i < 0 || i >= modes.Length)
+            {
+                return null;
+            }
+
+            var mode = modes[i];
+            if (mode == SyncStartMode.Merge
+                || await ConfirmSyncStartModeAsync(mode))
+            {
+                return mode;
+            }
+        }
+    }
+
+    /// <summary>
+    /// どちらかのデータが消える合わせ方を、もう一度確かめます。
+    /// </summary>
+    /// <param name="mode">「同期先のデータを使う」か「この PC のデータを使う」。</param>
+    /// <returns>続けるなら <c>true</c>。</returns>
+    private Task<bool> ConfirmSyncStartModeAsync(SyncStartMode mode)
+    {
+        var useRemote = mode == SyncStartMode.UseRemote;
+        return _dialogService!.ConfirmAsync(
+            useRemote
+                ? CoreStrings.SyncStart_UseRemoteConfirmTitle
+                : CoreStrings.SyncStart_UseLocalConfirmTitle,
+            Text.Format(
+                useRemote
+                    ? CoreStrings.SyncStart_UseRemoteConfirmMessageFormat
+                    : CoreStrings.SyncStart_UseLocalConfirmMessageFormat,
+                GroupList.Count),
+            useRemote
+                ? CoreStrings.SyncStart_UseRemote
+                : CoreStrings.SyncStart_UseLocal);
+    }
+
+    /// <summary>
+    /// 合わせた結果を、端末の中（データベースと画面のリスト）に反映します。
+    /// 合わせている間に利用者が変えたリストは、画面の内容を残して保存し直します。
+    /// </summary>
+    /// <param name="result">合わせた結果。</param>
+    /// <param name="deleted">合わせる前の削除の記録。</param>
+    /// <param name="snapshot">合わせる前のリストの中身（ID ごと）。</param>
+    private async Task ApplyMergeResultAsync(
+        SyncMergeResult result,
+        IReadOnlyList<SyncDeletedRoulette> deleted,
+        IReadOnlyDictionary<Guid, byte[]> snapshot)
+    {
+        var current = GroupList.ToDictionary(group => group.Uuid);
+        var newGroups = new List<RouletteGroup>();
+        var updates = new List<(RouletteGroup Group, SyncRoulette Roulette)>();
+        var savedGroups = new List<RouletteGroup>();
+        foreach (var roulette in result.Library.Roulettes)
+        {
+            if (!current.TryGetValue(roulette.Id, out var group))
+            {
+                var added = SyncRouletteMapper.ToGroup(roulette);
+                newGroups.Add(added);
+                savedGroups.Add(added);
+            }
+            else if (!snapshot.TryGetValue(roulette.Id, out var encoded)
+                || !encoded.AsSpan().SequenceEqual(
+                    SyncFormat.EncodeRoulette(roulette)))
+            {
+                var copy = SyncRouletteMapper.ToGroup(roulette);
+                copy.Id = group.Id;
+                savedGroups.Add(copy);
+                updates.Add((group, roulette));
+            }
+        }
+
+        // 合わせる前にあったリストのうち、結果に無いものを消す
+        // （合わせている間に作ったリストは消さない）
+        var liveIds = result.Library.Roulettes.Select(r => r.Id).ToHashSet();
+        var removed = GroupList
+            .Where(group => snapshot.ContainsKey(group.Uuid)
+                && !liveIds.Contains(group.Uuid))
+            .ToList();
+
+        var keptTombstones = result.Library.DeletedRoulettes
+            .ToDictionary(d => d.Id);
+        var deletedBefore = deleted.ToDictionary(d => d.Id);
+        await _groupRepository.ApplySyncChangesAsync(new SyncLocalChanges
+        {
+            SavedGroups = savedGroups,
+            RemovedGroupIds = removed.Select(group => group.Uuid).ToList(),
+            SavedDeletedRoulettes = keptTombstones.Values
+                .Where(d => !deletedBefore.TryGetValue(d.Id, out var old)
+                    || !SyncFormat.EncodeRoulette(old).AsSpan()
+                        .SequenceEqual(SyncFormat.EncodeRoulette(d)))
+                .ToList(),
+            RemovedDeletedRouletteIds = deletedBefore.Keys
+                .Where(id => !keptTombstones.ContainsKey(id))
+                .ToList(),
+        });
+
+        await ApplyToGroupListAsync(newGroups, updates, removed, snapshot);
+    }
+
+    /// <summary>
+    /// 合わせた結果を、画面のリストの一覧に反映します。
+    /// </summary>
+    /// <param name="newGroups">足すリスト（保存して番号を振ったもの）。</param>
+    /// <param name="updates">中身を置き換えるリストと、置き換える内容。</param>
+    /// <param name="removed">消すリスト。</param>
+    /// <param name="snapshot">合わせる前のリストの中身（ID ごと）。</param>
+    private async Task ApplyToGroupListAsync(
+        IReadOnlyList<RouletteGroup> newGroups,
+        IReadOnlyList<(RouletteGroup Group, SyncRoulette Roulette)> updates,
+        IReadOnlyList<RouletteGroup> removed,
+        IReadOnlyDictionary<Guid, byte[]> snapshot)
+    {
+        var selected = SelectedGroup;
+        var selectedIndex = selected is null ? -1 : GroupList.IndexOf(selected);
+        var isSelectedUpdated = false;
+        foreach (var (group, roulette) in updates)
+        {
+            var before = snapshot[group.Uuid];
+            if (!before.AsSpan().SequenceEqual(EncodeGroup(group)))
+            {
+                // 合わせている間に利用者が変えた：画面の内容を保存し直し、次の同期で合わせる
+                await ResaveGroupAsync(group);
+                continue;
+            }
+
+            CancelPendingItemSave(group.Id);
+            SyncRouletteMapper.Apply(roulette, group);
+            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            isSelectedUpdated |= ReferenceEquals(group, selected);
+        }
+
+        foreach (var group in newGroups)
+        {
+            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            GroupList.Add(group);
+        }
+
+        foreach (var group in removed)
+        {
+            CancelPendingItemSave(group.Id);
+            _savedItemsKeys.Remove(group.Id);
+            GroupList.Remove(group);
+        }
+
+        SortGroupList();
+        if (selected is not null && GroupList.Contains(selected))
+        {
+            // 並べ替えで選択が外れても、同じリストを選び直す
+            if (!ReferenceEquals(SelectedGroup, selected))
+            {
+                SelectedGroup = selected;
+            }
+            else if (isSelectedUpdated)
+            {
+                OnSelectedGroupChanged(selected);
+            }
+        }
+        else if (GroupList.Count > 0)
+        {
+            SelectedGroup = GroupList[
+                Math.Clamp(selectedIndex, 0, GroupList.Count - 1)];
+        }
+        else
+        {
+            SelectedGroup = null;
+        }
+
+        UpdateGroupCommandStates();
+        foreach (var group in removed)
+        {
+            await RemoveHistoryOfSafelyAsync(group.Uuid);
+        }
+    }
+
+    /// <summary>
+    /// リストの一覧を、表示の順（2.2 の並び順）に並べ直します。
+    /// </summary>
+    private void SortGroupList()
+    {
+        var ordered = GroupList
+            .Select(group =>
+                (Group: group, Roulette: SyncRouletteMapper.ToSync(group)))
+            .ToList();
+        ordered.Sort((x, y) =>
+            SyncMerge.CompareDisplayOrder(x.Roulette, y.Roulette));
+        for (var i = 0; i < ordered.Count; i++)
+        {
+            var index = GroupList.IndexOf(ordered[i].Group);
+            if (index != i)
+            {
+                GroupList.Move(index, i);
+            }
+        }
+    }
+
+    /// <summary>
+    /// 画面のリストの内容を、そのまま保存し直します。
+    /// 合わせている間に利用者が変えたリストを、同期の結果で上書きしたままにしないためです。
+    /// </summary>
+    /// <param name="group">保存し直すリスト。</param>
+    private async Task ResaveGroupAsync(RouletteGroup group)
+    {
+        await _groupRepository.SaveGroupAsync(group);
+        await _itemRepository.SaveItemsByGroupAsync(group.Id, group.Items);
+        _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+        RequestSync();
+    }
+
+    /// <summary>
+    /// 履歴を同期フォルダーと合わせます（3.2、2.4）。
+    /// ほかの端末で履歴を消していれば取り込み、この端末で消していれば
+    /// <c>history-cleared.json</c> を書きます。自分の履歴ファイルは、
+    /// 中身が変わったときだけ書きます。
+    /// </summary>
+    /// <param name="folder">同期フォルダー。</param>
+    /// <param name="historyFiles">同期フォルダーの履歴ファイル。</param>
+    /// <param name="remoteClearedAt">同期フォルダーの、履歴を消した日時。</param>
+    private async Task SyncHistoryAsync(
+        SyncFolder folder,
+        IReadOnlyList<SyncHistoryFile> historyFiles,
+        DateTimeOffset? remoteClearedAt)
+    {
+        var liveIds = LiveRouletteIds();
+        await History.ApplyClearedAtAsync(remoteClearedAt, liveIds);
+        if (History.ClearedAt is { } clearedAt
+            && (remoteClearedAt is not { } remoteValue
+                || SyncTimestamp.ToMilliseconds(clearedAt)
+                    > SyncTimestamp.ToMilliseconds(remoteValue)))
+        {
+            await folder.WriteHistoryClearedAsync(clearedAt);
+        }
+
+        var ownFile = History.CreateOwnFile(_deviceId, liveIds);
+        var remoteOwnFile = historyFiles
+            .FirstOrDefault(file => file.DeviceId == _deviceId);
+        var shouldWrite = remoteOwnFile is null
+            ? ownFile.Results.Count > 0
+            : !SyncFormat.EncodeHistory(ownFile).AsSpan()
+                .SequenceEqual(SyncFormat.EncodeHistory(remoteOwnFile));
+        if (shouldWrite)
+        {
+            await folder.WriteHistoryAsync(ownFile);
+        }
+
+        History.SetOtherDeviceFiles(historyFiles);
+        RefreshHistory();
+    }
+
+    /// <summary>
+    /// 保存待ち（デバウンス中）のアイテムを、待たずに保存します。
+    /// 保存すると更新日時が付くので、合わせるときにこの端末の変更として扱えます。
+    /// </summary>
+    private async Task FlushPendingItemSavesAsync()
+    {
+        foreach (var groupId in _saveDebounceTokens.Keys.ToList())
+        {
+            if (_saveDebounceTokens.TryGetValue(groupId, out var cts))
+            {
+                cts.Cancel();
+            }
+
+            var group = GroupList.FirstOrDefault(g => g.Id == groupId);
+            if (group is not null)
+            {
+                await SaveItemsAsync(group, CancellationToken.None);
+            }
+        }
+    }
+
+    /// <summary>
+    /// リストを、同期のファイルと同じ形の中身にします（変わったかを比べるため）。
+    /// </summary>
+    /// <param name="group">リスト。</param>
+    /// <returns>同期のファイルの中身。</returns>
+    private static byte[] EncodeGroup(RouletteGroup group) =>
+        SyncFormat.EncodeRoulette(SyncRouletteMapper.ToSync(group));
+}

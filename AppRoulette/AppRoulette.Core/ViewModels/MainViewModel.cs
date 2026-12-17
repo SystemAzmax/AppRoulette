@@ -16,7 +16,7 @@ namespace AppRoulette.ViewModels;
 /// メイン画面の ViewModel。
 /// グループ管理・アイテム管理・ルーレット選択ロジックを担います。
 /// </summary>
-public class MainViewModel : ObservableObject
+public partial class MainViewModel : ObservableObject
 {
     private const int SAVE_DEBOUNCE_MS = 50;
 
@@ -31,8 +31,6 @@ public class MainViewModel : ObservableObject
     private readonly IItemRepository _itemRepository;
     private readonly IGroupRepository _groupRepository;
     private readonly IAppSettingsRepository _appSettingsRepository;
-    private readonly ICloudSyncService? _cloudSyncService;
-    private readonly SyncTimestampStore? _syncTimestampStore;
     private readonly IDialogService? _dialogService;
     private readonly IBackupRepository? _backupRepository;
     private readonly ISyncDeviceStateStore? _deviceStateStore;
@@ -509,14 +507,6 @@ public class MainViewModel : ObservableObject
     public bool HasTemplates => Templates.Count > 0;
 
     /// <summary>
-    /// 同期機能が利用可能（OneDrive フォルダー検出済み）か
-    /// どうかを取得します。
-    /// </summary>
-    public bool IsSyncAvailable =>
-        _cloudSyncService is { IsAvailable: true }
-        && _syncTimestampStore is not null;
-
-    /// <summary>
     /// 同期状態の表示テキストを取得します。
     /// </summary>
     public string SyncStatusText
@@ -589,8 +579,7 @@ public class MainViewModel : ObservableObject
         IItemRepository itemRepository,
         IGroupRepository groupRepository,
         IAppSettingsRepository appSettingsRepository,
-        ICloudSyncService? cloudSyncService = null,
-        SyncTimestampStore? syncTimestampStore = null,
+        SyncFolder? syncFolder = null,
         IDialogService? dialogService = null,
         IBackupRepository? backupRepository = null,
         ISyncDeviceStateStore? deviceStateStore = null,
@@ -602,8 +591,7 @@ public class MainViewModel : ObservableObject
         _itemRepository = itemRepository;
         _groupRepository = groupRepository;
         _appSettingsRepository = appSettingsRepository;
-        _cloudSyncService = cloudSyncService;
-        _syncTimestampStore = syncTimestampStore;
+        _syncFolder = syncFolder;
         _dialogService = dialogService;
         _backupRepository = backupRepository;
         _deviceStateStore = deviceStateStore;
@@ -681,7 +669,9 @@ public class MainViewModel : ObservableObject
         SelectedGroup = selectedGroup;
         UpdateGroupCommandStates();
 
-        await DownloadOnStartupAsync();
+        // 起動したときの同期は、画面の準備が済んでから呼ぶ側で行う
+        // （初めての同期では、合わせ方を選ぶダイアログを出すため）
+        _isLoaded = true;
     }
 
     /// <summary>
@@ -736,6 +726,7 @@ public class MainViewModel : ObservableObject
         {
             var state = await _deviceStateStore.LoadAsync();
             _deviceId = state.DeviceId;
+            _syncState = state;
             OnPropertyChanged(nameof(DeviceId));
         }
         catch (Exception ex)
@@ -815,10 +806,14 @@ public class MainViewModel : ObservableObject
     {
         group.UpdatedAt = now;
         group.UpdatedBy = _deviceId;
+
+        // 変えたリストを、少し待ってから同期フォルダーに書く（3.4）
+        RequestSync();
     }
 
     /// <summary>
     /// この端末で作る新しいグループを用意します（まだ保存しません）。
+    /// 少し待ってから同期フォルダーに書くよう、同期を予約します。
     /// </summary>
     /// <param name="displayName">表示名。</param>
     /// <param name="sortOrder">並び順。</param>
@@ -827,8 +822,10 @@ public class MainViewModel : ObservableObject
     private RouletteGroup CreateNewGroup(
         string displayName,
         long sortOrder,
-        DateTimeOffset now) =>
-        new()
+        DateTimeOffset now)
+    {
+        RequestSync();
+        return new RouletteGroup
         {
             DisplayName = displayName,
             SortOrder = sortOrder,
@@ -836,6 +833,7 @@ public class MainViewModel : ObservableObject
             UpdatedAt = now,
             UpdatedBy = _deviceId,
         };
+    }
 
     /// <summary>
     /// 新しく追加するグループの並び順を返します。
@@ -885,175 +883,6 @@ public class MainViewModel : ObservableObject
                 CoreStrings.Error_DetailsFormat,
                 message,
                 exception.Message));
-    }
-
-    /// <summary>
-    /// 起動時に選択中グループの OneDrive フォルダーのデータを
-    /// ダウンロードして新しければ適用し、結果を同期状態に表示します。
-    /// </summary>
-    private async Task DownloadOnStartupAsync()
-    {
-        if (!IsSyncAvailable)
-        {
-            return;
-        }
-
-        var succeeded = SelectedGroup is null
-            || await DownloadAndApplyGroupAsync(SelectedGroup.Id);
-        SyncStatusText = succeeded
-            ? CoreStrings.SyncStatus_Synced
-            : CoreStrings.SyncStatus_Failed;
-    }
-
-    /// <summary>
-    /// 全グループをクラウドと双方向に同期します。
-    /// 各グループについてタイムスタンプの新しい方を採用します。
-    /// 同期ファイルを読めないグループは、クラウドのデータを手元のデータで
-    /// 上書きしないよう、適用もアップロードもせずに飛ばして「同期失敗」と表示します。
-    /// </summary>
-    private async Task SyncAllAsync()
-    {
-        if (_cloudSyncService is null || _syncTimestampStore is null)
-        {
-            return;
-        }
-
-        SyncStatusText = CoreStrings.SyncStatus_Syncing;
-
-        try
-        {
-            var uploadTargets = new List<SyncGroupData>();
-            var allDownloaded = true;
-
-            foreach (var group in GroupList)
-            {
-                SyncGroupData? remote;
-                try
-                {
-                    remote = await _cloudSyncService.DownloadGroupAsync(group.Id);
-                }
-                catch (Exception ex)
-                {
-                    // 一時的に読めないだけの場合もあるため、ほかの PC で更新された
-                    // 新しいデータを上書きしないよう、このグループは飛ばす
-                    ApplicationLogger.LogError("手動同期のクラウドデータ取得", ex);
-                    allDownloaded = false;
-                    continue;
-                }
-
-                var localTimestamp =
-                    await _syncTimestampStore.GetAsync(group.Id)
-                    ?? DateTime.MinValue;
-                var local = SyncGroupData.FromGroup(group, localTimestamp);
-
-                if (SyncConflictResolver.ShouldApplyRemote(local, remote))
-                {
-                    await ApplyRemoteGroupAsync(group, remote!);
-                }
-                else
-                {
-                    uploadTargets.Add(local);
-                }
-            }
-
-            var uploaded =
-                await _cloudSyncService.UploadAllGroupsAsync(uploadTargets);
-            SyncStatusText = allDownloaded && uploaded
-                ? CoreStrings.SyncStatus_Synced
-                : CoreStrings.SyncStatus_Failed;
-        }
-        catch (Exception ex)
-        {
-            SyncStatusText = CoreStrings.SyncStatus_Failed;
-            ApplicationLogger.LogError("手動同期", ex);
-        }
-    }
-
-    /// <summary>
-    /// 指定グループのクラウドデータをダウンロードし、
-    /// ローカルより新しい場合のみ適用します。
-    /// </summary>
-    /// <param name="groupId">グループID。</param>
-    /// <returns>
-    /// ダウンロードと適用に成功した場合は true（クラウドにデータが無く、適用するものが無い場合を含む）。
-    /// 読み込みや適用に失敗した場合は false。
-    /// </returns>
-    private async Task<bool> DownloadAndApplyGroupAsync(int groupId)
-    {
-        if (_cloudSyncService is null || _syncTimestampStore is null)
-        {
-            return false;
-        }
-
-        try
-        {
-            var remote = await _cloudSyncService.DownloadGroupAsync(groupId);
-            var group = GroupList.FirstOrDefault(g => g.Id == groupId);
-            if (group is null || remote is null)
-            {
-                return true;
-            }
-
-            var localTimestamp =
-                await _syncTimestampStore.GetAsync(groupId)
-                ?? DateTime.MinValue;
-            var local = SyncGroupData.FromGroup(group, localTimestamp);
-
-            if (SyncConflictResolver.ShouldApplyRemote(local, remote))
-            {
-                await ApplyRemoteGroupAsync(group, remote);
-            }
-
-            return true;
-        }
-        catch (Exception ex)
-        {
-            ApplicationLogger.LogError("クラウドデータ取得", ex);
-            return false;
-        }
-    }
-
-    /// <summary>
-    /// クラウドのグループデータをローカルグループへ適用し、
-    /// SQLite とタイムスタンプストアに保存します。
-    /// 選択中グループの場合は編集UIも更新します。
-    /// </summary>
-    /// <param name="group">適用先のローカルグループ。</param>
-    /// <param name="remote">適用するクラウドデータ。</param>
-    private async Task ApplyRemoteGroupAsync(
-        RouletteGroup group, SyncGroupData remote)
-    {
-        var items = remote.Items
-            .Select(i => new RouletteItem(i.Name)
-            {
-                Weight = i.Weight,
-                IsEnabled = i.IsEnabled,
-            })
-            .Take(RouletteGroup.MAX_ITEM_COUNT)
-            .ToList();
-
-        // 古い同期のファイルには項目の ID が無いため、同じ名前の項目の ID を引き継ぐ
-        CarryOverItemState(group.Items, items, carriesOverEnabledState: false);
-        group.DisplayName = remote.DisplayName;
-        group.ExcludeOnWin = remote.ExcludeOnWin;
-        group.Items = items;
-        Stamp(group, Now());
-
-        await _groupRepository.SaveGroupAsync(group);
-        await _itemRepository.SaveItemsByGroupAsync(
-            group.Id, group.Items);
-        _savedItemsKeys[group.Id] = ItemsKey(group.Items);
-
-        if (_syncTimestampStore is not null)
-        {
-            await _syncTimestampStore.SetAsync(
-                group.Id, remote.LastModifiedUtc);
-        }
-
-        if (ReferenceEquals(group, SelectedGroup))
-        {
-            OnSelectedGroupChanged(group);
-        }
     }
 
     /// <summary>
@@ -1132,6 +961,9 @@ public class MainViewModel : ObservableObject
         }
 
         RefreshHistory();
+
+        // 自分の履歴ファイルを、少し待ってから同期フォルダーに書く（3.4）
+        RequestSync();
     }
 
     /// <summary>
@@ -1217,6 +1049,9 @@ public class MainViewModel : ObservableObject
         }
 
         RefreshHistory();
+
+        // 消した日時と空の履歴ファイルを、ほかの端末にも伝える（2.4）
+        RequestSync();
     }
 
     /// <summary>
@@ -1624,6 +1459,7 @@ public class MainViewModel : ObservableObject
 
             // 削除の記録にしてアイテムも消す。ほかのリストの並び順は振り直さない
             await _groupRepository.DeleteGroupAsync(group.Id, Now(), _deviceId);
+            RequestSync();
             _savedItemsKeys.Remove(group.Id);
             GroupList.Remove(group);
 
@@ -2373,39 +2209,6 @@ public class MainViewModel : ObservableObject
 
         cancellationToken.ThrowIfCancellationRequested();
         SaveStatusText = CoreStrings.SaveStatus_Saved;
-
-        // Fire-and-forget: クラウドへの自動アップロードは保存完了を
-        // ブロックしない。失敗時はログと状態表示のみ更新する。
-        _ = UploadGroupSafelyAsync(group);
-    }
-
-    /// <summary>
-    /// 同期が利用可能な場合に指定グループを OneDrive フォルダーへ
-    /// アップロードします。失敗してもアプリ動作は継続します。
-    /// </summary>
-    /// <param name="group">アップロードするグループ。</param>
-    private async Task UploadGroupSafelyAsync(RouletteGroup group)
-    {
-        if (_cloudSyncService is null || _syncTimestampStore is null)
-        {
-            return;
-        }
-
-        try
-        {
-            var now = DateTime.UtcNow;
-            await _syncTimestampStore.SetAsync(group.Id, now);
-            var data = SyncGroupData.FromGroup(group, now);
-            var succeeded = await _cloudSyncService.UploadGroupAsync(data);
-            SyncStatusText = succeeded
-                ? CoreStrings.SyncStatus_Synced
-                : CoreStrings.SyncStatus_Failed;
-        }
-        catch (Exception ex)
-        {
-            SyncStatusText = CoreStrings.SyncStatus_Failed;
-            ApplicationLogger.LogError("自動アップロード", ex);
-        }
     }
 
     /// <summary>
@@ -2708,11 +2511,8 @@ public class MainViewModel : ObservableObject
         // 復元はすべて置き換えるので、履歴も消す（shared/sync-format.md 2.4）
         await ClearHistorySafelyAsync();
 
-        // OneDrive 同期を使っている場合は、復元した内容を他の PC にも反映する
-        foreach (var group in groups)
-        {
-            _ = UploadGroupSafelyAsync(group);
-        }
+        // 復元した内容と、置き換えたリストの削除の記録を、ほかの端末にも伝える
+        RequestSync();
 
         await ShowMessageAsync(
             CoreStrings.BackupRestore_Title,

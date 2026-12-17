@@ -152,6 +152,48 @@ internal class FakeGroupRepository : IGroupRepository
     }
 
     /// <summary>
+    /// <see cref="ApplySyncChangesAsync"/> が呼ばれた回数を取得します。
+    /// </summary>
+    public int ApplySyncChangesCallCount { get; private set; }
+
+    /// <inheritdoc />
+    public Task ApplySyncChangesAsync(SyncLocalChanges changes)
+    {
+        ApplySyncChangesCallCount++;
+        foreach (var id in changes.RemovedGroupIds)
+        {
+            var stored = _groups.FirstOrDefault(g => g.Uuid == id);
+            if (stored is not null)
+            {
+                _groups.Remove(stored);
+                _ = ItemRepository?.DeleteItemsByGroupAsync(stored.Id);
+            }
+        }
+
+        var replacedIds = changes.RemovedDeletedRouletteIds
+            .Concat(changes.SavedDeletedRoulettes.Select(d => d.Id))
+            .ToHashSet();
+        _deleted.RemoveAll(d => replacedIds.Contains(d.Id));
+        _deleted.AddRange(changes.SavedDeletedRoulettes);
+        foreach (var group in changes.SavedGroups)
+        {
+            if (group.Id == 0)
+            {
+                group.Id = _nextId++;
+                _groups.Add(Copy(group));
+            }
+            else
+            {
+                CopyValues(group, _groups.First(g => g.Id == group.Id));
+            }
+
+            _ = ItemRepository?.SaveItemsByGroupAsync(group.Id, group.Items);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
     /// 今のグループを削除の記録にしたうえで、指定したグループ一覧を追加します。
     /// <see cref="FakeBackupRepository"/> から呼び出します。
     /// </summary>

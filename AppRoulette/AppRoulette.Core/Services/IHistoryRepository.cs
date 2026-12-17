@@ -38,4 +38,12 @@ public interface IHistoryRepository
     /// </summary>
     /// <param name="clearedAt">履歴を消した日時。</param>
     Task ClearAsync(DateTimeOffset clearedAt);
+
+    /// <summary>
+    /// 履歴を消した日時だけを非同期で保存します（ほかの端末で消したとき）。
+    /// すでに保存している日時のほうが新しい場合は、そちらを残します。
+    /// この端末の結果は消しません。
+    /// </summary>
+    /// <param name="clearedAt">履歴を消した日時。</param>
+    Task SaveClearedAtAsync(DateTimeOffset clearedAt);
 }

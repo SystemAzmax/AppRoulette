@@ -1,3 +1,5 @@
+using System.Threading;
+
 namespace AppRoulette.Tests.Fakes;
 
 /// <summary>
@@ -34,4 +36,33 @@ internal sealed class FakeTimeProvider : TimeProvider
 
     /// <inheritdoc />
     public override TimeZoneInfo LocalTimeZone => TimeZone;
+
+    /// <summary>
+    /// 時間がたっても動かないタイマーを作ります。
+    /// この時計で待つ処理（変更のあとの同期など）は、テストの中では終わりません。
+    /// テストが終わったあとに、待っていた処理が動かないようにするためです。
+    /// </summary>
+    /// <inheritdoc />
+    public override ITimer CreateTimer(
+        TimerCallback callback,
+        object? state,
+        TimeSpan dueTime,
+        TimeSpan period) => new StoppedTimer();
+
+    /// <summary>
+    /// 動かないタイマー。
+    /// </summary>
+    private sealed class StoppedTimer : ITimer
+    {
+        /// <inheritdoc />
+        public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+        /// <inheritdoc />
+        public void Dispose()
+        {
+        }
+
+        /// <inheritdoc />
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
 }

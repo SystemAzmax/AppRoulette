@@ -142,24 +142,46 @@ public class SqliteHistoryRepository : IHistoryRepository
             await delete.ExecuteNonQueryAsync();
         }
 
+        await WriteClearedAtAsync(connection, transaction, clearedAt);
+        await transaction.CommitAsync();
+    }
+
+    /// <inheritdoc />
+    public async Task SaveClearedAtAsync(DateTimeOffset clearedAt)
+    {
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var transaction =
+            (SqliteTransaction)await connection.BeginTransactionAsync();
+        await WriteClearedAtAsync(connection, transaction, clearedAt);
+        await transaction.CommitAsync();
+    }
+
+    /// <summary>
+    /// 履歴を消した日時を保存します。保存している日時のほうが新しければ残します。
+    /// </summary>
+    /// <param name="connection">SQLite 接続。</param>
+    /// <param name="transaction">トランザクション。</param>
+    /// <param name="clearedAt">履歴を消した日時。</param>
+    private static async Task WriteClearedAtAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        DateTimeOffset clearedAt)
+    {
         var latest = SyncMerge.LatestClearedAt(
             await ReadClearedAtAsync(connection, transaction),
             clearedAt);
-        await using (var save = connection.CreateCommand())
-        {
-            save.Transaction = transaction;
-            save.CommandText = @"
-                INSERT INTO AppSettings (Key, Value)
-                VALUES (@key, @value)
-                ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value";
-            save.Parameters.AddWithValue("@key", CLEARED_AT_KEY);
-            save.Parameters.AddWithValue(
-                "@value",
-                SyncTimestamp.Format(latest!.Value));
-            await save.ExecuteNonQueryAsync();
-        }
-
-        await transaction.CommitAsync();
+        await using var save = connection.CreateCommand();
+        save.Transaction = transaction;
+        save.CommandText = @"
+            INSERT INTO AppSettings (Key, Value)
+            VALUES (@key, @value)
+            ON CONFLICT(Key) DO UPDATE SET Value = excluded.Value";
+        save.Parameters.AddWithValue("@key", CLEARED_AT_KEY);
+        save.Parameters.AddWithValue(
+            "@value",
+            SyncTimestamp.Format(latest!.Value));
+        await save.ExecuteNonQueryAsync();
     }
 
     /// <summary>

@@ -53,4 +53,11 @@ public interface IGroupRepository
     /// </summary>
     /// <param name="groups">保存するグループ一覧。</param>
     Task SaveGroupOrderAsync(IReadOnlyList<RouletteGroup> groups);
+
+    /// <summary>
+    /// 同期で合わせた結果を、1 つのトランザクションで保存します。
+    /// 追加したグループには <see cref="RouletteGroup.Id"/> に番号を入れます。
+    /// </summary>
+    /// <param name="changes">保存する変更。</param>
+    Task ApplySyncChangesAsync(SyncLocalChanges changes);
 }

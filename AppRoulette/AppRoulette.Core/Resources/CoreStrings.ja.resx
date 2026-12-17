@@ -48,6 +48,58 @@
     <value>同期失敗</value>
     <comment>OneDrive 同期の状態</comment>
   </data>
+  <data name="SyncStatus_NeedsUpdate" xml:space="preserve">
+    <value>同期フォルダーは、新しい版のかんたんルーレットで作られています。同期するには、アプリを更新してください。</value>
+    <comment>OneDrive 同期の状態（sync-format.md の版が新しい）</comment>
+  </data>
+  <data name="SyncStatus_NotAppFolder" xml:space="preserve">
+    <value>OneDrive の同期フォルダーは、ほかのアプリが作ったものです。</value>
+    <comment>OneDrive 同期の状態（format.json がかんたんルーレットのものではない）</comment>
+  </data>
+  <data name="SyncStart_Title" xml:space="preserve">
+    <value>同期の始め方を選んでください</value>
+    <comment>初めて同期するときのダイアログの見出し（sync-format.md 3.3）</comment>
+  </data>
+  <data name="SyncStart_MessageFormat" xml:space="preserve">
+    <value>この PC（{0} 件）と同期フォルダー（{1} 件）の両方に、リストがあります。&#xA;&#xA;合わせる：両方のリストを残します。&#xA;同期先のデータを使う：この PC のリストと履歴を、同期フォルダーの内容に置き換えます。&#xA;この PC のデータを使う：同期フォルダーのリストをすべての端末で削除し、この PC のものを使います。</value>
+    <comment>{0} はこの PC のリストの数、{1} は同期フォルダーのリストの数</comment>
+  </data>
+  <data name="SyncStart_Merge" xml:space="preserve">
+    <value>合わせる</value>
+    <comment>初めて同期するときの選択肢</comment>
+  </data>
+  <data name="SyncStart_UseRemote" xml:space="preserve">
+    <value>同期先のデータを使う</value>
+    <comment>初めて同期するときの選択肢</comment>
+  </data>
+  <data name="SyncStart_UseLocal" xml:space="preserve">
+    <value>この PC のデータを使う</value>
+    <comment>初めて同期するときの選択肢</comment>
+  </data>
+  <data name="SyncStart_ConfirmButton" xml:space="preserve">
+    <value>同期を始める</value>
+    <comment>初めて同期するときのダイアログのボタン</comment>
+  </data>
+  <data name="SyncStart_LaterButton" xml:space="preserve">
+    <value>あとで</value>
+    <comment>初めて同期するときのダイアログのボタン。押すと「今すぐ同期」を押すまで同期しない</comment>
+  </data>
+  <data name="SyncStart_UseRemoteConfirmTitle" xml:space="preserve">
+    <value>同期先のデータを使いますか？</value>
+    <comment>同期先のデータを使うときの確認の見出し</comment>
+  </data>
+  <data name="SyncStart_UseRemoteConfirmMessageFormat" xml:space="preserve">
+    <value>この PC のリスト（{0} 件）と履歴を、同期フォルダーの内容に置き換えます。元に戻せません。</value>
+    <comment>{0} はこの PC のリストの数</comment>
+  </data>
+  <data name="SyncStart_UseLocalConfirmTitle" xml:space="preserve">
+    <value>この PC のデータを使いますか？</value>
+    <comment>この PC のデータを使うときの確認の見出し</comment>
+  </data>
+  <data name="SyncStart_UseLocalConfirmMessageFormat" xml:space="preserve">
+    <value>同期フォルダーのリストをすべての端末で削除し、この PC のリスト（{0} 件）に置き換えます。元に戻せません。</value>
+    <comment>{0} はこの PC のリストの数</comment>
+  </data>
   <data name="Error_SaveFailedTitle" xml:space="preserve">
     <value>保存できませんでした</value>
     <comment>エラーの帯の見出し</comment>

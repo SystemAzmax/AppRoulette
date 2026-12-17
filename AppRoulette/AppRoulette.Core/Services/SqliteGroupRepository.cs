@@ -219,6 +219,170 @@ public class SqliteGroupRepository : IGroupRepository
         }
     }
 
+    /// <inheritdoc />
+    public async Task ApplySyncChangesAsync(SyncLocalChanges changes)
+    {
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var transaction = connection.BeginTransaction();
+
+        try
+        {
+            // 1. 端末の中から消すリストは、アイテムごと行を消す
+            foreach (var id in changes.RemovedGroupIds)
+            {
+                await ExecuteAsync(
+                    connection,
+                    transaction,
+                    @"DELETE FROM Items WHERE [GroupId] IN
+                        (SELECT Id FROM Groups
+                         WHERE Uuid = @uuid AND IsDeleted = 0);
+                      DELETE FROM Groups WHERE Uuid = @uuid AND IsDeleted = 0;",
+                    command => command.Parameters.AddWithValue(
+                        "@uuid", SyncFormat.IdText(id)));
+            }
+
+            // 2. 削除の記録を消す・置き換える
+            var replacedIds = changes.RemovedDeletedRouletteIds
+                .Concat(changes.SavedDeletedRoulettes.Select(d => d.Id));
+            foreach (var id in replacedIds)
+            {
+                await ExecuteAsync(
+                    connection,
+                    transaction,
+                    "DELETE FROM Groups WHERE Uuid = @uuid AND IsDeleted = 1",
+                    command => command.Parameters.AddWithValue(
+                        "@uuid", SyncFormat.IdText(id)));
+            }
+
+            foreach (var deleted in changes.SavedDeletedRoulettes)
+            {
+                await ExecuteAsync(
+                    connection,
+                    transaction,
+                    @"INSERT INTO Groups (
+                          DisplayName, SortOrder, IsDeleted, ExcludeOnWin,
+                          Uuid, CreatedAt, UpdatedAt, UpdatedBy, DeletedAt)
+                      VALUES (
+                          '', 0, 1, 0,
+                          @uuid, @deletedAt, @deletedAt, @updatedBy,
+                          @deletedAt)",
+                    command =>
+                    {
+                        command.Parameters.AddWithValue(
+                            "@uuid", SyncFormat.IdText(deleted.Id));
+                        command.Parameters.AddWithValue(
+                            "@deletedAt",
+                            SyncTimestamp.Format(deleted.DeletedAt));
+                        command.Parameters.AddWithValue(
+                            "@updatedBy",
+                            deleted.UpdatedBy is { } updatedBy
+                                ? SyncFormat.IdText(updatedBy)
+                                : DBNull.Value);
+                    });
+            }
+
+            // 3. 追加・変更したリストとアイテムを保存する
+            foreach (var group in changes.SavedGroups)
+            {
+                await SaveSyncedGroupAsync(connection, transaction, group);
+            }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
+    }
+
+    /// <summary>
+    /// 同期で採ったリストを、アイテムごと保存します。
+    /// 番号が 0 のリストは追加し、番号を入れます。
+    /// </summary>
+    /// <param name="connection">データベースの接続。</param>
+    /// <param name="transaction">トランザクション。</param>
+    /// <param name="group">保存するリスト。</param>
+    private static async Task SaveSyncedGroupAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        RouletteGroup group)
+    {
+        if (group.Id == 0)
+        {
+            await using var addCommand = connection.CreateCommand();
+            addCommand.Transaction = transaction;
+            AddGroupCommand.Prepare(addCommand, group);
+            group.Id = Convert.ToInt32(await addCommand.ExecuteScalarAsync());
+        }
+        else
+        {
+            await ExecuteAsync(
+                connection,
+                transaction,
+                @"UPDATE Groups SET
+                      DisplayName = @displayName,
+                      ExcludeOnWin = @excludeOnWin,
+                      CreatedAt = @createdAt,
+                      SortOrder = @sortOrder,
+                      UpdatedAt = @updatedAt,
+                      UpdatedBy = @updatedBy
+                  WHERE Id = @id;
+                  DELETE FROM Items WHERE [GroupId] = @id;",
+                command =>
+                {
+                    command.Parameters.AddWithValue("@id", group.Id);
+                    command.Parameters.AddWithValue(
+                        "@displayName", group.DisplayName);
+                    command.Parameters.AddWithValue(
+                        "@excludeOnWin", group.ExcludeOnWin ? 1 : 0);
+                    command.Parameters.AddWithValue(
+                        "@createdAt", SyncTimestamp.Format(group.CreatedAt));
+                    AddOrderParameters(command, group);
+                });
+        }
+
+        foreach (var item in group.Items)
+        {
+            await ExecuteAsync(
+                connection,
+                transaction,
+                @"INSERT INTO Items (Label, Weight, [GroupId], IsEnabled, Uuid)
+                  VALUES (@label, @weight, @groupId, @isEnabled, @uuid)",
+                command =>
+                {
+                    command.Parameters.AddWithValue("@label", item.Name);
+                    command.Parameters.AddWithValue("@weight", item.Weight);
+                    command.Parameters.AddWithValue("@groupId", group.Id);
+                    command.Parameters.AddWithValue(
+                        "@isEnabled", item.IsEnabled ? 1 : 0);
+                    command.Parameters.AddWithValue(
+                        "@uuid", SyncFormat.IdText(item.Uuid));
+                });
+        }
+    }
+
+    /// <summary>
+    /// トランザクションの中で、結果を返さない SQL を実行します。
+    /// </summary>
+    /// <param name="connection">データベースの接続。</param>
+    /// <param name="transaction">トランザクション。</param>
+    /// <param name="sql">実行する SQL。</param>
+    /// <param name="addParameters">パラメーターを足す処理。</param>
+    private static async Task ExecuteAsync(
+        SqliteConnection connection,
+        SqliteTransaction transaction,
+        string sql,
+        Action<SqliteCommand> addParameters)
+    {
+        await using var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        addParameters(command);
+        await command.ExecuteNonQueryAsync();
+    }
+
     /// <summary>
     /// 並び順、更新日時、更新した端末のパラメーターを足します。
     /// </summary>

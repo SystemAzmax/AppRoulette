@@ -48,6 +48,58 @@
     <value>Sync failed</value>
     <comment>OneDrive 同期の状態</comment>
   </data>
+  <data name="SyncStatus_NeedsUpdate" xml:space="preserve">
+    <value>The sync folder was made by a newer version of AppRoulette. Update the app to sync.</value>
+    <comment>OneDrive 同期の状態（sync-format.md の版が新しい）</comment>
+  </data>
+  <data name="SyncStatus_NotAppFolder" xml:space="preserve">
+    <value>The sync folder in OneDrive was made by another app.</value>
+    <comment>OneDrive 同期の状態（format.json がかんたんルーレットのものではない）</comment>
+  </data>
+  <data name="SyncStart_Title" xml:space="preserve">
+    <value>Choose How to Start Syncing</value>
+    <comment>初めて同期するときのダイアログの見出し（sync-format.md 3.3）</comment>
+  </data>
+  <data name="SyncStart_MessageFormat" xml:space="preserve">
+    <value>Both this PC ({0} lists) and the sync folder ({1} lists) have lists.&#xA;&#xA;Merge: keep the lists of both.&#xA;Use Sync Folder's Data: replace this PC's lists and history with the sync folder's.&#xA;Use This PC's Data: delete the lists in the sync folder on all your devices and use this PC's.</value>
+    <comment>{0} はこの PC のリストの数、{1} は同期フォルダーのリストの数</comment>
+  </data>
+  <data name="SyncStart_Merge" xml:space="preserve">
+    <value>Merge</value>
+    <comment>初めて同期するときの選択肢</comment>
+  </data>
+  <data name="SyncStart_UseRemote" xml:space="preserve">
+    <value>Use Sync Folder's Data</value>
+    <comment>初めて同期するときの選択肢</comment>
+  </data>
+  <data name="SyncStart_UseLocal" xml:space="preserve">
+    <value>Use This PC's Data</value>
+    <comment>初めて同期するときの選択肢</comment>
+  </data>
+  <data name="SyncStart_ConfirmButton" xml:space="preserve">
+    <value>Start Syncing</value>
+    <comment>初めて同期するときのダイアログのボタン</comment>
+  </data>
+  <data name="SyncStart_LaterButton" xml:space="preserve">
+    <value>Later</value>
+    <comment>初めて同期するときのダイアログのボタン。押すと「今すぐ同期」を押すまで同期しない</comment>
+  </data>
+  <data name="SyncStart_UseRemoteConfirmTitle" xml:space="preserve">
+    <value>Use Sync Folder's Data?</value>
+    <comment>同期先のデータを使うときの確認の見出し</comment>
+  </data>
+  <data name="SyncStart_UseRemoteConfirmMessageFormat" xml:space="preserve">
+    <value>This PC's lists ({0}) and history will be replaced with the sync folder's. This can't be undone.</value>
+    <comment>{0} はこの PC のリストの数</comment>
+  </data>
+  <data name="SyncStart_UseLocalConfirmTitle" xml:space="preserve">
+    <value>Use This PC's Data?</value>
+    <comment>この PC のデータを使うときの確認の見出し</comment>
+  </data>
+  <data name="SyncStart_UseLocalConfirmMessageFormat" xml:space="preserve">
+    <value>The lists in the sync folder will be deleted on all your devices and replaced with this PC's lists ({0}). This can't be undone.</value>
+    <comment>{0} はこの PC のリストの数</comment>
+  </data>
   <data name="Error_SaveFailedTitle" xml:space="preserve">
     <value>Couldn't Save</value>
     <comment>エラーの帯の見出し</comment>

@@ -64,6 +64,14 @@ internal sealed class FakeHistoryRepository : IHistoryRepository
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
+    public Task SaveClearedAtAsync(DateTimeOffset clearedAt)
+    {
+        ThrowIf(ShouldFailOnSave);
+        StoredClearedAt = SyncMerge.LatestClearedAt(StoredClearedAt, clearedAt);
+        return Task.CompletedTask;
+    }
+
     /// <summary>
     /// 指定したときに、保存や読み込みの失敗の代わりの例外を投げます。
     /// </summary>

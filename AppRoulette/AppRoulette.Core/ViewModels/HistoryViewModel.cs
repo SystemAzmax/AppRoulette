@@ -33,6 +33,10 @@ public class HistoryViewModel : ObservableObject
     /// <summary>履歴を消した日時。一度も消していなければ <c>null</c>。</summary>
     private DateTimeOffset? _clearedAt;
 
+    /// <summary>同期フォルダーから読んだ、ほかの端末の履歴ファイル。</summary>
+    private IReadOnlyList<SyncHistoryFile> _otherDeviceFiles =
+        Array.Empty<SyncHistoryFile>();
+
     private ObservableCollection<HistoryEntry> _entries = new();
 
     private bool _hasAnyResults;
@@ -198,6 +202,84 @@ public class HistoryViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 同期フォルダーから読んだ、ほかの端末の履歴ファイルを覚えます
+    /// （画面に出す履歴は <see cref="Refresh"/> で作り直します）。
+    /// </summary>
+    /// <param name="files">履歴ファイル（自分の ID のファイルが混じっていてもよい）。</param>
+    public void SetOtherDeviceFiles(IReadOnlyList<SyncHistoryFile> files)
+    {
+        _otherDeviceFiles = files;
+    }
+
+    /// <summary>
+    /// 同期フォルダーの、履歴を消した日時を取り込みます（2.4、3.2 の 1）。
+    /// 端末の中の日時より新しければ覚え、それより前のこの端末の結果を消します
+    /// （同じ時刻の結果は残します）。
+    /// </summary>
+    /// <param name="clearedAt">同期フォルダーの日時。無ければ <c>null</c>。</param>
+    /// <param name="liveRouletteIds">端末の中にあるリストの ID。</param>
+    public async Task ApplyClearedAtAsync(
+        DateTimeOffset? clearedAt,
+        IReadOnlySet<Guid> liveRouletteIds)
+    {
+        var latest = SyncMerge.LatestClearedAt(_clearedAt, clearedAt);
+        if (latest is null
+            || (_clearedAt is { } current
+                && SyncTimestamp.ToMilliseconds(current)
+                    == SyncTimestamp.ToMilliseconds(latest.Value)))
+        {
+            return;
+        }
+
+        var keptIds = SyncMerge
+            .OwnHistoryToWrite(_ownResults, latest, liveRouletteIds)
+            .Select(result => result.Id)
+            .ToHashSet();
+        var removed = _ownResults
+            .Where(result => !keptIds.Contains(result.Id))
+            .ToList();
+        if (_repository is not null)
+        {
+            await _repository.SaveClearedAtAsync(latest.Value);
+            await _repository.DeleteResultsAsync(
+                removed.Select(result => result.Id).ToList());
+        }
+
+        _clearedAt = latest;
+        _ownResults = _ownResults.Except(removed).ToList();
+    }
+
+    /// <summary>
+    /// この端末の結果をすべて捨てます（3.3 の「同期先のデータを使う」）。
+    /// 履歴を消した日時は変えません（ほかの端末の履歴は消さないため）。
+    /// </summary>
+    public async Task DiscardOwnResultsAsync()
+    {
+        if (_repository is not null)
+        {
+            await _repository.DeleteResultsAsync(
+                _ownResults.Select(result => result.Id).ToList());
+        }
+
+        _ownResults = new List<SyncSpinResult>();
+    }
+
+    /// <summary>
+    /// 同期フォルダーに書く、この端末の履歴ファイルを作ります（3.2 の 1）。
+    /// </summary>
+    /// <param name="ownDeviceId">この端末の ID。</param>
+    /// <param name="liveRouletteIds">端末の中にあるリストの ID。</param>
+    /// <returns>この端末の履歴ファイル（結果は古い順、100 件まで）。</returns>
+    public SyncHistoryFile CreateOwnFile(
+        Guid ownDeviceId,
+        IReadOnlySet<Guid> liveRouletteIds) =>
+        new(
+            ownDeviceId,
+            SyncDeviceKind.Windows,
+            SyncMerge.OwnHistoryToWrite(
+                _ownResults, _clearedAt, liveRouletteIds));
+
+    /// <summary>
     /// 画面に出す履歴を作り直します。
     /// すべてのリストを合わせて新しい順に 100 件までとし（2.3）、
     /// そのうち選択中のリストの結果を並べます。
@@ -214,7 +296,7 @@ public class HistoryViewModel : ObservableObject
     {
         var merged = SyncMerge.MergedHistory(
             _ownResults,
-            Array.Empty<SyncHistoryFile>(),
+            _otherDeviceFiles,
             ownDeviceId,
             _clearedAt,
             liveRouletteIds);

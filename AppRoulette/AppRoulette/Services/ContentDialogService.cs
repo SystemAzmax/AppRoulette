@@ -11,6 +11,9 @@ namespace AppRoulette.Services
         /// <summary>ダイアログを表示する XamlRoot を取得する関数。</summary>
         private readonly Func<XamlRoot?> _getXamlRoot;
 
+        /// <summary>選択のダイアログで、本文と選択肢の間を空ける幅。</summary>
+        private const double CHOICE_SPACING = 12;
+
         /// <summary>
         /// <see cref="ContentDialogService"/> を初期化します。
         /// </summary>
@@ -73,6 +76,49 @@ namespace AppRoulette.Services
             catch (Exception ex)
             {
                 ApplicationLogger.LogError("メッセージダイアログ表示", ex);
+            }
+        }
+
+        /// <inheritdoc />
+        public async Task<int?> ChooseAsync(
+            string title,
+            string message,
+            IReadOnlyList<string> choices,
+            string confirmButtonText,
+            string cancelButtonText)
+        {
+            var dialog = CreateDialog(title, message)
+                ?? throw new InvalidOperationException(
+                    "選択ダイアログを表示する場所がありません。");
+
+            var radioButtons = new RadioButtons
+            {
+                ItemsSource = choices,
+                SelectedIndex = 0,
+            };
+            var messageText = dialog.Content;
+            var panel = new StackPanel { Spacing = CHOICE_SPACING };
+            panel.Children.Add((UIElement)messageText);
+            panel.Children.Add(radioButtons);
+            dialog.Content = panel;
+            dialog.PrimaryButtonText = confirmButtonText;
+            dialog.CloseButtonText = cancelButtonText;
+            dialog.DefaultButton = ContentDialogButton.Primary;
+
+            try
+            {
+                var result = await dialog.ShowAsync();
+                return result == ContentDialogResult.Primary
+                    && radioButtons.SelectedIndex >= 0
+                        ? radioButtons.SelectedIndex
+                        : null;
+            }
+            catch (Exception ex)
+            {
+                // 別のダイアログが開いているなどで表示できない場合は、選ばなかったこととは分ける
+                ApplicationLogger.LogError("選択ダイアログ表示", ex);
+                throw new InvalidOperationException(
+                    "選択ダイアログを表示できませんでした。", ex);
             }
         }
 

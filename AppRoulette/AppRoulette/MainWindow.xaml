@@ -753,7 +753,8 @@
                             HorizontalContentAlignment="Center" />
                         <TextBlock
                             Text="{x:Bind ViewModel.SyncStatusText, Mode=OneWay}"
-                            FontSize="11" />
+                            FontSize="11"
+                            TextWrapping="Wrap" />
                     </StackPanel>
                 </StackPanel>
 
