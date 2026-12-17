@@ -1,0 +1,49 @@
+# リリースノート / Release notes
+
+Microsoft Store の「このバージョンの新機能」（listingData の `ReleaseNotes`、1,500 文字まで）に入れる文面を、バージョンごとに残す。新しいバージョンを上に足す。各言語のコードブロックの中身を、そのまま貼り付ける。
+
+## 1.1.0
+
+### 日本語（ja-jp）
+
+```text
+【新機能】
+・回した結果の履歴を、リストごとに見られるようになりました。
+・テンプレート（今日のランチ、じゃんけん、サイコロ）からリストを作れるようになりました。
+・回すときの効果音と、結果を「リスト名：アイテム名」でコピーするボタンを追加しました。
+・英語の表示に対応しました。
+・外観（Windows の設定に合わせる・ライト・ダーク）と表示の言語（Windows の設定に合わせる・日本語・English）を「その他」タブで選べるようになりました。
+
+【改善】
+・「当たったら除外」で除外中のアイテムの数を表示し、「リセット」でまとめて戻せるようになりました。
+・右側のパネルを「操作」「データ」「その他」の 3 つのタブに分け、使いやすくしました。
+・最後の 1 つのリストも削除できるようになりました。
+・OneDrive 同期を新しくしました。リストと履歴を自動で同期し、ほかの PC で追加・削除したリストも反映します。
+
+【OneDrive 同期をお使いの方へ】
+この版から、同期に使う OneDrive のフォルダーが変わりました。古い版の PC とは同期しないため、すべての PC を新しい版に更新してください。
+```
+
+### English (en-us)
+
+```text
+New features
+- See the history of your spins for each list.
+- Make lists from templates (Today's Lunch, Rock Paper Scissors, and Dice).
+- Added sound effects while spinning, and a button that copies the result as "list name: item name".
+- The app is now available in English.
+- Choose the appearance (Use Windows setting, Light, or Dark) and the display language (Use Windows setting, 日本語, or English) on the Other tab.
+
+Improvements
+- "Remove Winners" now shows how many items are removed, and "Reset" brings them all back.
+- The right panel is now organized into three tabs: Edit, Data, and Other.
+- You can now delete the last list.
+- OneDrive Sync is new. Lists and history sync automatically, including lists added or deleted on your other PCs.
+
+For OneDrive Sync users
+Starting with this version, the app syncs through a different folder in OneDrive. PCs with an older version no longer sync with this PC, so please update AppRoulette on all your PCs.
+```
+
+## 1.0.0
+
+最初の公開。/ Initial release.
