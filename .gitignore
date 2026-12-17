@@ -18,3 +18,6 @@ BundleArtifacts/
 # パッケージの参照を解決した結果のキャッシュ
 # （wapproj では obj ではなくプロジェクトのフォルダーに作られる）
 *.assets.cache
+
+# ストア用のスクリーンショットなどの成果物（Git の管理に含めない）
+artifacts/

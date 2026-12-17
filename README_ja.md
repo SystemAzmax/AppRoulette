@@ -2,15 +2,17 @@
 
 [English](README.md) | 日本語
 
-登録したアイテムの中から、ルーレットを回して 1 つを選ぶ Windows 用のデスクトップアプリです。英語名は AppRoulette で、表示言語が日本語以外の Windows では、この名前で表示されます。WinUI 3 と .NET 10 で作っています。Microsoft Store で配布しています。
+登録したアイテムの中から、ルーレットを回して 1 つを選ぶ Windows 用のデスクトップアプリです。英語名は AppRoulette で、表示言語が日本語以外の Windows では、この名前と英語の画面で表示されます。WinUI 3 と .NET 10 で作っています。Microsoft Store で配布しています。
 
 ## 機能
 
-- **複数のリスト**: 最初は 9 個のリスト（Roulette1〜Roulette9）があり、追加・削除・複製・並べ替え・名前の変更ができます
+- **複数のリスト**: 最初はテンプレートの 3 つのリスト（今日のランチ、じゃんけん、サイコロ（1〜6））があり、追加・削除・複製・並べ替え・名前の変更ができます。テンプレートから作ることもできます
 - **アイテムの編集**: 1 つのリストに最大 30 個のアイテムを登録できます。表の形で編集する「詳細」タブと、1 行に 1 つずつ入力・貼り付けできる「テキスト」タブがあります
 - **重み付け（Weight）**: アイテムごとに 1〜5 の Weight を指定でき、値が大きいほど当たりやすくなります
-- **抽選からの除外**: チェックを外したアイテムは抽選から外れます。「当たったら除外」をオンにすると、当たったアイテムを自動で外します
-- **回転アニメーション**: 減速しながら止まるルーレットを、Win2D で描画します
+- **抽選からの除外**: チェックを外したアイテムは抽選から外れます。「当たったら除外」をオンにすると、当たったアイテムを自動で外します。「除外中：2 / 6」で除外中の数を表示し、「リセット」でまとめて戻せます
+- **回転アニメーション**: 減速しながら止まるルーレットを、Win2D で描画します。境目を通るたびと止まったときに効果音を鳴らします（オフにもできます）
+- **結果のコピー**: 結果を「リスト名：アイテム名」の 1 行でクリップボードにコピーできます
+- **履歴**: 回した結果を、リストごとに新しい順で見られます（すべてのリストを合わせて 100 件まで）
 - **自動保存**: 変更は自動で SQLite のデータベースに保存されます
 - **CSV のインポート・エクスポート**: 選択中のリストのアイテムを、CSV ファイルで読み書きできます
 - **バックアップと復元**: すべてのリストとアイテムを 1 つのファイルに保存し、そこから復元できます
@@ -58,11 +60,14 @@ tools/                            # アイコン、パッケージ画像、ラ�
 - **RouletteItem**: アイテム。名前、Weight、有効・無効を持ちます
 
 ### ViewModels（AppRoulette.Core）
-- **MainViewModel**: リストとアイテムの管理、抽選、保存、同期、エラーの通知を担います
+- **MainViewModel**: リストとアイテムの管理、抽選、保存、同期、エラーの通知を担います（同期は `MainViewModel.Sync.cs` と `MainViewModel.SyncPrompts.cs`）
+- **HistoryViewModel**: 履歴の記録、表示、消去を担います
 - **SpinAnimationViewModel**: 回転アニメーションの状態と、止まる位置の計算を担います
 
 ### Services（AppRoulette.Core）
-- **SqliteGroupRepository / SqliteItemRepository / SqliteAppSettingsRepository**: SQLite への読み書き
+- **SqliteGroupRepository / SqliteItemRepository / SqliteHistoryRepository / SqliteAppSettingsRepository**: SQLite への読み書き
+- **RouletteTemplates**: テンプレート（`Resources/templates.json`）の読み込み
+- **WheelBoundaries / TickThrottle**: 効果音を鳴らす境目の数え方と間引き
 - **DatabaseInitializer**: データベースとテーブルの作成
 - **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: OneDrive フォルダーを使った同期（`Sync/`）
 - **BackupSerializer / SqliteBackupRepository**: バックアップの作成と復元
@@ -73,7 +78,8 @@ tools/                            # アイコン、パッケージ画像、ラ�
 ### Views（AppRoulette）
 - **MainWindow**: メイン画面
 - **RouletteRenderer**: Win2D を使ったルーレットの描画
-- **ContentDialogService**: 確認やメッセージのダイアログ
+- **ContentDialogService**: 確認、メッセージ、選択のダイアログ
+- **SoundEffectPlayer**: 効果音（`Sounds/*.wav`）の再生
 - **WindowPositionService / WindowSizeCalculator**: ウィンドウの位置とサイズの保存と計算
 
 ## 使用開始

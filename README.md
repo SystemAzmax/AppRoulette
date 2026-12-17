@@ -2,15 +2,17 @@
 
 English | [日本語](README_ja.md)
 
-A Windows desktop app that spins a roulette wheel to pick one item from the items you register. Its Japanese name is かんたんルーレット, which Windows shows when the display language is Japanese. Built with WinUI 3 and .NET 10, it is distributed through the Microsoft Store.
+A Windows desktop app that spins a roulette wheel to pick one item from the items you register. Its Japanese name is かんたんルーレット, which Windows shows when the display language is Japanese. The screens are shown in Japanese when the display language is Japanese, and in English otherwise. Built with WinUI 3 and .NET 10, it is distributed through the Microsoft Store.
 
 ## Features
 
-- **Multiple Lists**: Starts with 9 lists (Roulette1 to Roulette9); you can add, delete, duplicate, reorder, and rename lists
-- **Item Editing**: Register up to 30 items per list. Edit them in a table on the "詳細" (Details) tab, or type or paste one item per line on the "テキスト" (Text) tab
+- **Multiple Lists**: Starts with 3 template lists (Today's Lunch, Rock Paper Scissors, and Dice (1-6)); you can add, delete, duplicate, reorder, and rename lists, and make lists from templates
+- **Item Editing**: Register up to 30 items per list. Edit them in a table on the "Details" tab, or type or paste one item per line on the "Text" tab
 - **Weights**: Give each item a weight from 1 to 5; items with larger weights are more likely to be picked
-- **Excluding Items**: Unchecked items are left out of the draw. With "当たったら除外" (exclude on win) turned on, the picked item is excluded automatically
-- **Animated Roulette Wheel**: A wheel that slows down before it stops, drawn with Win2D
+- **Excluding Items**: Unchecked items are left out of the draw. With "Remove Winners" turned on, the picked item is left out automatically. "Removed: 2 / 6" shows how many items are left out, and "Reset" brings them all back
+- **Animated Roulette Wheel**: A wheel that slows down before it stops, drawn with Win2D. Sound effects play as it passes each border and when it stops (they can be turned off)
+- **Copying the Result**: Copy the result to the clipboard as one line, "list name: item name"
+- **History**: See the results of your spins for each list, newest first (up to 100 across all lists)
 - **Automatic Saving**: Changes are saved automatically to a SQLite database
 - **CSV Import and Export**: Read and write the items of the selected list as a CSV file
 - **Backup and Restore**: Save all lists and items to one file, and restore them from it
@@ -58,11 +60,14 @@ tools/                            # Scripts that create the icon, package images
 - **RouletteItem**: An item, with a name, a weight, and whether it is enabled
 
 ### ViewModels (AppRoulette.Core)
-- **MainViewModel**: Manages lists and items, and handles drawing, saving, syncing, and error notifications
+- **MainViewModel**: Manages lists and items, and handles drawing, saving, syncing, and error notifications (syncing is in `MainViewModel.Sync.cs` and `MainViewModel.SyncPrompts.cs`)
+- **HistoryViewModel**: Records, shows, and clears the history
 - **SpinAnimationViewModel**: Holds the spin animation state and calculates where the wheel stops
 
 ### Services (AppRoulette.Core)
-- **SqliteGroupRepository / SqliteItemRepository / SqliteAppSettingsRepository**: Read and write SQLite
+- **SqliteGroupRepository / SqliteItemRepository / SqliteHistoryRepository / SqliteAppSettingsRepository**: Read and write SQLite
+- **RouletteTemplates**: Loads the templates (`Resources/templates.json`)
+- **WheelBoundaries / TickThrottle**: Count the borders for sound effects and thin out the clicks
 - **DatabaseInitializer**: Creates the database and its tables
 - **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: Sync through the OneDrive folder (`Sync/`)
 - **BackupSerializer / SqliteBackupRepository**: Create and restore backups
@@ -73,7 +78,8 @@ tools/                            # Scripts that create the icon, package images
 ### Views (AppRoulette)
 - **MainWindow**: Main window
 - **RouletteRenderer**: Draws the roulette wheel with Win2D
-- **ContentDialogService**: Confirmation and message dialogs
+- **ContentDialogService**: Confirmation, message, and choice dialogs
+- **SoundEffectPlayer**: Plays the sound effects (`Sounds/*.wav`)
 - **WindowPositionService / WindowSizeCalculator**: Save and calculate the window position and size
 
 ## Getting Started

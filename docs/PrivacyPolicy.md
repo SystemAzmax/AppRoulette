@@ -4,7 +4,8 @@
 
 ## 日本語
 
-制定日: 2026 年 10 月 29 日
+制定日: 2026 年 10 月 29 日  
+改定日: 2026 年 12 月 17 日
 
 SystemAzmax（以下「開発者」）は、Windows 用アプリ「かんたんルーレット」（英語名: AppRoulette、以下「本アプリ」）における
 利用者の情報の取り扱いについて、次のとおり定めます。
@@ -61,7 +62,8 @@ Windows や Microsoft Store など、Microsoft の製品やサービスが扱う
 
 ## English
 
-Effective date: October 29, 2026
+Effective date: October 29, 2026  
+Last updated: December 17, 2026
 
 This privacy policy describes how SystemAzmax (the "developer") handles user information
 in AppRoulette (Japanese name: かんたんルーレット; the "app"), an app for Windows.
