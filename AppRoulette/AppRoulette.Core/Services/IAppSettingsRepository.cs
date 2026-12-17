@@ -1,9 +1,12 @@
+using AppRoulette.Resources;
+
 namespace AppRoulette.Services;
 
 /// <summary>
 /// アプリケーション設定値へのデータアクセスを定義するインターフェースです。
+/// 外観（テーマ）と表示の言語も、この PC の設定として保存します（同期しません）。
 /// </summary>
-public interface IAppSettingsRepository
+public interface IAppSettingsRepository : IAppearanceSettingsStore
 {
     /// <summary>
     /// 最後に選択されたグループ ID を非同期で取得します。

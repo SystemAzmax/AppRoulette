@@ -638,6 +638,7 @@ public partial class MainViewModel : ObservableObject
     {
         await LoadDeviceIdAsync();
         await LoadSoundEffectsEnabledAsync();
+        await LoadAppearanceAsync();
 
         List<RouletteGroup> groups;
         int lastSelectedGroupId;

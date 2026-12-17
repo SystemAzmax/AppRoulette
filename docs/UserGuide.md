@@ -166,7 +166,7 @@ This appears only if you use OneDrive on the PC. It syncs your lists and history
 - Select **Sync Now** to sync right away.
 - Lists (name, items, weights, whether each item is on, the "Remove Winners" setting, and the order) and the history of spin results are synced. Lists added or deleted on another PC are also reflected.
 - If the same list is changed on two PCs, the later change is used.
-- Settings such as sound effects are not synced.
+- Settings such as sound effects, appearance, and display language are not synced.
 - The status shows "Waiting to sync", "Syncing", "Synced", or "Sync failed".
 
 Changes made on another PC are reflected in the next sync after the OneDrive app brings them to this PC. To reflect them right away, select **Sync Now**.
@@ -208,8 +208,12 @@ These are on the "Other" tab at the lower right.
 | Reset Window Size | Returns the window to its initial size for your screen |
 | Always on Top | When on, keeps the window in front of other windows |
 | Sound Effects (Spinning) | Turns the "click" and "ding" sounds on or off while spinning. It is on at first |
+| Theme (Appearance) | Chooses the colors of the app from "Use Windows setting", "Light", and "Dark". The change takes effect right away. It is "Use Windows setting" at first |
+| Display language (Language) | Chooses the language of the app from "Use Windows setting", "日本語" (Japanese), and "English". The change takes effect after you restart the app. Select **Restart now**, which appears when you change it, to restart right away |
 
 The window opens with the same size and position the next time you start the app.
+
+When "Display language" is "Use Windows setting", the app is shown in Japanese if Windows is set to Japanese, and in English otherwise. You can't restart while the wheel is spinning. If you're typing a list name that hasn't been saved, the app asks before restarting.
 
 ### App Info
 

@@ -1,6 +1,5 @@
 using AppRoulette.Resources;
 using Microsoft.Windows.ApplicationModel.Resources;
-using Microsoft.Windows.Globalization;
 
 namespace AppRoulette.Services;
 
@@ -13,25 +12,6 @@ internal static class AppStrings
     /// <summary>リソースを読むもの。初めて使うときに作ります。</summary>
     private static readonly Lazy<ResourceLoader> LOADER =
         new(() => new ResourceLoader());
-
-    /// <summary>
-    /// 画面の文字の言語を、Core の文字（<see cref="CoreStrings"/>）と同じにします。
-    /// 表示言語が日本語なら日本語、それ以外は英語です。
-    /// ウィンドウを作る前（アプリの起動の最初）に呼びます。
-    /// </summary>
-    public static void ApplyLanguage()
-    {
-        try
-        {
-            ApplicationLanguages.PrimaryLanguageOverride =
-                AppLanguage.ResourceLanguageTag();
-        }
-        catch (Exception ex)
-        {
-            // 指定できなくても、Windows の言語の設定で選ばれた言語で表示を続ける
-            ApplicationLogger.LogError("画面の言語の指定", ex);
-        }
-    }
 
     /// <summary>
     /// 画面の文字を取得します。

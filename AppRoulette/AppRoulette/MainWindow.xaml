@@ -795,6 +795,50 @@
                         x:Uid="SoundEffectsToggleSwitch"
                         IsOn="{x:Bind ViewModel.IsSoundEffectsEnabled, Mode=TwoWay}" />
 
+                    <!-- 外観（テーマはすぐに反映する） -->
+                    <TextBlock
+                        x:Uid="AppearanceLabel"
+                        Margin="0,8,0,0"
+                        FontSize="12"
+                        FontWeight="SemiBold" />
+                    <ComboBox
+                        x:Uid="ThemeComboBox"
+                        x:Name="ThemeComboBox"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="{x:Bind local:MainWindow.ThemeIndex(ViewModel.Theme), Mode=TwoWay, BindBack=SetThemeIndex}">
+                        <ComboBoxItem x:Uid="ThemeSystemItem" />
+                        <ComboBoxItem x:Uid="ThemeLightItem" />
+                        <ComboBoxItem x:Uid="ThemeDarkItem" />
+                    </ComboBox>
+
+                    <!-- 言語（次の起動から反映する） -->
+                    <TextBlock
+                        x:Uid="LanguageLabel"
+                        Margin="0,8,0,0"
+                        FontSize="12"
+                        FontWeight="SemiBold" />
+                    <ComboBox
+                        x:Uid="LanguageComboBox"
+                        x:Name="LanguageComboBox"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="{x:Bind local:MainWindow.LanguageIndex(ViewModel.DisplayLanguage), Mode=TwoWay, BindBack=SetLanguageIndex}">
+                        <ComboBoxItem x:Uid="LanguageSystemItem" />
+                        <!-- 言語の名前はコードで入れる（どの画面でもその言語で出す） -->
+                        <ComboBoxItem x:Name="JapaneseLanguageItem" />
+                        <ComboBoxItem x:Name="EnglishLanguageItem" />
+                    </ComboBox>
+                    <InfoBar
+                        x:Uid="LanguageRestartInfoBar"
+                        IsClosable="False"
+                        Severity="Informational"
+                        IsOpen="{x:Bind ViewModel.IsLanguageRestartRequired, Mode=OneWay}">
+                        <InfoBar.ActionButton>
+                            <Button
+                                x:Uid="LanguageRestartButton"
+                                Click="OnLanguageRestartButtonClick" />
+                        </InfoBar.ActionButton>
+                    </InfoBar>
+
                     <!-- アプリの情報 -->
                     <TextBlock
                         x:Uid="AppInfoLabel"

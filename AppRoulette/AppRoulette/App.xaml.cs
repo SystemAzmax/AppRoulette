@@ -34,6 +34,16 @@ namespace AppRoulette
         private MainWindow? _window;
 
         /// <summary>
+        /// 起動したときに読んだ外観（テーマ）と表示の言語を取得します。
+        /// </summary>
+        internal static StartupAppearance StartupAppearance
+        {
+            get;
+            private set;
+        } =
+            new(AppTheme.System, null);
+
+        /// <summary>
         /// Initializes the singleton application object.  This is the first line of authored code
         /// executed, and as such is the logical equivalent of main() or WinMain().
         /// </summary>
@@ -44,9 +54,17 @@ namespace AppRoulette
             // リリース版でも原因を調べられるよう、エラーをファイルにも記録する
             ApplicationLogger.Configure(GetLogFilePath());
 
-            // 画面の文字（resw）の言語を、Core の文字（resx）と同じにする。
-            // ウィンドウを作る前に行う
-            AppStrings.ApplyLanguage();
+            // 選んだ外観と表示の言語を読み、画面の文字（resw）と
+            // Core の文字（resx）の言語を指定する。ウィンドウを作る前に行う。
+            // まだデータベースが無いとき（初めての起動）は、
+            // どちらも Windows に合わせる
+            if (File.Exists(DatabaseInitializer.GetDatabasePath()))
+            {
+                StartupAppearance = AppAppearanceApplier.Load(
+                    new SqliteAppSettingsRepository());
+            }
+
+            AppAppearanceApplier.ApplyLanguage(StartupAppearance.Language);
 
             UnhandledException += OnUnhandledException;
             AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;

@@ -120,6 +120,15 @@ namespace AppRoulette
             // タイトルバーとタスクバーに出るアプリ名。表示言語に合わせて日本語名と英語名を切り替える
             Title = AppInfoProvider.GetProductName();
 
+            // 起動したときに読んだテーマを、画面が出る前に反映する
+            AppAppearanceApplier.ApplyTheme(this, App.StartupAppearance.Theme);
+
+            // 言語の名前は、どちらの言語の画面でもその言語で出す
+            JapaneseLanguageItem.Content = AppAppearance.JAPANESE_NAME;
+            JapaneseLanguageItem.Language = AppAppearance.JAPANESE;
+            EnglishLanguageItem.Content = AppAppearance.ENGLISH_NAME;
+            EnglishLanguageItem.Language = AppAppearance.ENGLISH;
+
             _dialogService = new ContentDialogService(() => Content?.XamlRoot);
             ViewModel = new MainViewModel(
                 new RandomService(),
@@ -155,6 +164,12 @@ namespace AppRoulette
                     if (e.PropertyName == nameof(ViewModel.IsGroupNameUnsaved))
                     {
                         UpdateGroupNameUnsavedVisualState();
+                    }
+
+                    // テーマはすぐに反映する
+                    if (e.PropertyName == nameof(ViewModel.Theme))
+                    {
+                        AppAppearanceApplier.ApplyTheme(this, ViewModel.Theme);
                     }
                 }
                 catch (Exception ex)
@@ -209,34 +224,41 @@ namespace AppRoulette
 
                 // ウィンドウを閉じる際に位置を保存
                 Closed += async (sender, args) =>
-                {
-                    try
-                    {
-                        var positionService = _positionService;
-                        if (positionService is null)
-                        {
-                            return;
-                        }
-
-                        var placement = AppWindow.Position;
-                        var currentPosition = new WindowPositionInfo
-                        {
-                            X = placement.X,
-                            Y = placement.Y,
-                            Width = AppWindow.Size.Width,
-                            Height = AppWindow.Size.Height,
-                        };
-                        await positionService.SaveWindowPositionAsync(currentPosition);
-                    }
-                    catch (Exception ex)
-                    {
-                        ApplicationLogger.LogError("ウィンドウ位置保存", ex);
-                    }
-                };
+                    await SaveWindowPositionAsync();
             }
             catch (Exception ex)
             {
                 ApplicationLogger.LogError("ウィンドウ初期化", ex);
+            }
+        }
+
+        /// <summary>
+        /// ウィンドウの位置と大きさを保存します。
+        /// 保存できない場合はログに記録します。
+        /// </summary>
+        private async Task SaveWindowPositionAsync()
+        {
+            try
+            {
+                var positionService = _positionService;
+                if (positionService is null)
+                {
+                    return;
+                }
+
+                var placement = AppWindow.Position;
+                var currentPosition = new WindowPositionInfo
+                {
+                    X = placement.X,
+                    Y = placement.Y,
+                    Width = AppWindow.Size.Width,
+                    Height = AppWindow.Size.Height,
+                };
+                await positionService.SaveWindowPositionAsync(currentPosition);
+            }
+            catch (Exception ex)
+            {
+                ApplicationLogger.LogError("ウィンドウ位置保存", ex);
             }
         }
 
@@ -385,6 +407,92 @@ namespace AppRoulette
                         AppStrings.Get("License_OpenFailed"),
                         path,
                         ex.Message));
+            }
+        }
+
+        /// <summary>
+        /// テーマの選択肢の位置を返します（x:Bind の SelectedIndex 用）。
+        /// </summary>
+        /// <param name="theme">テーマ。</param>
+        /// <returns>選択肢の位置。</returns>
+        public static int ThemeIndex(AppTheme theme) => (int)theme;
+
+        /// <summary>
+        /// 選んだテーマの選択肢を、ViewModel に反映します。
+        /// </summary>
+        /// <param name="index">選択肢の位置。</param>
+        public void SetThemeIndex(int index)
+        {
+            if (Enum.IsDefined(typeof(AppTheme), index))
+            {
+                ViewModel.Theme = (AppTheme)index;
+            }
+        }
+
+        /// <summary>
+        /// 表示の言語の選択肢の位置を返します（x:Bind の SelectedIndex 用）。
+        /// </summary>
+        /// <param name="language">言語タグ。Windows に合わせるときは null。</param>
+        /// <returns>選択肢の位置。</returns>
+        public static int LanguageIndex(string? language) =>
+            AppAppearance.LanguageIndex(language);
+
+        /// <summary>
+        /// 選んだ表示の言語の選択肢を、ViewModel に反映します。
+        /// </summary>
+        /// <param name="index">選択肢の位置。</param>
+        public void SetLanguageIndex(int index)
+        {
+            if (index >= 0)
+            {
+                ViewModel.DisplayLanguage = AppAppearance.LanguageAt(index);
+            }
+        }
+
+        /// <summary>
+        /// 「今すぐ再起動」ボタンのクリックイベントを処理します。
+        /// 選んだ表示の言語に切り替えるため、アプリを起動し直します。
+        /// 回している間は断り、入力中のリスト名が失われるときは確かめます。
+        /// </summary>
+        /// <param name="sender">イベント発生元。</param>
+        /// <param name="e">イベント引数。</param>
+        private async void OnLanguageRestartButtonClick(
+            object sender,
+            RoutedEventArgs e)
+        {
+            try
+            {
+                if (ViewModel.IsSpinning)
+                {
+                    await _dialogService.ShowMessageAsync(
+                        AppStrings.Get("Restart_Title"),
+                        AppStrings.Get("Restart_BusyMessage"));
+                    return;
+                }
+
+                if (ViewModel.IsGroupNameUnsaved
+                    && !await _dialogService.ConfirmAsync(
+                        AppStrings.Get("Restart_Title"),
+                        AppStrings.Get("Restart_UnsavedMessage"),
+                        AppStrings.Get("Restart_ConfirmButton")))
+                {
+                    return;
+                }
+
+                await SaveWindowPositionAsync();
+
+                // 成功すると戻らない。戻ったときは起動し直せなかった
+                var reason = AppAppearanceApplier.Restart();
+                ApplicationLogger.LogError(
+                    "アプリの再起動",
+                    new InvalidOperationException(reason));
+                await _dialogService.ShowMessageAsync(
+                    AppStrings.Get("Restart_Title"),
+                    AppStrings.Format("Restart_FailedFormat", reason));
+            }
+            catch (Exception ex)
+            {
+                ApplicationLogger.LogError("アプリの再起動", ex);
             }
         }
 
@@ -1012,6 +1120,8 @@ namespace AppRoulette
                 Title = AppStrings.Get("Result_Title"),
                 Content = stackPanel,
                 XamlRoot = Content.XamlRoot,
+                RequestedTheme =
+                    AppAppearanceApplier.DialogTheme(Content.XamlRoot),
                 CloseButtonText = string.Empty,
             };
 

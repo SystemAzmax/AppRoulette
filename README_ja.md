@@ -18,6 +18,7 @@
 - **バックアップと復元**: すべてのリストとアイテムを 1 つのファイルに保存し、そこから復元できます
 - **OneDrive 同期**: OneDrive を使っている PC では、OneDrive フォルダーを通じて、ほかの PC とリストと履歴を自動で同期できます
 - **ウィンドウ**: 前回のサイズと位置で開きます。常に最前面に表示することもできます
+- **外観と表示の言語**: テーマ（Windows の設定に合わせる・ライト・ダーク）と表示の言語（Windows の設定に合わせる・日本語・English）を選べます
 - **エラーの通知**: 保存の失敗や予期しないエラーをウィンドウの上部に表示し、ログファイルに記録します
 
 ## 技術スタック
@@ -68,6 +69,7 @@ tools/                            # アイコン、パッケージ画像、ラ�
 - **SqliteGroupRepository / SqliteItemRepository / SqliteHistoryRepository / SqliteAppSettingsRepository**: SQLite への読み書き
 - **RouletteTemplates**: テンプレート（`Resources/templates.json`）の読み込み
 - **WheelBoundaries / TickThrottle**: 効果音を鳴らす境目の数え方と間引き
+- **AppAppearance**: テーマと表示の言語の値と、画面に使う言語の決め方
 - **DatabaseInitializer**: データベースとテーブルの作成
 - **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: OneDrive フォルダーを使った同期（`Sync/`）
 - **BackupSerializer / SqliteBackupRepository**: バックアップの作成と復元
@@ -80,6 +82,7 @@ tools/                            # アイコン、パッケージ画像、ラ�
 - **RouletteRenderer**: Win2D を使ったルーレットの描画
 - **ContentDialogService**: 確認、メッセージ、選択のダイアログ
 - **SoundEffectPlayer**: 効果音（`Sounds/*.wav`）の再生
+- **AppAppearanceApplier**: テーマと表示の言語の画面への反映と、アプリの再起動
 - **WindowPositionService / WindowSizeCalculator**: ウィンドウの位置とサイズの保存と計算
 
 ## 使用開始

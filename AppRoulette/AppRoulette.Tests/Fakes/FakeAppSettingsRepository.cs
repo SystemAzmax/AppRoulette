@@ -1,3 +1,4 @@
+using AppRoulette.Resources;
 using AppRoulette.Services;
 
 namespace AppRoulette.Tests.Fakes;
@@ -117,6 +118,61 @@ internal class FakeAppSettingsRepository : IAppSettingsRepository
     public Task SaveLegacySyncNoticeShownAsync()
     {
         LegacySyncNoticeShown = true;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 外観（テーマ）を取得または設定します。既定は Windows に合わせる。
+    /// </summary>
+    public AppTheme Theme { get; set; }
+
+    /// <summary>
+    /// SaveThemeAsync() が呼び出された回数を取得します。
+    /// </summary>
+    public int SaveThemeCallCount { get; private set; }
+
+    /// <summary>
+    /// 表示の言語を取得または設定します。既定は Windows に合わせる（null）。
+    /// </summary>
+    public string? DisplayLanguage { get; set; }
+
+    /// <summary>
+    /// SaveDisplayLanguageAsync() が呼び出された回数を取得します。
+    /// </summary>
+    public int SaveDisplayLanguageCallCount { get; private set; }
+
+    /// <summary>
+    /// 外観（テーマ）を返します。
+    /// </summary>
+    /// <returns><see cref="Theme"/> の値。</returns>
+    public Task<AppTheme> GetThemeAsync() => Task.FromResult(Theme);
+
+    /// <summary>
+    /// 外観（テーマ）を記録します。呼び出し回数をカウントします。
+    /// </summary>
+    /// <param name="theme">テーマ。</param>
+    public Task SaveThemeAsync(AppTheme theme)
+    {
+        SaveThemeCallCount++;
+        Theme = theme;
+        return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 表示の言語を返します。
+    /// </summary>
+    /// <returns><see cref="DisplayLanguage"/> の値。</returns>
+    public Task<string?> GetDisplayLanguageAsync() =>
+        Task.FromResult(DisplayLanguage);
+
+    /// <summary>
+    /// 表示の言語を記録します。呼び出し回数をカウントします。
+    /// </summary>
+    /// <param name="language">言語タグ。Windows に合わせる場合は null。</param>
+    public Task SaveDisplayLanguageAsync(string? language)
+    {
+        SaveDisplayLanguageCallCount++;
+        DisplayLanguage = language;
         return Task.CompletedTask;
     }
 }

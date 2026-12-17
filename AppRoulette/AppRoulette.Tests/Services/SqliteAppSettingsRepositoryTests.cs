@@ -1,10 +1,12 @@
+using AppRoulette.Resources;
 using AppRoulette.Services;
 using Microsoft.Data.Sqlite;
 
 namespace AppRoulette.Tests.Services;
 
 /// <summary>
-/// <see cref="SqliteAppSettingsRepository"/> の効果音の設定のテスト。
+/// <see cref="SqliteAppSettingsRepository"/> の設定（効果音、外観、表示の言語など）
+/// のテスト。
 /// 一時ファイルの SQLite データベースを使い、アプリのデータベースには触れません。
 /// </summary>
 public class SqliteAppSettingsRepositoryTests : IDisposable
@@ -77,5 +79,41 @@ public class SqliteAppSettingsRepositoryTests : IDisposable
 
         await _sut.SaveLegacySyncNoticeShownAsync();
         Assert.True(await _sut.GetLegacySyncNoticeShownAsync());
+    }
+
+    /// <summary>
+    /// 外観は、保存していないときは Windows に合わせ、保存したものを読めることを
+    /// 確かめます。Windows に合わせるに戻すこともできます。
+    /// </summary>
+    [Fact]
+    public async Task SaveThemeAsync_保存したテーマを読める()
+    {
+        // Act & Assert
+        Assert.Equal(AppTheme.System, await _sut.GetThemeAsync());
+
+        await _sut.SaveThemeAsync(AppTheme.Dark);
+        Assert.Equal(AppTheme.Dark, await _sut.GetThemeAsync());
+
+        await _sut.SaveThemeAsync(AppTheme.System);
+        Assert.Equal(AppTheme.System, await _sut.GetThemeAsync());
+    }
+
+    /// <summary>
+    /// 表示の言語は、保存していないときは Windows に合わせ（null）、
+    /// 保存したものを読めることを確かめます。Windows に合わせるに戻すこともできます。
+    /// </summary>
+    [Fact]
+    public async Task SaveDisplayLanguageAsync_保存した言語を読める()
+    {
+        // Act & Assert
+        Assert.Null(await _sut.GetDisplayLanguageAsync());
+
+        await _sut.SaveDisplayLanguageAsync(AppAppearance.ENGLISH);
+        Assert.Equal(
+            AppAppearance.ENGLISH,
+            await _sut.GetDisplayLanguageAsync());
+
+        await _sut.SaveDisplayLanguageAsync(null);
+        Assert.Null(await _sut.GetDisplayLanguageAsync());
     }
 }

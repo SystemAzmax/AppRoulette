@@ -10,7 +10,8 @@ namespace AppRoulette.Resources;
 /// Core の文字（<see cref="CoreStrings"/>）は
 /// <see cref="CultureInfo.CurrentUICulture"/> で選ばれます。
 /// 画面の文字（アプリの Strings フォルダーの Resources.resw）も同じ言語になるよう、
-/// アプリの起動時に <see cref="ResourceLanguageTag()"/> の言語を指定します。
+/// アプリの起動時に、選んだ表示の言語（<see cref="AppAppearance"/>）を
+/// 両方に指定します。
 /// </remarks>
 public static class AppLanguage
 {

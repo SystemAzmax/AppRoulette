@@ -18,6 +18,7 @@ A Windows desktop app that spins a roulette wheel to pick one item from the item
 - **Backup and Restore**: Save all lists and items to one file, and restore them from it
 - **OneDrive Sync**: On PCs that use OneDrive, sync lists and history with your other PCs automatically through the OneDrive folder
 - **Window**: Opens with the previous size and position, and can stay on top of other windows
+- **Appearance and Display Language**: Choose the theme (Use Windows setting, Light, or Dark) and the display language (Use Windows setting, 日本語, or English)
 - **Error Notifications**: Save failures and unexpected errors are shown at the top of the window and recorded in a log file
 
 ## Technology Stack
@@ -68,6 +69,7 @@ tools/                            # Scripts that create the icon, package images
 - **SqliteGroupRepository / SqliteItemRepository / SqliteHistoryRepository / SqliteAppSettingsRepository**: Read and write SQLite
 - **RouletteTemplates**: Loads the templates (`Resources/templates.json`)
 - **WheelBoundaries / TickThrottle**: Count the borders for sound effects and thin out the clicks
+- **AppAppearance**: Theme and display language values, and how the display language is decided
 - **DatabaseInitializer**: Creates the database and its tables
 - **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: Sync through the OneDrive folder (`Sync/`)
 - **BackupSerializer / SqliteBackupRepository**: Create and restore backups
@@ -80,6 +82,7 @@ tools/                            # Scripts that create the icon, package images
 - **RouletteRenderer**: Draws the roulette wheel with Win2D
 - **ContentDialogService**: Confirmation, message, and choice dialogs
 - **SoundEffectPlayer**: Plays the sound effects (`Sounds/*.wav`)
+- **AppAppearanceApplier**: Applies the theme and display language to the app, and restarts the app
 - **WindowPositionService / WindowSizeCalculator**: Save and calculate the window position and size
 
 ## Getting Started

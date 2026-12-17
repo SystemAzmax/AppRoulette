@@ -37,6 +37,26 @@
     <value>OK</value>
     <comment>ダイアログのボタン</comment>
   </data>
+  <data name="Restart_Title" xml:space="preserve">
+    <value>アプリの再起動</value>
+    <comment>表示の言語を切り替えるための再起動のダイアログの見出し</comment>
+  </data>
+  <data name="Restart_ConfirmButton" xml:space="preserve">
+    <value>再起動</value>
+    <comment>再起動を確かめるダイアログのボタン</comment>
+  </data>
+  <data name="Restart_UnsavedMessage" xml:space="preserve">
+    <value>入力中のリスト名は保存されていないため、失われます。再起動しますか？</value>
+    <comment>保存していないリスト名があるときの再起動の確認</comment>
+  </data>
+  <data name="Restart_BusyMessage" xml:space="preserve">
+    <value>ルーレットが回っている間は再起動できません。止まってから、もう一度お試しください。</value>
+    <comment>回している途中に再起動しようとしたときのお知らせ</comment>
+  </data>
+  <data name="Restart_FailedFormat" xml:space="preserve">
+    <value>再起動できませんでした（{0}）。アプリを閉じて、もう一度開いてください。</value>
+    <comment>再起動できなかったときのお知らせ。{0}：理由</comment>
+  </data>
   <data name="About_TitleFormat" xml:space="preserve">
     <value>{0} について</value>
     <comment>{0}：アプリ名</comment>
@@ -293,6 +313,36 @@
   </data>
   <data name="SoundEffectsToggleSwitch.Header" xml:space="preserve">
     <value>効果音</value>
+  </data>
+  <data name="AppearanceLabel.Text" xml:space="preserve">
+    <value>外観</value>
+  </data>
+  <data name="ThemeComboBox.Header" xml:space="preserve">
+    <value>テーマ</value>
+  </data>
+  <data name="ThemeSystemItem.Content" xml:space="preserve">
+    <value>Windows の設定に合わせる</value>
+  </data>
+  <data name="ThemeLightItem.Content" xml:space="preserve">
+    <value>ライト</value>
+  </data>
+  <data name="ThemeDarkItem.Content" xml:space="preserve">
+    <value>ダーク</value>
+  </data>
+  <data name="LanguageLabel.Text" xml:space="preserve">
+    <value>言語</value>
+  </data>
+  <data name="LanguageComboBox.Header" xml:space="preserve">
+    <value>表示の言語</value>
+  </data>
+  <data name="LanguageSystemItem.Content" xml:space="preserve">
+    <value>Windows の設定に合わせる</value>
+  </data>
+  <data name="LanguageRestartInfoBar.Message" xml:space="preserve">
+    <value>表示の言語は、アプリを起動し直すと切り替わります。</value>
+  </data>
+  <data name="LanguageRestartButton.Content" xml:space="preserve">
+    <value>今すぐ再起動</value>
   </data>
   <data name="AppInfoLabel.Text" xml:space="preserve">
     <value>アプリの情報</value>

@@ -145,6 +145,7 @@ namespace AppRoulette.Services
                     TextWrapping = TextWrapping.Wrap,
                 },
                 XamlRoot = xamlRoot,
+                RequestedTheme = AppAppearanceApplier.DialogTheme(xamlRoot),
             };
         }
     }

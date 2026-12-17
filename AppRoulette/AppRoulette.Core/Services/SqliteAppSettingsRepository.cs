@@ -1,3 +1,4 @@
+using AppRoulette.Resources;
 using Microsoft.Data.Sqlite;
 
 namespace AppRoulette.Services;
@@ -16,6 +17,12 @@ public class SqliteAppSettingsRepository : IAppSettingsRepository
     /// 古い版の同期フォルダーのお知らせを出したかを保存するキー。
     /// </summary>
     private const string LEGACY_SYNC_NOTICE_SHOWN_KEY = "LegacySyncNoticeShown";
+
+    /// <summary>外観（テーマ）の設定のキー。</summary>
+    private const string THEME_KEY = "Theme";
+
+    /// <summary>表示の言語の設定のキー。</summary>
+    private const string DISPLAY_LANGUAGE_KEY = "DisplayLanguage";
 
     /// <summary>設定値で「はい」を表す文字。</summary>
     private const string TRUE_VALUE = "1";
@@ -97,6 +104,27 @@ public class SqliteAppSettingsRepository : IAppSettingsRepository
     /// <inheritdoc />
     public Task SaveLegacySyncNoticeShownAsync() =>
         SaveValueAsync(LEGACY_SYNC_NOTICE_SHOWN_KEY, TRUE_VALUE);
+
+    /// <inheritdoc />
+    public async Task<AppTheme> GetThemeAsync() =>
+        AppAppearance.ThemeFromSettingValue(await GetValueAsync(THEME_KEY));
+
+    /// <inheritdoc />
+    public Task SaveThemeAsync(AppTheme theme) =>
+        SaveValueAsync(
+            THEME_KEY,
+            AppAppearance.ThemeToSettingValue(theme) ?? string.Empty);
+
+    /// <inheritdoc />
+    public async Task<string?> GetDisplayLanguageAsync() =>
+        AppAppearance.NormalizeLanguage(
+            await GetValueAsync(DISPLAY_LANGUAGE_KEY));
+
+    /// <inheritdoc />
+    public Task SaveDisplayLanguageAsync(string? language) =>
+        SaveValueAsync(
+            DISPLAY_LANGUAGE_KEY,
+            AppAppearance.NormalizeLanguage(language) ?? string.Empty);
 
     /// <summary>
     /// 設定値を非同期で取得します。
