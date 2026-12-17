@@ -10,7 +10,20 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
                 <!-- Other merged dictionaries here -->
             </ResourceDictionary.MergedDictionaries>
-            <!-- Other app resources here -->
+            <!--
+                ボタンで作ったタブの見た目。文字の色は ThemeResource で決め、
+                ウィンドウのテーマ（ライト・ダーク）に合わせて変わるようにする
+            -->
+            <Style x:Key="TabButtonStyle" TargetType="Button">
+                <Setter Property="Foreground"
+                        Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="FontWeight" Value="Normal" />
+            </Style>
+            <Style x:Key="SelectedTabButtonStyle" TargetType="Button">
+                <Setter Property="Foreground"
+                        Value="{ThemeResource AccentTextFillColorPrimaryBrush}" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

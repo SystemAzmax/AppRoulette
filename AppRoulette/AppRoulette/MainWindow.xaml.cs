@@ -36,6 +36,13 @@ namespace AppRoulette
         /// <summary>操作パネルの「その他」タブの位置。</summary>
         private const int OTHER_TAB_INDEX = 2;
 
+        /// <summary>選んでいないタブのボタンのスタイル（App.xaml）のキー。</summary>
+        private const string TAB_BUTTON_STYLE_KEY = "TabButtonStyle";
+
+        /// <summary>選んだタブのボタンのスタイル（App.xaml）のキー。</summary>
+        private const string SELECTED_TAB_BUTTON_STYLE_KEY =
+            "SelectedTabButtonStyle";
+
         /// <summary>1フレームのインターバル（ミリ秒）。約60fps。</summary>
         private const int TIMER_INTERVAL_MS = 16;
 
@@ -840,6 +847,8 @@ namespace AppRoulette
         /// <summary>
         /// ボタンで作ったタブについて、選択したタブのパネルだけを表示し、
         /// タブボタンの文字色と太さを選択状態に合わせて更新します。
+        /// 文字色はスタイルの ThemeResource で決めるので、
+        /// ウィンドウのテーマ（ライト・ダーク）に合った色になります。
         /// </summary>
         /// <param name="selectedIndex">選択したタブの位置。</param>
         /// <param name="buttons">タブのボタン（タブの並び順）。</param>
@@ -851,21 +860,18 @@ namespace AppRoulette
             IReadOnlyList<Button> buttons,
             IReadOnlyList<UIElement> panels)
         {
-            var selectedBrush = (Brush)Application.Current
-                .Resources["AccentTextFillColorPrimaryBrush"];
-            var unselectedBrush = (Brush)Application.Current
-                .Resources["TextFillColorSecondaryBrush"];
+            var selectedStyle = (Style)Application.Current
+                .Resources[SELECTED_TAB_BUTTON_STYLE_KEY];
+            var unselectedStyle = (Style)Application.Current
+                .Resources[TAB_BUTTON_STYLE_KEY];
 
             for (var i = 0; i < buttons.Count; i++)
             {
                 var isSelected = i == selectedIndex;
                 panels[i].Visibility =
                     isSelected ? Visibility.Visible : Visibility.Collapsed;
-                buttons[i].Foreground =
-                    isSelected ? selectedBrush : unselectedBrush;
-                buttons[i].FontWeight = isSelected
-                    ? Microsoft.UI.Text.FontWeights.SemiBold
-                    : Microsoft.UI.Text.FontWeights.Normal;
+                buttons[i].Style =
+                    isSelected ? selectedStyle : unselectedStyle;
             }
         }
 
