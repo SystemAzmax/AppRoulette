@@ -234,7 +234,7 @@
     <value>リストを複製</value>
   </data>
   <data name="TemplateGroupButton.Content" xml:space="preserve">
-    <value>テンプレートから作成</value>
+    <value>テンプレート</value>
   </data>
   <data name="MoveGroupUpButton.Content" xml:space="preserve">
     <value>リストを上へ</value>

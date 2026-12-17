@@ -656,7 +656,7 @@ namespace AppRoulette
         }
 
         /// <summary>
-        /// 「テンプレートから作成」のメニューに、テンプレートの名前を並べます。
+        /// 「テンプレート」ボタンのメニューに、テンプレートの名前を並べます。
         /// 選ぶと、そのテンプレートからリストを作ります。
         /// </summary>
         private void FillTemplateMenus()
