@@ -69,11 +69,11 @@ Microsoft Store に提出するパッケージ（MSIX）を作る方法をまと
 
 | 場所 | 書き方の例 | 使われるところ |
 | --- | --- | --- |
-| `AppRoulette (Package)\Package.appxmanifest` の `Identity` の `Version` | `1.1.0.0` | パッケージと「このアプリについて」 |
-| `AppRoulette\AppRoulette.csproj` の `<Version>` | `1.1.0` | アセンブリのバージョン（パッケージなしで動かすテストなど） |
+| `AppRoulette (Package)\Package.appxmanifest` の `Identity` の `Version` | `1.2.0.0` | パッケージと「このアプリについて」 |
+| `AppRoulette\AppRoulette.csproj` の `<Version>` | `1.2.0` | アセンブリのバージョン（パッケージなしで動かすテストなど） |
 
 - ストアに提出するパッケージは、4 つ目の数字（リビジョン）を 0 にする必要があります。
-- 画面では、4 つ目の数字が 0 のときは省いて `1.1.0` のように表示します。
+- 画面では、4 つ目の数字が 0 のときは省いて `1.2.0` のように表示します。
 
 ## ライセンス表示の更新
 
