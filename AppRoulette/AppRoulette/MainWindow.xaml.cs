@@ -27,6 +27,15 @@ namespace AppRoulette
         // アニメーション定数
         // ---------------------------------------------------------------
 
+        /// <summary>操作パネルの「操作」タブの位置。</summary>
+        private const int OPERATION_TAB_INDEX = 0;
+
+        /// <summary>操作パネルの「データ」タブの位置。</summary>
+        private const int DATA_TAB_INDEX = 1;
+
+        /// <summary>操作パネルの「その他」タブの位置。</summary>
+        private const int OTHER_TAB_INDEX = 2;
+
         /// <summary>1フレームのインターバル（ミリ秒）。約60fps。</summary>
         private const int TIMER_INTERVAL_MS = 16;
 
@@ -594,7 +603,7 @@ namespace AppRoulette
         {
             await ViewModel.InitializeCommand.ExecuteAsync(null);
             UpdateItemViewTabVisualState(ItemViewTab.Detail);
-            UpdateOperationTabVisualState(isDataSelected: true);
+            UpdateOperationTabVisualState(OPERATION_TAB_INDEX);
             FillTemplateMenus();
             await _soundEffectPlayer.InitializeAsync();
 
@@ -768,6 +777,19 @@ namespace AppRoulette
         // ---------------------------------------------------------------
 
         /// <summary>
+        /// 「操作」タブボタンのクリックイベントハンドラー。
+        /// リストとアイテムの操作を表示します。
+        /// </summary>
+        /// <param name="sender">送信元ボタン。</param>
+        /// <param name="e">イベント引数。</param>
+        private void OnOperationTabButtonClick(
+            object sender,
+            RoutedEventArgs e)
+        {
+            UpdateOperationTabVisualState(OPERATION_TAB_INDEX);
+        }
+
+        /// <summary>
         /// 「データ」タブボタンのクリックイベントハンドラー。
         /// CSV・バックアップ・同期の操作を表示します。
         /// </summary>
@@ -775,36 +797,44 @@ namespace AppRoulette
         /// <param name="e">イベント引数。</param>
         private void OnDataTabButtonClick(object sender, RoutedEventArgs e)
         {
-            UpdateOperationTabVisualState(isDataSelected: true);
+            UpdateOperationTabVisualState(DATA_TAB_INDEX);
         }
 
         /// <summary>
         /// 「その他」タブボタンのクリックイベントハンドラー。
-        /// ウィンドウ操作とアプリの情報を表示します。
+        /// ウィンドウ操作、設定（効果音・外観・表示の言語）、アプリの情報を表示します。
         /// </summary>
         /// <param name="sender">送信元ボタン。</param>
         /// <param name="e">イベント引数。</param>
         private void OnOtherTabButtonClick(object sender, RoutedEventArgs e)
         {
-            UpdateOperationTabVisualState(isDataSelected: false);
+            UpdateOperationTabVisualState(OTHER_TAB_INDEX);
         }
 
         /// <summary>
         /// 操作パネルのタブの表示状態（パネルの表示切り替え・ボタンの選択状態）を更新します。
         /// </summary>
-        /// <param name="isDataSelected">「データ」タブを選択状態にする場合は <c>true</c>。</param>
-        private void UpdateOperationTabVisualState(bool isDataSelected)
+        /// <param name="selectedIndex">
+        /// 選択するタブの位置（<see cref="DATA_TAB_INDEX"/> など）。
+        /// </param>
+        private void UpdateOperationTabVisualState(int selectedIndex)
         {
-            if (DataTabPanel is null || OtherTabPanel is null
+            if (OperationTabPanel is null || DataTabPanel is null
+                || OtherTabPanel is null || OperationTabButton is null
                 || DataTabButton is null || OtherTabButton is null)
             {
                 return;
             }
 
             ApplyTabVisualState(
-                isDataSelected ? 0 : 1,
-                new[] { DataTabButton, OtherTabButton },
-                new UIElement[] { DataTabPanel, OtherTabPanel });
+                selectedIndex,
+                new[] { OperationTabButton, DataTabButton, OtherTabButton },
+                new UIElement[]
+                {
+                    OperationTabPanel,
+                    DataTabPanel,
+                    OtherTabPanel,
+                });
         }
 
         /// <summary>

@@ -266,6 +266,9 @@
   <data name="DataTabButton.Content" xml:space="preserve">
     <value>データ</value>
   </data>
+  <data name="OperationTabButton.Content" xml:space="preserve">
+    <value>操作</value>
+  </data>
   <data name="OtherTabButton.Content" xml:space="preserve">
     <value>その他</value>
   </data>

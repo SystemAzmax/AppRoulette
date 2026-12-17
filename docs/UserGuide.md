@@ -29,7 +29,7 @@ The window has three areas, from left to right.
 | --- | --- |
 | Left | The roulette wheel |
 | Center | The items of the selected list (the "Details" and "Text" tabs), the history (the "History" tab), and the **Spin** button |
-| Right | Selecting and managing lists, item operations, and the "Data" and "Other" tabs |
+| Right | Selecting and managing lists, item operations, and the "Edit", "Data", and "Other" tabs |
 
 ### Spin the Wheel for the First Time
 
@@ -104,7 +104,7 @@ Shows the results of your spins for the selected list, newest first. Dates and t
 
 ### Items
 
-The buttons under "Items" on the right work on the table on the "Details" tab.
+The buttons under "Items" on the "Edit" tab on the right work on the table on the "Details" tab.
 
 | Button | Description |
 | --- | --- |
@@ -118,6 +118,7 @@ The buttons under "Items" on the right work on the table on the "Details" tab.
 
 Select the list to use in the "List" combo box at the top right. The position of the list appears to its right.
 The items and the "Remove Winners" setting are saved for each list.
+The following are on the "Edit" tab below the combo box and the save status (**Clear** and the save status are to the right of and below the combo box).
 
 | Item | Description |
 | --- | --- |
@@ -137,7 +138,7 @@ You can delete the last list too. When there are no lists, "No Lists" appears. M
 
 ### Data: CSV, Backup, and OneDrive Sync
 
-These are on the "Data" tab at the lower right.
+These are on the "Data" tab on the right.
 
 **CSV (Selected List)**
 
@@ -201,7 +202,7 @@ Starting with this version, the app syncs through a different folder in OneDrive
 
 ### Other
 
-These are on the "Other" tab at the lower right.
+These are on the "Other" tab on the right. Your settings are kept the next time you start the app.
 
 | Item | Description |
 | --- | --- |
@@ -211,9 +212,9 @@ These are on the "Other" tab at the lower right.
 | Theme (Appearance) | Chooses the colors of the app from "Use Windows setting", "Light", and "Dark". The change takes effect right away. It is "Use Windows setting" at first |
 | Display language (Language) | Chooses the language of the app from "Use Windows setting", "日本語" (Japanese), and "English". The change takes effect after you restart the app. Select **Restart now**, which appears when you change it, to restart right away |
 
-The window opens with the same size and position the next time you start the app.
-
 When "Display language" is "Use Windows setting", the app is shown in Japanese if Windows is set to Japanese, and in English otherwise. You can't restart while the wheel is spinning. If you're typing a list name that hasn't been saved, the app asks before restarting.
+
+The window opens with the same size and position the next time you start the app.
 
 ### App Info
 

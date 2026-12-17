@@ -421,228 +421,8 @@
                     FontSize="12"
                     Opacity="0.72" />
 
-                <!-- 当たったら除外モード（グループごと） -->
-                <CheckBox
-                    x:Uid="ExcludeOnWinCheckBox"
-                    IsChecked="{x:Bind ViewModel.IsExcludeOnWinEnabled, Mode=TwoWay}" />
-
-                <!-- 「除外中：2 / 6」と、除外したアイテムを戻す「リセット」 -->
-                <StackPanel
-                    Orientation="Horizontal"
-                    Spacing="8"
-                    Visibility="{x:Bind ViewModel.IsExclusionStatusVisible, Mode=OneWay}">
-                    <TextBlock
-                        Text="{x:Bind ViewModel.ExclusionStatusText, Mode=OneWay}"
-                        VerticalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                    <Button
-                        x:Uid="ResetExclusionButton"
-                        Command="{x:Bind ViewModel.RestoreExcludedItemsCommand}"
-                        Padding="8,4"
-                        CornerRadius="4" />
-                </StackPanel>
-
-                <!-- グループ名編集 -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Border
-                        x:Name="GroupNameUnsavedBorder"
-                        Grid.Column="0"
-                        BorderBrush="Transparent"
-                        BorderThickness="2"
-                        CornerRadius="6"
-                        Padding="2">
-                        <TextBox
-                            x:Uid="GroupNameTextBox"
-                            Text="{x:Bind ViewModel.GroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                    </Border>
-                    <Button
-                        x:Uid="RenameGroupButton"
-                        Grid.Column="2"
-                        Command="{x:Bind ViewModel.RenameGroupCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        MinWidth="72"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="ResetGroupNameButton"
-                        Grid.Column="4"
-                        Command="{x:Bind ViewModel.ResetGroupNameCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        MinWidth="72"
-                        HorizontalContentAlignment="Center" />
-                </Grid>
-
-                <TextBlock
-                    x:Uid="GroupNameUnsavedText"
-                    x:Name="GroupNameUnsavedText"
-                    FontSize="12"
-                    Foreground="DarkOrange"
-                    Opacity="0" />
-
-                <!-- グループ操作（2 つ並ぶボタンは、幅を半分ずつ分ける） -->
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Uid="AddGroupButton"
-                        Grid.Column="0"
-                        Command="{x:Bind ViewModel.AddGroupCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="DeleteGroupButton"
-                        Grid.Column="2"
-                        Command="{x:Bind ViewModel.DeleteGroupCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Uid="DuplicateGroupButton"
-                        Grid.Column="0"
-                        Command="{x:Bind ViewModel.DuplicateGroupCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <!-- 中身は MainWindow.xaml.cs でテンプレートから作る -->
-                    <DropDownButton
-                        x:Uid="TemplateGroupButton"
-                        Grid.Column="2"
-                        IsEnabled="{x:Bind ViewModel.HasTemplates}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center">
-                        <DropDownButton.Flyout>
-                            <MenuFlyout
-                                x:Name="TemplateGroupMenu"
-                                Placement="Bottom" />
-                        </DropDownButton.Flyout>
-                    </DropDownButton>
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Uid="MoveGroupUpButton"
-                        Grid.Column="0"
-                        Command="{x:Bind ViewModel.MoveGroupUpCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="MoveGroupDownButton"
-                        Grid.Column="2"
-                        Command="{x:Bind ViewModel.MoveGroupDownCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                </Grid>
-
-                <!-- アイテム操作（選択アイテム・一覧全体） -->
-                <TextBlock
-                    x:Uid="ItemOperationsLabel"
-                    Margin="0,8,0,0"
-                    FontSize="12"
-                    FontWeight="SemiBold" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Uid="AddItemRowButton"
-                        Grid.Column="0"
-                        Command="{x:Bind ViewModel.AddItemRowCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="DeleteItemRowButton"
-                        Grid.Column="2"
-                        Command="{x:Bind ViewModel.DeleteSelectedItemRowCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Uid="MoveItemRowUpButton"
-                        Grid.Column="0"
-                        Command="{x:Bind ViewModel.MoveItemRowUpCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="MoveItemRowDownButton"
-                        Grid.Column="2"
-                        Command="{x:Bind ViewModel.MoveItemRowDownCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                </Grid>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="8" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        x:Uid="SortItemsButton"
-                        Grid.Column="0"
-                        Command="{x:Bind ViewModel.SortItemsCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="ShuffleItemsButton"
-                        Grid.Column="2"
-                        Command="{x:Bind ViewModel.ShuffleItemsCommand}"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                </Grid>
-
                 <!--
-                    操作パネルのタブ（データ / その他）。
+                    操作パネルのタブ（操作 / データ / その他）。
                     中央列の「詳細 / テキスト」タブと同じく、ボタンと下線の Border で作る。
                 -->
                 <Border
@@ -650,6 +430,14 @@
                     BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                     BorderThickness="0,0,0,1">
                     <StackPanel Orientation="Horizontal" Spacing="0">
+                        <Button
+                            x:Uid="OperationTabButton"
+                            x:Name="OperationTabButton"
+                            Click="OnOperationTabButtonClick"
+                            Padding="16,8"
+                            CornerRadius="0"
+                            Background="Transparent"
+                            BorderThickness="0" />
                         <Button
                             x:Uid="DataTabButton"
                             x:Name="DataTabButton"
@@ -669,10 +457,237 @@
                     </StackPanel>
                 </Border>
 
+                <!-- 操作タブの内容（リストとアイテムの操作） -->
+                <StackPanel
+                    x:Name="OperationTabPanel"
+                    Spacing="8">
+
+                    <!-- 当たったら除外モード（グループごと） -->
+                    <CheckBox
+                        x:Uid="ExcludeOnWinCheckBox"
+                        IsChecked="{x:Bind ViewModel.IsExcludeOnWinEnabled, Mode=TwoWay}" />
+
+                    <!-- 「除外中：2 / 6」と、除外したアイテムを戻す「リセット」 -->
+                    <StackPanel
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Visibility="{x:Bind ViewModel.IsExclusionStatusVisible, Mode=OneWay}">
+                        <TextBlock
+                            Text="{x:Bind ViewModel.ExclusionStatusText, Mode=OneWay}"
+                            VerticalAlignment="Center"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                        <Button
+                            x:Uid="ResetExclusionButton"
+                            Command="{x:Bind ViewModel.RestoreExcludedItemsCommand}"
+                            Padding="8,4"
+                            CornerRadius="4" />
+                    </StackPanel>
+
+                    <!-- グループ名編集 -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border
+                            x:Name="GroupNameUnsavedBorder"
+                            Grid.Column="0"
+                            BorderBrush="Transparent"
+                            BorderThickness="2"
+                            CornerRadius="6"
+                            Padding="2">
+                            <TextBox
+                                x:Uid="GroupNameTextBox"
+                                Text="{x:Bind ViewModel.GroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </Border>
+                        <Button
+                            x:Uid="RenameGroupButton"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.RenameGroupCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            MinWidth="72"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            x:Uid="ResetGroupNameButton"
+                            Grid.Column="4"
+                            Command="{x:Bind ViewModel.ResetGroupNameCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            MinWidth="72"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock
+                        x:Uid="GroupNameUnsavedText"
+                        x:Name="GroupNameUnsavedText"
+                        FontSize="12"
+                        Foreground="DarkOrange"
+                        Opacity="0" />
+
+                    <!-- グループ操作（2 つ並ぶボタンは、幅を半分ずつ分ける） -->
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="AddGroupButton"
+                            Grid.Column="0"
+                            Command="{x:Bind ViewModel.AddGroupCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            x:Uid="DeleteGroupButton"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.DeleteGroupCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="DuplicateGroupButton"
+                            Grid.Column="0"
+                            Command="{x:Bind ViewModel.DuplicateGroupCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <!-- 中身は MainWindow.xaml.cs でテンプレートから作る -->
+                        <DropDownButton
+                            x:Uid="TemplateGroupButton"
+                            Grid.Column="2"
+                            IsEnabled="{x:Bind ViewModel.HasTemplates}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center">
+                            <DropDownButton.Flyout>
+                                <MenuFlyout
+                                    x:Name="TemplateGroupMenu"
+                                    Placement="Bottom" />
+                            </DropDownButton.Flyout>
+                        </DropDownButton>
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="MoveGroupUpButton"
+                            Grid.Column="0"
+                            Command="{x:Bind ViewModel.MoveGroupUpCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            x:Uid="MoveGroupDownButton"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.MoveGroupDownCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+
+                    <!-- アイテム操作（選択アイテム・一覧全体） -->
+                    <TextBlock
+                        x:Uid="ItemOperationsLabel"
+                        Margin="0,8,0,0"
+                        FontSize="12"
+                        FontWeight="SemiBold" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="AddItemRowButton"
+                            Grid.Column="0"
+                            Command="{x:Bind ViewModel.AddItemRowCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            x:Uid="DeleteItemRowButton"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.DeleteSelectedItemRowCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="MoveItemRowUpButton"
+                            Grid.Column="0"
+                            Command="{x:Bind ViewModel.MoveItemRowUpCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            x:Uid="MoveItemRowDownButton"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.MoveItemRowDownCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="8" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Button
+                            x:Uid="SortItemsButton"
+                            Grid.Column="0"
+                            Command="{x:Bind ViewModel.SortItemsCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            x:Uid="ShuffleItemsButton"
+                            Grid.Column="2"
+                            Command="{x:Bind ViewModel.ShuffleItemsCommand}"
+                            Padding="8,4"
+                            CornerRadius="4"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+
                 <!-- データタブの内容 -->
                 <StackPanel
                     x:Name="DataTabPanel"
-                    Spacing="8">
+                    Spacing="8"
+                    Visibility="Collapsed">
 
                     <!-- CSV（選択中のリスト） -->
                     <TextBlock
