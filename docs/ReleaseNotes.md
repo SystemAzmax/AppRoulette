@@ -2,7 +2,29 @@
 
 Microsoft Store の「このバージョンの新機能」（listingData の `ReleaseNotes`、1,500 文字まで）に入れる文面を、バージョンごとに残す。新しいバージョンを上に足す。各言語のコードブロックの中身を、そのまま貼り付ける。
 
-## 1.1.0
+## 1.3.0
+
+### 日本語（ja-jp）
+
+```text
+【新機能】
+・同期先に iCloud Drive を選べるようになりました。「データ」タブの「同期先」で、OneDrive と iCloud Drive を切り替えられます。
+
+【iCloud Drive で同期するには】
+iCloud for Windows をインストールし、iCloud Drive をオンにしてください。同期先を切り替えると、新しい同期先で同期し直します。今のリストと履歴は消えません。
+```
+
+### English (en-us)
+
+```text
+New features
+- You can now sync with iCloud Drive. Choose OneDrive or iCloud Drive in "Sync to" on the Data tab.
+
+To sync with iCloud Drive
+Install iCloud for Windows and turn on iCloud Drive. When you change where to sync, the app syncs again with the new location. Your lists and history are kept.
+```
+
+## 1.2.0
 
 ### 日本語（ja-jp）
 
@@ -43,6 +65,10 @@ Improvements
 For OneDrive Sync users
 Starting with this version, the app syncs through a different folder in OneDrive. PCs with an older version no longer sync with this PC, so please update AppRoulette on all your PCs.
 ```
+
+## 1.1.0
+
+日本語名称追加
 
 ## 1.0.0
 
