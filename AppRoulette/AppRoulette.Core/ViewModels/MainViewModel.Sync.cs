@@ -6,7 +6,8 @@ using AppRoulette.Sync;
 namespace AppRoulette.ViewModels;
 
 /// <summary>
-/// 同期フォルダー（OneDrive の <c>Apps\AppRoulette\sync</c>）との同期
+/// 同期フォルダー（OneDrive の <c>Apps\AppRoulette\sync</c>、または
+/// iCloud Drive の <c>iCloud~com~systemazmax~AppRoulette\sync</c>）との同期
 /// （<c>shared/sync-format.md</c> 3 章）。
 /// 同期のたびに、端末の中のリストと履歴を同期フォルダーのファイルと合わせ、
 /// 変わったファイルだけを書きます。
@@ -19,8 +20,14 @@ public partial class MainViewModel
     /// </summary>
     private const int SYNC_DEBOUNCE_MS = 2000;
 
-    /// <summary>同期フォルダー。同期しないときは <c>null</c>。</summary>
-    private readonly SyncFolder? _syncFolder;
+    /// <summary>
+    /// 同期フォルダー。同期しないとき・同期先のフォルダーが無いときは <c>null</c>。
+    /// <see cref="_syncLocationResolver"/> があるときは、同期のたびに求め直します。
+    /// </summary>
+    private SyncFolder? _syncFolder;
+
+    /// <summary>同期先から同期フォルダーを求める処理。同期先を選べないときは <c>null</c>。</summary>
+    private readonly ISyncLocationResolver? _syncLocationResolver;
 
     /// <summary>同期を同時に 2 つ動かさないための門。</summary>
     private readonly SemaphoreSlim _syncGate = new(1, 1);
@@ -51,9 +58,35 @@ public partial class MainViewModel
     private bool _asksAboutPendingInNextRun;
 
     /// <summary>
-    /// 同期できる（OneDrive が見つかった）かどうかを取得します。
+    /// 同期の欄を出すかどうかを取得します。同期先を選べるとき、
+    /// または同期フォルダーを渡されたときは <c>true</c>。
     /// </summary>
-    public bool IsSyncAvailable => _syncFolder is not null;
+    public bool IsSyncAvailable =>
+        _syncLocationResolver is not null || _syncFolder is not null;
+
+    /// <summary>
+    /// 同期先を選べるかどうかを取得します。
+    /// </summary>
+    public bool IsSyncTargetSelectable => _syncLocationResolver is not null;
+
+    /// <summary>
+    /// 同期先（OneDrive・iCloud Drive）を取得・設定します。
+    /// 変えると、端末の中に覚えている同期の値（見たことがある ID など）を空にし、
+    /// 初めての同期と同じ始め方（3.3）で同期し直します。端末の中のデータは消しません。
+    /// </summary>
+    public SyncTarget SyncTarget
+    {
+        get => _syncState?.Target ?? SyncTarget.OneDrive;
+        set
+        {
+            if (value == SyncTarget)
+            {
+                return;
+            }
+
+            _ = ChangeSyncTargetAsync(value);
+        }
+    }
 
     /// <summary>
     /// 起動したとき（リストを読んだあと）に呼びます。
@@ -89,12 +122,97 @@ public partial class MainViewModel
         SyncWithFolderAsync(isUserRequest: true, asksAboutPending: true);
 
     /// <summary>
+    /// 同期先の同期フォルダーを求め直します。使えないときは、わけを同期の状態に出します。
+    /// iCloud Drive のフォルダーは、Apple 版で同期をオンにすると後からできるので、
+    /// 同期のたびに確かめます（フォルダーは作りません。7 章）。
+    /// </summary>
+    /// <returns>同期フォルダー。使えないときは <c>null</c>。</returns>
+    private SyncFolder? ResolveSyncFolder()
+    {
+        if (_syncLocationResolver is null)
+        {
+            return _syncFolder;
+        }
+
+        var location = _syncLocationResolver.Resolve(SyncTarget);
+        _syncFolder = location.Folder;
+        if (location.Folder is null)
+        {
+            SyncStatusText = location.Issue switch
+            {
+                SyncLocationIssue.ICloudDriveNotFound =>
+                    CoreStrings.SyncStatus_ICloudDriveNotFound,
+                SyncLocationIssue.ICloudContainerNotFound =>
+                    CoreStrings.SyncStatus_ICloudFolderNotFound,
+                _ => CoreStrings.SyncStatus_OneDriveNotFound,
+            };
+        }
+
+        return location.Folder;
+    }
+
+    /// <summary>
+    /// 同期先を変えます。同期の途中なら、終わるのを待ってから変えます。
+    /// 見たことがある ID・保留中の ID・最後に同期した日時を空にし（2.6）、
+    /// 新しい同期先と初めての同期の始め方（3.3）で合わせます。
+    /// 端末の中のリストと履歴はそのまま残します。
+    /// </summary>
+    /// <param name="target">新しい同期先。</param>
+    /// <returns>変えて同期し終えたときに完了するタスク。</returns>
+    public async Task ChangeSyncTargetAsync(SyncTarget target)
+    {
+        _syncDebounceCts?.Cancel();
+        await _syncGate.WaitAsync();
+        try
+        {
+            var state = _syncState ??= new SyncDeviceState
+            {
+                DeviceId = _deviceId,
+            };
+            if (state.Target == target)
+            {
+                return;
+            }
+
+            state.Target = target;
+            state.Bookkeeping = new SyncBookkeeping();
+            state.LastSyncedAt = null;
+            _isSyncStartPostponed = false;
+            _syncFolder = null;
+            OnPropertyChanged(nameof(SyncTarget));
+            SyncStatusText = CoreStrings.SyncStatus_Ready;
+
+            // 前の同期先で読んだ、ほかの端末の履歴は出さない
+            History.SetOtherDeviceFiles([]);
+            RefreshHistory();
+            if (_deviceStateStore is not null)
+            {
+                try
+                {
+                    await _deviceStateStore.SaveAsync(state);
+                }
+                catch (Exception ex)
+                {
+                    // 保存できなくても、この起動の間は選んだ同期先で動く
+                    ApplicationLogger.LogError("同期先の保存", ex);
+                }
+            }
+        }
+        finally
+        {
+            _syncGate.Release();
+        }
+
+        await SyncWithFolderAsync(isUserRequest: true, asksAboutPending: true);
+    }
+
+    /// <summary>
     /// 少し待ってから同期するよう予約します（3.4 の「変えたとき」「回したとき」）。
     /// 待っている間にまた呼ばれたら、そこから待ち直します。
     /// </summary>
     private void RequestSync()
     {
-        if (_syncFolder is null)
+        if (!IsSyncAvailable)
         {
             return;
         }
@@ -141,7 +259,7 @@ public partial class MainViewModel
         bool isUserRequest,
         bool asksAboutPending)
     {
-        if (_syncFolder is null || !_isLoaded)
+        if (!IsSyncAvailable || !_isLoaded)
         {
             return;
         }
@@ -169,7 +287,12 @@ public partial class MainViewModel
                 _isSyncRequestedWhileRunning = false;
                 var asks = _asksAboutPendingInNextRun;
                 _asksAboutPendingInNextRun = false;
-                await SyncOnceAsync(_syncFolder, asks);
+                if (ResolveSyncFolder() is not { } folder)
+                {
+                    break;
+                }
+
+                await SyncOnceAsync(folder, asks);
             }
             while (_isSyncRequestedWhileRunning && !_isSyncStartPostponed);
         }

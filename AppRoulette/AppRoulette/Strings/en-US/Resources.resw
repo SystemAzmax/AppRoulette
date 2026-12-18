@@ -296,8 +296,17 @@
   <data name="RestoreBackupButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Restores all lists and items from a backup file. Your current data will be replaced.</value>
   </data>
-  <data name="OneDriveSyncLabel.Text" xml:space="preserve">
-    <value>OneDrive Sync</value>
+  <data name="SyncLabel.Text" xml:space="preserve">
+    <value>Sync</value>
+  </data>
+  <data name="SyncTargetComboBox.Header" xml:space="preserve">
+    <value>Sync to</value>
+  </data>
+  <data name="SyncTargetOneDriveItem.Content" xml:space="preserve">
+    <value>OneDrive</value>
+  </data>
+  <data name="SyncTargetICloudDriveItem.Content" xml:space="preserve">
+    <value>iCloud Drive</value>
   </data>
   <data name="SyncNowButton.Content" xml:space="preserve">
     <value>Sync Now</value>

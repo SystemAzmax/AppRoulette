@@ -296,8 +296,17 @@
   <data name="RestoreBackupButton.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>バックアップファイルから、すべてのリストとアイテムを復元します。今のデータは置き換わります。</value>
   </data>
-  <data name="OneDriveSyncLabel.Text" xml:space="preserve">
-    <value>OneDrive 同期</value>
+  <data name="SyncLabel.Text" xml:space="preserve">
+    <value>同期</value>
+  </data>
+  <data name="SyncTargetComboBox.Header" xml:space="preserve">
+    <value>同期先</value>
+  </data>
+  <data name="SyncTargetOneDriveItem.Content" xml:space="preserve">
+    <value>OneDrive</value>
+  </data>
+  <data name="SyncTargetICloudDriveItem.Content" xml:space="preserve">
+    <value>iCloud Drive</value>
   </data>
   <data name="SyncNowButton.Content" xml:space="preserve">
     <value>今すぐ同期</value>

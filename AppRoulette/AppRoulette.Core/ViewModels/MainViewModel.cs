@@ -574,6 +574,10 @@ public partial class MainViewModel : ObservableObject
     /// <param name="historyRepository">
     /// 回した結果（履歴）を保存する場所。null の場合は保存しません。
     /// </param>
+    /// <param name="syncLocationResolver">
+    /// 同期先から同期フォルダーを求める処理。渡すと、同期先（OneDrive・iCloud Drive）を
+    /// 選べるようになり、<paramref name="syncFolder"/> の代わりに同期のたびに求めます。
+    /// </param>
     public MainViewModel(
         IRandomService randomService,
         IItemRepository itemRepository,
@@ -585,13 +589,15 @@ public partial class MainViewModel : ObservableObject
         ISyncDeviceStateStore? deviceStateStore = null,
         TimeProvider? timeProvider = null,
         Func<IReadOnlyList<RouletteTemplate>>? templateProvider = null,
-        IHistoryRepository? historyRepository = null)
+        IHistoryRepository? historyRepository = null,
+        ISyncLocationResolver? syncLocationResolver = null)
     {
         _randomService = randomService;
         _itemRepository = itemRepository;
         _groupRepository = groupRepository;
         _appSettingsRepository = appSettingsRepository;
         _syncFolder = syncFolder;
+        _syncLocationResolver = syncLocationResolver;
         _dialogService = dialogService;
         _backupRepository = backupRepository;
         _deviceStateStore = deviceStateStore;
@@ -729,6 +735,7 @@ public partial class MainViewModel : ObservableObject
             _deviceId = state.DeviceId;
             _syncState = state;
             OnPropertyChanged(nameof(DeviceId));
+            OnPropertyChanged(nameof(SyncTarget));
         }
         catch (Exception ex)
         {

@@ -13,6 +13,9 @@ public sealed class SyncDeviceState
     /// <summary>前の同期で覚えた ID（見たことがある ID と、保留中の ID）。</summary>
     public SyncBookkeeping Bookkeeping { get; set; } = new();
 
+    /// <summary>同期先。覚えていなければ OneDrive。</summary>
+    public SyncTarget Target { get; set; } = SyncTarget.OneDrive;
+
     /// <summary>最後に同期した日時。まだ同期していなければ <c>null</c>。</summary>
     public DateTimeOffset? LastSyncedAt { get; set; }
 

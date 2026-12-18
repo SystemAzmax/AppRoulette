@@ -207,7 +207,12 @@ public partial class MainViewModel
     /// </summary>
     private async Task ShowLegacySyncNoticeOnceAsync()
     {
-        var appFolder = Path.GetDirectoryName(_syncFolder?.FolderPath);
+        if (SyncTarget != SyncTarget.OneDrive)
+        {
+            return;
+        }
+
+        var appFolder = Path.GetDirectoryName(ResolveSyncFolder()?.FolderPath);
         if (_dialogService is null
             || string.IsNullOrEmpty(appFolder)
             || !OneDriveSyncLocation.HasLegacyGroupsFolder(appFolder))

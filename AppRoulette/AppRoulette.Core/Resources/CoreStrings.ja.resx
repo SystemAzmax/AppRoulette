@@ -53,8 +53,20 @@
     <comment>OneDrive 同期の状態（sync-format.md の版が新しい）</comment>
   </data>
   <data name="SyncStatus_NotAppFolder" xml:space="preserve">
-    <value>OneDrive の同期フォルダーは、ほかのアプリが作ったものです。</value>
+    <value>同期フォルダーは、ほかのアプリが作ったものです。</value>
     <comment>OneDrive 同期の状態（format.json がかんたんルーレットのものではない）</comment>
+  </data>
+  <data name="SyncStatus_OneDriveNotFound" xml:space="preserve">
+    <value>この PC に OneDrive が見つかりません。OneDrive にサインインしてください。</value>
+    <comment>同期の状態（同期先 OneDrive が無い）</comment>
+  </data>
+  <data name="SyncStatus_ICloudDriveNotFound" xml:space="preserve">
+    <value>この PC に iCloud Drive が見つかりません。iCloud for Windows を入れて、iCloud Drive をオンにしてください。</value>
+    <comment>同期の状態（同期先 iCloud Drive が無い）</comment>
+  </data>
+  <data name="SyncStatus_ICloudFolderNotFound" xml:space="preserve">
+    <value>iCloud Drive に、かんたんルーレットのフォルダーがまだありません。先に iPhone のかんたんルーレットで iCloud Drive の同期をオンにしてください。</value>
+    <comment>同期の状態（iCloud Drive にアプリのフォルダーが無い。Windows からは作らない）</comment>
   </data>
   <data name="SyncStart_Title" xml:space="preserve">
     <value>同期の始め方を選んでください</value>

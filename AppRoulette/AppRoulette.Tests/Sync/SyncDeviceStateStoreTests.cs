@@ -88,6 +88,27 @@ public class SyncDeviceStateStoreTests : IDisposable
     }
 
     /// <summary>
+    /// 同期先を保存して読み直せること、覚えていなければ OneDrive になることを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SaveAsync_同期先を保存した場合_読み直せる()
+    {
+        // Arrange
+        var store = CreateStore(THIS_MACHINE);
+        var state = await store.LoadAsync();
+        Assert.Equal(SyncTarget.OneDrive, state.Target);
+        state.Target = SyncTarget.ICloudDrive;
+
+        // Act
+        await store.SaveAsync(state);
+        var loaded = await CreateStore(THIS_MACHINE).LoadAsync();
+
+        // Assert
+        Assert.Equal(SyncTarget.ICloudDrive, loaded.Target);
+        Assert.Contains("\"iCloudDrive\"", await File.ReadAllTextAsync(FilePath));
+    }
+
+    /// <summary>
     /// 別の PC から移ってきたファイルでは、新しい ID を作り、覚えた ID も捨てることを確かめます。
     /// 2 台が同じ履歴ファイルを書かないようにするためです。
     /// </summary>

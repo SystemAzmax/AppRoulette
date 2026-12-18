@@ -53,8 +53,20 @@
     <comment>OneDrive 同期の状態（sync-format.md の版が新しい）</comment>
   </data>
   <data name="SyncStatus_NotAppFolder" xml:space="preserve">
-    <value>The sync folder in OneDrive was made by another app.</value>
+    <value>The sync folder was made by another app.</value>
     <comment>OneDrive 同期の状態（format.json がかんたんルーレットのものではない）</comment>
+  </data>
+  <data name="SyncStatus_OneDriveNotFound" xml:space="preserve">
+    <value>OneDrive was not found on this PC. Sign in to OneDrive.</value>
+    <comment>Sync status (OneDrive not found)</comment>
+  </data>
+  <data name="SyncStatus_ICloudDriveNotFound" xml:space="preserve">
+    <value>iCloud Drive was not found on this PC. Install iCloud for Windows and turn on iCloud Drive.</value>
+    <comment>Sync status (iCloud Drive not found)</comment>
+  </data>
+  <data name="SyncStatus_ICloudFolderNotFound" xml:space="preserve">
+    <value>AppRoulette's folder isn't in iCloud Drive yet. First, turn on iCloud Drive sync in AppRoulette on your iPhone.</value>
+    <comment>Sync status (app folder not in iCloud Drive; Windows does not create it)</comment>
   </data>
   <data name="SyncStart_Title" xml:space="preserve">
     <value>Choose How to Start Syncing</value>

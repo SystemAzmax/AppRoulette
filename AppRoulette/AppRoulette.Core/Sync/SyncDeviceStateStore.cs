@@ -19,6 +19,12 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
     /// <summary>このファイルの形式の版。</summary>
     private const int FILE_VERSION = 1;
 
+    /// <summary>ファイルに書く、同期先 iCloud Drive の値。</summary>
+    private const string ICLOUD_DRIVE_TARGET_TEXT = "iCloudDrive";
+
+    /// <summary>ファイルに書く、同期先 OneDrive の値。</summary>
+    private const string ONEDRIVE_TARGET_TEXT = "oneDrive";
+
     private static readonly JsonSerializerOptions JSON_OPTIONS = new()
     {
         WriteIndented = true,
@@ -77,6 +83,12 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
                     SeenIds = ParseGuids(file.SeenIds),
                     PendingIds = ParseGuids(file.PendingIds),
                 },
+                Target = string.Equals(
+                        file.SyncTarget,
+                        ICLOUD_DRIVE_TARGET_TEXT,
+                        StringComparison.OrdinalIgnoreCase)
+                    ? SyncTarget.ICloudDrive
+                    : SyncTarget.OneDrive,
                 LastSyncedAt =
                     SyncTimestamp.TryParse(file.LastSyncedAt, out var last)
                     ? last
@@ -111,6 +123,9 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
             MachineKey = _machineKeyProvider(),
             SeenIds = SortedTexts(state.Bookkeeping.SeenIds),
             PendingIds = SortedTexts(state.Bookkeeping.PendingIds),
+            SyncTarget = state.Target == SyncTarget.ICloudDrive
+                ? ICLOUD_DRIVE_TARGET_TEXT
+                : ONEDRIVE_TARGET_TEXT,
             LastSyncedAt = state.LastSyncedAt is { } last
                 ? SyncTimestamp.Format(last)
                 : null,
@@ -198,6 +213,9 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
 
         [JsonPropertyName("pendingIDs")]
         public List<string>? PendingIds { get; set; }
+
+        [JsonPropertyName("syncTarget")]
+        public string? SyncTarget { get; set; }
 
         [JsonPropertyName("lastSyncedAt")]
         public string? LastSyncedAt { get; set; }

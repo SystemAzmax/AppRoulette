@@ -151,11 +151,12 @@ namespace AppRoulette
                 new SqliteItemRepository(),
                 new SqliteGroupRepository(),
                 new SqliteAppSettingsRepository(),
-                CreateSyncFolder(),
+                syncFolder: null,
                 _dialogService,
                 new SqliteBackupRepository(),
                 new SyncDeviceStateStore(),
-                historyRepository: new SqliteHistoryRepository());
+                historyRepository: new SqliteHistoryRepository(),
+                syncLocationResolver: new SyncLocationResolver());
 
             ViewModel.PropertyChanged += (_, e) =>
             {
@@ -446,6 +447,25 @@ namespace AppRoulette
         }
 
         /// <summary>
+        /// 同期先の選択肢の位置を返します（x:Bind の SelectedIndex 用）。
+        /// </summary>
+        /// <param name="target">同期先。</param>
+        /// <returns>選択肢の位置。</returns>
+        public static int SyncTargetIndex(SyncTarget target) => (int)target;
+
+        /// <summary>
+        /// 選んだ同期先を、ViewModel に反映します。
+        /// </summary>
+        /// <param name="index">選択肢の位置。</param>
+        public void SetSyncTargetIndex(int index)
+        {
+            if (Enum.IsDefined(typeof(SyncTarget), index))
+            {
+                ViewModel.SyncTarget = (SyncTarget)index;
+            }
+        }
+
+        /// <summary>
         /// 表示の言語の選択肢の位置を返します（x:Bind の SelectedIndex 用）。
         /// </summary>
         /// <param name="language">言語タグ。Windows に合わせるときは null。</param>
@@ -616,19 +636,6 @@ namespace AppRoulette
 
             // 起動したときは、同期フォルダーと合わせる（sync-format.md 3.4）
             await ViewModel.SyncOnLaunchAsync();
-        }
-
-        /// <summary>
-        /// OneDrive の中の同期フォルダーを用意します。
-        /// </summary>
-        /// <returns>同期フォルダー。OneDrive が無いときは <c>null</c>。</returns>
-        private static SyncFolder? CreateSyncFolder()
-        {
-            var appFolder = OneDriveSyncLocation.DetectAppFolder();
-            return appFolder is null
-                ? null
-                : new SyncFolder(
-                    OneDriveSyncLocation.SyncFolderPath(appFolder));
         }
 
         /// <summary>
