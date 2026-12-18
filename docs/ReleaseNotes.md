@@ -68,7 +68,21 @@ Starting with this version, the app syncs through a different folder in OneDrive
 
 ## 1.1.0
 
-日本語名称追加
+### 日本語（ja-jp）
+
+```text
+・アプリ名を、日本語の環境では「かんたんルーレット」と表示するようにしました。
+・「その他」タブに「使い方」ボタンを追加し、使い方ガイドを開けるようにしました。
+・アイテムの有効・無効が、読み込み時に元に戻る不具合を直しました。
+```
+
+### English (en-us)
+
+```text
+- In Japanese-language environments, the app is now displayed as "Kantan Roulette."
+- Added a "How to Use" button to the "Other" tab, allowing users to access the usage guide.
+- Fixed a bug where the enabled/disabled status of items would reset upon loading.
+```
 
 ## 1.0.0
 
