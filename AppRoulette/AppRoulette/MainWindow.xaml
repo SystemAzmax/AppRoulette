@@ -303,13 +303,21 @@
                                             <ColumnDefinition Width="*" />
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
-                                        <TextBlock
-                                            Text="{x:Bind Label}"
-                                            MaxLines="2"
-                                            TextTrimming="CharacterEllipsis"
-                                            TextWrapping="Wrap" />
+                                        <StackPanel>
+                                            <TextBlock
+                                                Text="{x:Bind Label}"
+                                                MaxLines="2"
+                                                TextTrimming="CharacterEllipsis"
+                                                TextWrapping="Wrap" />
+                                            <!-- 回した端末（この PC、iPhone、Windows など） -->
+                                            <TextBlock
+                                                Text="{x:Bind DeviceText}"
+                                                Style="{ThemeResource CaptionTextBlockStyle}"
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        </StackPanel>
                                         <TextBlock
                                             Grid.Column="1"
+                                            VerticalAlignment="Center"
                                             Text="{x:Bind SpunAtText}"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     </Grid>

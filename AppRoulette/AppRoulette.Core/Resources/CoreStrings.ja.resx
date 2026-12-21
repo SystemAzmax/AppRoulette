@@ -342,6 +342,26 @@
     <value>M/d H:mm</value>
     <comment>履歴の回した日時の書き方（.NET の日時の書式）</comment>
   </data>
+  <data name="History_Device_ThisPC" xml:space="preserve">
+    <value>この PC</value>
+    <comment>履歴の、この PC で回した結果に添える端末の名前</comment>
+  </data>
+  <data name="History_Device_Phone" xml:space="preserve">
+    <value>iPhone</value>
+  </data>
+  <data name="History_Device_Pad" xml:space="preserve">
+    <value>iPad</value>
+  </data>
+  <data name="History_Device_Watch" xml:space="preserve">
+    <value>Apple Watch</value>
+  </data>
+  <data name="History_Device_Tv" xml:space="preserve">
+    <value>Apple TV</value>
+  </data>
+  <data name="History_Device_Windows" xml:space="preserve">
+    <value>Windows</value>
+    <comment>履歴の、ほかの Windows の PC で回した結果に添える端末の名前</comment>
+  </data>
   <data name="History_FootnoteFormat" xml:space="preserve">
     <value>すべてのリストを合わせて、新しいものから {0} 件まで残します。</value>
     <comment>{0}：残す件数</comment>

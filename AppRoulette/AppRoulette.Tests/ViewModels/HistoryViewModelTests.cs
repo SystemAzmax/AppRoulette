@@ -159,6 +159,44 @@ public class HistoryViewModelTests
     }
 
     /// <summary>
+    /// 回した端末を、この PC の結果は「この PC」、ほかの端末の結果は
+    /// 端末の種類で表すことを確かめます。
+    /// </summary>
+    /// <param name="cultureName">表示言語。</param>
+    /// <param name="expected">期待する表示（新しい順）。</param>
+    [Theory]
+    [InlineData("ja-JP", "Apple Watch|Windows|iPad|iPhone|この PC")]
+    [InlineData("en-US", "Apple Watch|Windows|iPad|iPhone|This PC")]
+    public async Task Refresh_回した端末を表す(
+        string cultureName,
+        string expected)
+    {
+        // Arrange
+        using var culture = TestCulture.Use(cultureName);
+        var sut = CreateSut();
+        await sut.AddAsync(Result(LIST_A, 0), LIVE);
+        sut.SetOtherDeviceFiles(new[]
+        {
+            new SyncHistoryFile(
+                Guid.NewGuid(), SyncDeviceKind.Phone, new[] { Result(LIST_A, 1) }),
+            new SyncHistoryFile(
+                Guid.NewGuid(), SyncDeviceKind.Pad, new[] { Result(LIST_A, 2) }),
+            new SyncHistoryFile(
+                Guid.NewGuid(), SyncDeviceKind.Windows, new[] { Result(LIST_A, 3) }),
+            new SyncHistoryFile(
+                Guid.NewGuid(), SyncDeviceKind.Watch, new[] { Result(LIST_A, 4) }),
+        });
+
+        // Act
+        sut.Refresh(LIST_A, LIVE, DEVICE_ID);
+
+        // Assert
+        Assert.Equal(
+            expected.Split('|'),
+            sut.Entries.Select(entry => entry.DeviceText));
+    }
+
+    /// <summary>
     /// この端末の結果は 100 件までにし、古いものから消すことを確かめます。
     /// </summary>
     [Fact]

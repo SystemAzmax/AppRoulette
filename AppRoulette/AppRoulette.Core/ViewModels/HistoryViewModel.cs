@@ -15,7 +15,15 @@ namespace AppRoulette.ViewModels;
 /// <param name="SpunAtText">
 /// 回した日時（この PC の時刻で、表示言語の書き方）。
 /// </param>
-public sealed record HistoryEntry(Guid Id, string Label, string SpunAtText);
+/// <param name="DeviceText">
+/// 回した端末（「この PC」「iPhone」「Windows」など）。
+/// 同期の履歴ファイルにあるのは端末の種類だけで、名前は無い。
+/// </param>
+public sealed record HistoryEntry(
+    Guid Id,
+    string Label,
+    string SpunAtText,
+    string DeviceText);
 
 /// <summary>
 /// 履歴の画面の状態を持つ ViewModel。
@@ -302,6 +310,18 @@ public class HistoryViewModel : ObservableObject
             liveRouletteIds);
         HasAnyResults = merged.Count > 0;
 
+        // 結果の ID から、回した端末の種類を引けるようにする（自分の結果は入れない）
+        var otherKinds = new Dictionary<Guid, SyncDeviceKind>();
+        foreach (var file in _otherDeviceFiles
+            .Where(file => file.DeviceId != ownDeviceId))
+        {
+            foreach (var result in file.Results)
+            {
+                otherKinds.TryAdd(result.Id, file.DeviceKind);
+            }
+        }
+
+        var ownIds = _ownResults.Select(result => result.Id).ToHashSet();
         var culture = CultureInfo.GetCultureInfo(
             AppLanguage.ResourceLanguageTag());
         Entries = new ObservableCollection<HistoryEntry>(merged
@@ -309,8 +329,30 @@ public class HistoryViewModel : ObservableObject
             .Select(result => new HistoryEntry(
                 result.Id,
                 result.Label,
-                FormatSpunAt(result.SpunAt, culture))));
+                FormatSpunAt(result.SpunAt, culture),
+                DeviceText(
+                    !ownIds.Contains(result.Id)
+                    && otherKinds.TryGetValue(result.Id, out var kind)
+                        ? kind
+                        : null))));
     }
+
+    /// <summary>
+    /// 回した端末の名前を返します。
+    /// </summary>
+    /// <param name="kind">
+    /// ほかの端末の種類。この PC で回した結果は <c>null</c>。
+    /// </param>
+    /// <returns>表示する端末の名前。</returns>
+    private static string DeviceText(SyncDeviceKind? kind) => kind switch
+    {
+        null => CoreStrings.History_Device_ThisPC,
+        SyncDeviceKind.Phone => CoreStrings.History_Device_Phone,
+        SyncDeviceKind.Pad => CoreStrings.History_Device_Pad,
+        SyncDeviceKind.Watch => CoreStrings.History_Device_Watch,
+        SyncDeviceKind.Tv => CoreStrings.History_Device_Tv,
+        _ => CoreStrings.History_Device_Windows,
+    };
 
     /// <summary>
     /// 回した日時を、この PC の時刻にして、表示言語の書き方で表します。
