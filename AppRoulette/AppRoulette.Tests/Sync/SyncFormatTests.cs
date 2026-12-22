@@ -146,6 +146,48 @@ public class SyncFormatTests
     }
 
     /// <summary>
+    /// 履歴ファイルの <c>deviceKind</c> を端末の種類として読み、
+    /// 知らない値（今後足す <c>mac</c> など）や無い値は <c>phone</c> として読むことを検証します（2.3）。
+    /// </summary>
+    /// <param name="kindJson">ファイルに書く <c>deviceKind</c> の値（JSON）。無い場合は <c>null</c>。</param>
+    /// <param name="expected">期待する端末の種類。</param>
+    [Theory]
+    [InlineData("\"phone\"", SyncDeviceKind.Phone)]
+    [InlineData("\"pad\"", SyncDeviceKind.Pad)]
+    [InlineData("\"watch\"", SyncDeviceKind.Watch)]
+    [InlineData("\"tv\"", SyncDeviceKind.Tv)]
+    [InlineData("\"windows\"", SyncDeviceKind.Windows)]
+    [InlineData("\"TV\"", SyncDeviceKind.Tv)]
+    [InlineData("\"mac\"", SyncDeviceKind.Phone)]
+    [InlineData("\"\"", SyncDeviceKind.Phone)]
+    [InlineData(null, SyncDeviceKind.Phone)]
+    public void DecodeHistory_deviceKind_端末の種類として読む(
+        string? kindJson,
+        SyncDeviceKind expected)
+    {
+        // Arrange
+        var kindMember = kindJson is null ? string.Empty : $"\"deviceKind\": {kindJson}, ";
+        var json = $$"""
+            {
+              "formatVersion": 1, "deviceID": "{{DEVICE_ID}}", {{kindMember}}
+              "results": [
+                { "id": "{{ITEM_ID_2}}", "rouletteID": "{{ROULETTE_ID}}",
+                  "itemID": "{{ITEM_ID_1}}", "label": "A",
+                  "spunAt": "2026-12-21T12:33:35.947Z" }
+              ]
+            }
+            """;
+
+        // Act
+        var file = SyncFormat.DecodeHistory(Encoding.UTF8.GetBytes(json));
+
+        // Assert
+        Assert.Equal(Guid.Parse(DEVICE_ID), file.DeviceId);
+        Assert.Equal(expected, file.DeviceKind);
+        Assert.Single(file.Results);
+    }
+
+    /// <summary>
     /// 決まった名前（UUID.json）のファイルだけ ID を返し、
     /// 一時ファイルや競合のコピーは飛ばすことを検証します。
     /// </summary>
