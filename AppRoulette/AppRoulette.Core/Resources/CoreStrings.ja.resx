@@ -362,6 +362,10 @@
     <value>Windows</value>
     <comment>履歴の、ほかの Windows の PC で回した結果に添える端末の名前</comment>
   </data>
+  <data name="History_Device_Web" xml:space="preserve">
+    <value>Web</value>
+    <comment>履歴の、Web 版（ブラウザー）で回した結果に添える端末の名前</comment>
+  </data>
   <data name="History_FootnoteFormat" xml:space="preserve">
     <value>すべてのリストを合わせて、新しいものから {0} 件まで残します。</value>
     <comment>{0}：残す件数</comment>

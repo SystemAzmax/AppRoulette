@@ -19,6 +19,9 @@ public enum SyncDeviceKind
 
     /// <summary>Windows の PC。</summary>
     Windows,
+
+    /// <summary>Web 版（ブラウザー）。</summary>
+    Web,
 }
 
 /// <summary>

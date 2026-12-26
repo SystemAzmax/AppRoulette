@@ -157,6 +157,7 @@ public class SyncFormatTests
     [InlineData("\"watch\"", SyncDeviceKind.Watch)]
     [InlineData("\"tv\"", SyncDeviceKind.Tv)]
     [InlineData("\"windows\"", SyncDeviceKind.Windows)]
+    [InlineData("\"web\"", SyncDeviceKind.Web)]
     [InlineData("\"TV\"", SyncDeviceKind.Tv)]
     [InlineData("\"mac\"", SyncDeviceKind.Phone)]
     [InlineData("\"\"", SyncDeviceKind.Phone)]

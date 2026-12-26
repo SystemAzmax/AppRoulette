@@ -75,6 +75,7 @@ public static class SyncFormat
             [SyncDeviceKind.Watch] = "watch",
             [SyncDeviceKind.Tv] = "tv",
             [SyncDeviceKind.Windows] = "windows",
+            [SyncDeviceKind.Web] = "web",
         };
 
     // ---------------------------------------------------------------

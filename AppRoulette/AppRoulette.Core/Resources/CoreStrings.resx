@@ -362,6 +362,10 @@
     <value>Windows</value>
     <comment>Device name shown with results spun on another Windows PC in the history</comment>
   </data>
+  <data name="History_Device_Web" xml:space="preserve">
+    <value>Web</value>
+    <comment>Device name shown with results spun in the web version in the history</comment>
+  </data>
   <data name="History_FootnoteFormat" xml:space="preserve">
     <value>Up to {0} recent spins are kept across all lists.</value>
     <comment>{0}：残す件数</comment>
