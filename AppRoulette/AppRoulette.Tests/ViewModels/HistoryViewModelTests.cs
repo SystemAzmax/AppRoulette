@@ -165,8 +165,8 @@ public class HistoryViewModelTests
     /// <param name="cultureName">表示言語。</param>
     /// <param name="expected">期待する表示（新しい順）。</param>
     [Theory]
-    [InlineData("ja-JP", "Web|Apple TV|Apple Watch|Windows|iPad|iPhone|この PC")]
-    [InlineData("en-US", "Web|Apple TV|Apple Watch|Windows|iPad|iPhone|This PC")]
+    [InlineData("ja-JP", "Mac|Web|Apple TV|Apple Watch|Windows|iPad|iPhone|この PC")]
+    [InlineData("en-US", "Mac|Web|Apple TV|Apple Watch|Windows|iPad|iPhone|This PC")]
     public async Task Refresh_回した端末を表す(
         string cultureName,
         string expected)
@@ -189,6 +189,8 @@ public class HistoryViewModelTests
                 Guid.NewGuid(), SyncDeviceKind.Tv, new[] { Result(LIST_A, 5) }),
             new SyncHistoryFile(
                 Guid.NewGuid(), SyncDeviceKind.Web, new[] { Result(LIST_A, 6) }),
+            new SyncHistoryFile(
+                Guid.NewGuid(), SyncDeviceKind.Mac, new[] { Result(LIST_A, 7) }),
         });
 
         // Act

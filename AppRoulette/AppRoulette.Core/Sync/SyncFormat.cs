@@ -76,6 +76,7 @@ public static class SyncFormat
             [SyncDeviceKind.Tv] = "tv",
             [SyncDeviceKind.Windows] = "windows",
             [SyncDeviceKind.Web] = "web",
+            [SyncDeviceKind.Mac] = "mac",
         };
 
     // ---------------------------------------------------------------

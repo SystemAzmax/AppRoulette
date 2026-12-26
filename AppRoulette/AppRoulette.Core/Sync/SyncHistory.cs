@@ -22,6 +22,9 @@ public enum SyncDeviceKind
 
     /// <summary>Web 版（ブラウザー）。</summary>
     Web,
+
+    /// <summary>Mac 版。</summary>
+    Mac,
 }
 
 /// <summary>

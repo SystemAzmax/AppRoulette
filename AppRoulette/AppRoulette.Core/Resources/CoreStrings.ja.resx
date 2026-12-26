@@ -366,6 +366,10 @@
     <value>Web</value>
     <comment>履歴の、Web 版（ブラウザー）で回した結果に添える端末の名前</comment>
   </data>
+  <data name="History_Device_Mac" xml:space="preserve">
+    <value>Mac</value>
+    <comment>履歴の、Mac 版で回した結果に添える端末の名前</comment>
+  </data>
   <data name="History_FootnoteFormat" xml:space="preserve">
     <value>すべてのリストを合わせて、新しいものから {0} 件まで残します。</value>
     <comment>{0}：残す件数</comment>

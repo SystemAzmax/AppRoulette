@@ -158,8 +158,9 @@ public class SyncFormatTests
     [InlineData("\"tv\"", SyncDeviceKind.Tv)]
     [InlineData("\"windows\"", SyncDeviceKind.Windows)]
     [InlineData("\"web\"", SyncDeviceKind.Web)]
+    [InlineData("\"mac\"", SyncDeviceKind.Mac)]
     [InlineData("\"TV\"", SyncDeviceKind.Tv)]
-    [InlineData("\"mac\"", SyncDeviceKind.Phone)]
+    [InlineData("\"car\"", SyncDeviceKind.Phone)]
     [InlineData("\"\"", SyncDeviceKind.Phone)]
     [InlineData(null, SyncDeviceKind.Phone)]
     public void DecodeHistory_deviceKind_端末の種類として読む(

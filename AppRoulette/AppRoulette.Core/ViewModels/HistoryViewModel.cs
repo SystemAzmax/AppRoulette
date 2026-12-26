@@ -352,6 +352,7 @@ public class HistoryViewModel : ObservableObject
         SyncDeviceKind.Watch => CoreStrings.History_Device_Watch,
         SyncDeviceKind.Tv => CoreStrings.History_Device_Tv,
         SyncDeviceKind.Web => CoreStrings.History_Device_Web,
+        SyncDeviceKind.Mac => CoreStrings.History_Device_Mac,
         _ => CoreStrings.History_Device_Windows,
     };
 
