@@ -119,6 +119,60 @@ public sealed partial class MainViewModelSyncTests
     }
 
     /// <summary>
+    /// OneDrive のアプリのフォルダーが「Apps」から「アプリ」に替わると、始め方（3.3）から同期し直し、
+    /// 「Apps」と同期していたリストを「ほかの端末で消された」と扱わないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SyncAllCommand_OneDriveのフォルダーが替わった場合_始め方から同期し直してデータを残す()
+    {
+        // Arrange：1.4.0 と同じく「Apps」と 2 回同期し、見たことがある ID を覚える
+        var resolver = new FakeSyncLocationResolver();
+        resolver.Set(
+            SyncTarget.OneDrive,
+            new SyncLocation(new SyncFolder(_folderPath), SyncLocationIssue.None, "Apps"));
+        var sut = await CreateSelectableSutAsync(resolver);
+        await sut.SyncAllCommand.ExecuteAsync(null);
+        await sut.SyncAllCommand.ExecuteAsync(null);
+        Assert.Equal(LOCAL_COUNT, _state.State.Bookkeeping.SeenIds.Count);
+        Assert.Equal(0, _dialog.ChooseCallCount);
+
+        // 「アプリ」には、Web 版のルーレットが 1 件ある
+        var localizedPath = Path.Combine(
+            Path.GetDirectoryName(_folderPath)!, "アプリ", "AppRoulette", "sync");
+        var localized = new SyncFolder(localizedPath);
+        await localized.PrepareAsync();
+        var remote = new SyncRoulette
+        {
+            Id = Guid.NewGuid(),
+            Name = "Web のリスト",
+            SortOrder = LOCAL_COUNT,
+            CreatedAt = LATER,
+            UpdatedAt = LATER,
+            UpdatedBy = OTHER_DEVICE_ID,
+            Items = [new SyncRouletteItem(Guid.NewGuid(), "グー", 1, true)],
+        };
+        await localized.WriteRouletteAsync(remote);
+        resolver.Set(
+            SyncTarget.OneDrive,
+            new SyncLocation(new SyncFolder(localizedPath), SyncLocationIssue.None, "アプリ"));
+        _dialog.ChooseResults.Enqueue(0); // 合わせる
+
+        // Act：替わったあとの同期と、その次の同期
+        await sut.SyncAllCommand.ExecuteAsync(null);
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert：始め方を聞くのは一度だけで、どちらのリストも残る
+        Assert.Equal(1, _dialog.ChooseCallCount);
+        Assert.Equal("アプリ", _state.State.OneDriveFolderName);
+        Assert.Empty(_state.State.Bookkeeping.PendingIds);
+        Assert.Equal(LOCAL_COUNT + 1, sut.GroupList.Count);
+        Assert.Contains(sut.GroupList, g => g.Uuid == remote.Id);
+        var written = await localized.ReadRoulettesAsync();
+        Assert.Equal(LOCAL_COUNT + 1, written.Records.Count);
+        Assert.Equal("同期済み", sut.SyncStatusText);
+    }
+
+    /// <summary>
     /// 同期先から同期フォルダーを求めるフェイク。決めておいた結果を返します。
     /// </summary>
     private sealed class FakeSyncLocationResolver : ISyncLocationResolver

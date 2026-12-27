@@ -109,6 +109,33 @@ public class SyncDeviceStateStoreTests : IDisposable
     }
 
     /// <summary>
+    /// 同期した OneDrive のフォルダーの名前を保存して読み直せること、
+    /// 覚えていないファイル（1.4.0 まで）では「Apps」になることを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SaveAsync_OneDriveのフォルダーの名前を保存した場合_読み直せる()
+    {
+        // Arrange
+        var store = CreateStore(THIS_MACHINE);
+        var state = await store.LoadAsync();
+        state.OneDriveFolderName = "アプリ";
+
+        // Act
+        await store.SaveAsync(state);
+        var loaded = await CreateStore(THIS_MACHINE).LoadAsync();
+        var json = System.Text.Json.Nodes.JsonNode.Parse(
+            await File.ReadAllTextAsync(FilePath))!.AsObject();
+        Assert.True(json.Remove("oneDriveFolder"));
+        await File.WriteAllTextAsync(FilePath, json.ToJsonString());
+        var old = await CreateStore(THIS_MACHINE).LoadAsync();
+
+        // Assert
+        Assert.Equal("アプリ", loaded.OneDriveFolderName);
+        Assert.Equal("Apps", old.OneDriveFolderName);
+        Assert.Equal(state.DeviceId, old.DeviceId);
+    }
+
+    /// <summary>
     /// 別の PC から移ってきたファイルでは、新しい ID を作り、覚えた ID も捨てることを確かめます。
     /// 2 台が同じ履歴ファイルを書かないようにするためです。
     /// </summary>

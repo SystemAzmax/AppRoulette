@@ -89,6 +89,9 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
                         StringComparison.OrdinalIgnoreCase)
                     ? SyncTarget.ICloudDrive
                     : SyncTarget.OneDrive,
+                OneDriveFolderName = string.IsNullOrEmpty(file.OneDriveFolder)
+                    ? OneDriveSyncLocation.DEFAULT_PARENT_NAME
+                    : file.OneDriveFolder,
                 LastSyncedAt =
                     SyncTimestamp.TryParse(file.LastSyncedAt, out var last)
                     ? last
@@ -126,6 +129,7 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
             SyncTarget = state.Target == SyncTarget.ICloudDrive
                 ? ICLOUD_DRIVE_TARGET_TEXT
                 : ONEDRIVE_TARGET_TEXT,
+            OneDriveFolder = state.OneDriveFolderName,
             LastSyncedAt = state.LastSyncedAt is { } last
                 ? SyncTimestamp.Format(last)
                 : null,
@@ -216,6 +220,9 @@ public sealed class SyncDeviceStateStore : ISyncDeviceStateStore
 
         [JsonPropertyName("syncTarget")]
         public string? SyncTarget { get; set; }
+
+        [JsonPropertyName("oneDriveFolder")]
+        public string? OneDriveFolder { get; set; }
 
         [JsonPropertyName("lastSyncedAt")]
         public string? LastSyncedAt { get; set; }

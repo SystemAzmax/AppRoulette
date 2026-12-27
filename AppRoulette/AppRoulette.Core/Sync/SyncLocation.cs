@@ -1,3 +1,5 @@
+using AppRoulette.Services;
+
 namespace AppRoulette.Sync;
 
 /// <summary>
@@ -26,7 +28,14 @@ public enum SyncLocationIssue
 /// </summary>
 /// <param name="Folder">同期フォルダー。使えないときは <c>null</c>。</param>
 /// <param name="Issue">使えないわけ。</param>
-public sealed record SyncLocation(SyncFolder? Folder, SyncLocationIssue Issue);
+/// <param name="OneDriveFolderName">
+/// 同期フォルダーがある、OneDrive のすぐ下のフォルダーの名前（「Apps」「アプリ」など）。
+/// OneDrive でなければ <c>null</c>。
+/// </param>
+public sealed record SyncLocation(
+    SyncFolder? Folder,
+    SyncLocationIssue Issue,
+    string? OneDriveFolderName = null);
 
 /// <summary>
 /// 同期先から、同期フォルダーを求めます。
@@ -48,12 +57,32 @@ public interface ISyncLocationResolver
 /// </summary>
 public sealed class SyncLocationResolver : ISyncLocationResolver
 {
+    private readonly Func<string?> _oneDriveFolderProvider;
+
     private SyncFolder? _lastFolder;
+
+    /// <summary>
+    /// この PC の OneDrive を使って初期化します。
+    /// </summary>
+    public SyncLocationResolver()
+        : this(OneDriveSyncLocation.DetectOneDriveFolder)
+    {
+    }
+
+    /// <summary>
+    /// OneDrive のフォルダーの求め方を指定して初期化します。
+    /// </summary>
+    /// <param name="oneDriveFolderProvider">
+    /// OneDrive のフォルダーのパスを返す処理（無ければ <c>null</c>）。
+    /// </param>
+    public SyncLocationResolver(Func<string?> oneDriveFolderProvider) =>
+        _oneDriveFolderProvider = oneDriveFolderProvider;
 
     /// <inheritdoc />
     public SyncLocation Resolve(SyncTarget target)
     {
         string path;
+        string? oneDriveFolderName = null;
         if (target == SyncTarget.ICloudDrive)
         {
             var drive = ICloudDriveSyncLocation.DetectDriveFolder();
@@ -74,13 +103,15 @@ public sealed class SyncLocationResolver : ISyncLocationResolver
         }
         else
         {
-            var appFolder = OneDriveSyncLocation.DetectAppFolder();
+            var appFolder = FindOneDriveAppFolder();
             if (appFolder is null)
             {
                 return new SyncLocation(null, SyncLocationIssue.OneDriveNotFound);
             }
 
             path = OneDriveSyncLocation.SyncFolderPath(appFolder);
+            oneDriveFolderName = Path.GetFileName(
+                Path.GetDirectoryName(appFolder));
         }
 
         if (_lastFolder is null
@@ -92,6 +123,49 @@ public sealed class SyncLocationResolver : ISyncLocationResolver
             _lastFolder = new SyncFolder(path);
         }
 
-        return new SyncLocation(_lastFolder, SyncLocationIssue.None);
+        return new SyncLocation(
+            _lastFolder,
+            SyncLocationIssue.None,
+            oneDriveFolderName);
+    }
+
+    /// <summary>
+    /// OneDrive の中の、アプリのフォルダーを探します。
+    /// 一時的に調べられないときに別のフォルダーへ替わらないよう、
+    /// そのときは OneDrive が無いものとして、次の同期で調べ直します。
+    /// </summary>
+    /// <returns>アプリのフォルダーのパス。OneDrive が無ければ <c>null</c>。</returns>
+    private string? FindOneDriveAppFolder()
+    {
+        var oneDrive = _oneDriveFolderProvider();
+        if (string.IsNullOrEmpty(oneDrive) || !Directory.Exists(oneDrive))
+        {
+            return null;
+        }
+
+        try
+        {
+            // OneDrive の「バックアップ」で、OneDrive の中に置かれることがあるもの
+            return OneDriveSyncLocation.FindAppFolder(
+                oneDrive,
+                [
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.DesktopDirectory),
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.MyDocuments),
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.MyPictures),
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.MyMusic),
+                    Environment.GetFolderPath(
+                        Environment.SpecialFolder.MyVideos),
+                ]);
+        }
+        catch (Exception ex) when (ex is IOException
+            or UnauthorizedAccessException)
+        {
+            ApplicationLogger.LogError("OneDrive のフォルダーの確認", ex);
+            return null;
+        }
     }
 }

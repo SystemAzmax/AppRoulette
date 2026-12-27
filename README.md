@@ -159,7 +159,7 @@ GitHub Actions (`.github/workflows/build.yml`) also runs the tests, for example 
 | --- | --- |
 | Data (SQLite) | `%LOCALAPPDATA%\Packages\<package name>\LocalCache\Local\AppRoulette\roulette.db` |
 | Error log | `%LOCALAPPDATA%\Packages\<package name>\LocalState\logs\error.log` |
-| OneDrive sync | `%OneDrive%\Apps\AppRoulette\sync\` (`roulettes\<list ID>.json`, `history\<device ID>.json`, and so on) |
+| OneDrive sync | `%OneDrive%\Apps\AppRoulette\sync\` (the name of `Apps` may differ depending on the language; `roulettes\<list ID>.json`, `history\<device ID>.json`, and so on) |
 
 On a PC that used the earlier exe version (the version without a package), the data stays in `%LOCALAPPDATA%\AppRoulette\roulette.db` (see the [build guide](docs/BuildGuide.md), in Japanese).
 

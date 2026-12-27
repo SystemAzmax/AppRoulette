@@ -159,7 +159,7 @@ GitHub Actions（`.github/workflows/build.yml`）でも、`main` と `product*` 
 | --- | --- |
 | データ（SQLite） | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalCache\Local\AppRoulette\roulette.db` |
 | エラーのログ | `%LOCALAPPDATA%\Packages\<パッケージ名>\LocalState\logs\error.log` |
-| OneDrive 同期 | `%OneDrive%\Apps\AppRoulette\sync\`（`roulettes\<リストの ID>.json`、`history\<端末の ID>.json` など） |
+| OneDrive 同期 | `%OneDrive%\Apps\AppRoulette\sync\`（`Apps` は `アプリ` などになることがある。`roulettes\<リストの ID>.json`、`history\<端末の ID>.json` など） |
 
 以前の exe 版（パッケージなしの版）を使ったことがある PC では、データは `%LOCALAPPDATA%\AppRoulette\roulette.db` のままです（[ビルド方法](docs/BuildGuide.md)を参照）。
 

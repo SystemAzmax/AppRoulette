@@ -16,6 +16,13 @@ public sealed class SyncDeviceState
     /// <summary>同期先。覚えていなければ OneDrive。</summary>
     public SyncTarget Target { get; set; } = SyncTarget.OneDrive;
 
+    /// <summary>
+    /// 同期した OneDrive のすぐ下のフォルダーの名前（「Apps」「アプリ」など）。
+    /// 覚えていなければ、1.4.0 までが使っていた「Apps」。
+    /// </summary>
+    public string OneDriveFolderName { get; set; } =
+        OneDriveSyncLocation.DEFAULT_PARENT_NAME;
+
     /// <summary>最後に同期した日時。まだ同期していなければ <c>null</c>。</summary>
     public DateTimeOffset? LastSyncedAt { get; set; }
 

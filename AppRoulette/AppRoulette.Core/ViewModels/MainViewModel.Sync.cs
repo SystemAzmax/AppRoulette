@@ -6,7 +6,8 @@ using AppRoulette.Sync;
 namespace AppRoulette.ViewModels;
 
 /// <summary>
-/// 同期フォルダー（OneDrive の <c>Apps\AppRoulette\sync</c>、または
+/// 同期フォルダー（OneDrive の <c>Apps\AppRoulette\sync</c>。「Apps」は言語によって
+/// 「アプリ」などになる。または
 /// iCloud Drive の <c>iCloud~com~systemazmax~AppRoulette\sync</c>）との同期
 /// （<c>shared/sync-format.md</c> 3 章）。
 /// 同期のたびに、端末の中のリストと履歴を同期フォルダーのファイルと合わせ、
@@ -25,6 +26,12 @@ public partial class MainViewModel
     /// <see cref="_syncLocationResolver"/> があるときは、同期のたびに求め直します。
     /// </summary>
     private SyncFolder? _syncFolder;
+
+    /// <summary>
+    /// <see cref="_syncFolder"/> がある、OneDrive のすぐ下のフォルダーの名前。
+    /// OneDrive でなければ <c>null</c>。
+    /// </summary>
+    private string? _oneDriveFolderName;
 
     /// <summary>同期先から同期フォルダーを求める処理。同期先を選べないときは <c>null</c>。</summary>
     private readonly ISyncLocationResolver? _syncLocationResolver;
@@ -136,6 +143,7 @@ public partial class MainViewModel
 
         var location = _syncLocationResolver.Resolve(SyncTarget);
         _syncFolder = location.Folder;
+        _oneDriveFolderName = location.OneDriveFolderName;
         if (location.Folder is null)
         {
             SyncStatusText = location.Issue switch
@@ -175,28 +183,11 @@ public partial class MainViewModel
             }
 
             state.Target = target;
-            state.Bookkeeping = new SyncBookkeeping();
-            state.LastSyncedAt = null;
             _isSyncStartPostponed = false;
             _syncFolder = null;
             OnPropertyChanged(nameof(SyncTarget));
             SyncStatusText = CoreStrings.SyncStatus_Ready;
-
-            // 前の同期先で読んだ、ほかの端末の履歴は出さない
-            History.SetOtherDeviceFiles([]);
-            RefreshHistory();
-            if (_deviceStateStore is not null)
-            {
-                try
-                {
-                    await _deviceStateStore.SaveAsync(state);
-                }
-                catch (Exception ex)
-                {
-                    // 保存できなくても、この起動の間は選んだ同期先で動く
-                    ApplicationLogger.LogError("同期先の保存", ex);
-                }
-            }
+            await ForgetSyncedFolderAsync(state);
         }
         finally
         {
@@ -204,6 +195,61 @@ public partial class MainViewModel
         }
 
         await SyncWithFolderAsync(isUserRequest: true, asksAboutPending: true);
+    }
+
+    /// <summary>
+    /// OneDrive の同期フォルダーが、前に同期したときと違うフォルダーに替わっていたら
+    /// （「Apps」から「アプリ」など）、同期先を変えたときと同じく始め方（3.3）からやり直します。
+    /// そのまま合わせると、新しいフォルダーに無いリストを、ほかの端末で消されたものと扱うためです。
+    /// </summary>
+    /// <returns>確かめ終えたときに完了するタスク。</returns>
+    private async Task RestartIfOneDriveFolderChangedAsync()
+    {
+        var state = _syncState ??= new SyncDeviceState
+        {
+            DeviceId = _deviceId,
+        };
+        if (_oneDriveFolderName is not { } name
+            || string.Equals(
+                state.OneDriveFolderName,
+                name,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        state.OneDriveFolderName = name;
+        await ForgetSyncedFolderAsync(state);
+    }
+
+    /// <summary>
+    /// 前の同期フォルダーについて覚えている値（見たことがある ID・保留中の ID・
+    /// 最後に同期した日時）を空にして保存します（2.6）。端末の中のデータは消しません。
+    /// </summary>
+    /// <param name="state">端末の中に覚えている同期の値。</param>
+    /// <returns>保存し終えたときに完了するタスク。</returns>
+    private async Task ForgetSyncedFolderAsync(SyncDeviceState state)
+    {
+        state.Bookkeeping = new SyncBookkeeping();
+        state.LastSyncedAt = null;
+
+        // 前の同期フォルダーで読んだ、ほかの端末の履歴は出さない
+        History.SetOtherDeviceFiles([]);
+        RefreshHistory();
+        if (_deviceStateStore is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await _deviceStateStore.SaveAsync(state);
+        }
+        catch (Exception ex)
+        {
+            // 保存できなくても、この起動の間は新しい同期フォルダーで動く
+            ApplicationLogger.LogError("同期先の保存", ex);
+        }
     }
 
     /// <summary>
@@ -292,6 +338,7 @@ public partial class MainViewModel
                     break;
                 }
 
+                await RestartIfOneDriveFolderChangedAsync();
                 await SyncOnceAsync(folder, asks);
             }
             while (_isSyncRequestedWhileRunning && !_isSyncStartPostponed);

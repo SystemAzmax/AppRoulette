@@ -282,7 +282,7 @@ Sign in to the OneDrive app in Windows, and then restart AppRoulette.
 In the Start menu, right-click "AppRoulette" and choose "Uninstall".
 
 - Uninstalling deletes the lists and items, history, settings, and error logs saved on your PC.
-- Files in your OneDrive folder (`Apps\AppRoulette`) are not deleted. If you don't need them, delete them in File Explorer. Don't delete them if you keep syncing on your other PCs.
+- Files in your OneDrive folder (`Apps\AppRoulette`; the name of `Apps` may differ depending on your language) are not deleted. If you don't need them, delete them in File Explorer. Don't delete them if you keep syncing on your other PCs.
 - CSV files and backup files that you saved are not deleted.
 
 ## Contact
