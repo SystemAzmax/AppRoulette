@@ -2,6 +2,28 @@
 
 Microsoft Store の「このバージョンの新機能」（listingData の `ReleaseNotes`、1,500 文字まで）に入れる文面を、バージョンごとに残す。新しいバージョンを上に足す。各言語のコードブロックの中身を、そのまま貼り付ける。
 
+## 1.4.1
+
+### 日本語（ja-jp）
+
+```text
+【修正】
+・iPhone 版で先に OneDrive の同期を始めていると、この PC と同期しないことがある問題を修正しました。
+
+【OneDrive で同期している方へ】
+更新したあとに「同期の始め方」を聞かれることがあります。この PC と OneDrive の両方のリストを残すときは「合わせる」を選んでください。
+```
+
+### English (en-us)
+
+```text
+Fixes
+- Fixed an issue where this PC might not sync if you had started OneDrive sync on an iPhone first.
+
+If you sync with OneDrive
+After updating, you may be asked how to start syncing. To keep the lists on both this PC and OneDrive, choose "Merge".
+```
+
 ## 1.4.0
 
 ### 日本語（ja-jp）
