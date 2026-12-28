@@ -6,6 +6,8 @@
 
 「かんたんルーレット」は、項目を入れて回すだけのルーレットのアプリです。iPhone・iPad・Apple Watch・Apple TV 版と Windows 版があり、同期を使うと、どの端末でも同じルーレットを使えます。
 
+インストールせずにブラウザーで使える [Web 版](https://roulette.systemazmax.com/ja/) もあります。OneDrive の同期を使うと、Web 版でも同じルーレットを使えます。
+
 - 対応している端末: iPhone（iOS 18.0 以降）、iPad（iPadOS 18.0 以降）、Apple Watch（watchOS 11.0 以降。iPhone とペアリングして使います）、Apple TV（tvOS 18.0 以降。iPhone か iPad の本アプリといっしょに使います）
 - 対応している言語: 日本語、英語
 - プライバシーポリシー: [PrivacyPolicy-iOS.md](PrivacyPolicy-iOS.md)
@@ -90,6 +92,8 @@ Apple Watch は、ペアリングしている iPhone を通して同期します
 ## English
 
 AppRoulette is a simple spinning wheel app: add your choices and spin. It's available for iPhone, iPad, Apple Watch, Apple TV, and Windows, and with sync you can use the same roulettes on all of them.
+
+There is also a [web version](https://roulette.systemazmax.com/en/) that you can use in your browser without installing anything. With OneDrive sync, you can use the same roulettes there too.
 
 - Requirements: iPhone with iOS 18.0 or later, iPad with iPadOS 18.0 or later, Apple Watch with watchOS 11.0 or later (paired with an iPhone), Apple TV with tvOS 18.0 or later (used together with the app on your iPhone or iPad)
 - Languages: English, Japanese

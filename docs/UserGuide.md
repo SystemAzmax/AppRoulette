@@ -6,6 +6,8 @@ AppRoulette spins a roulette wheel to pick one item from the items you register.
 You can make some items more likely to be picked (weights), and leave picked items out of later draws.
 The results of your spins are kept in a history.
 
+There is also a [web version](https://roulette.systemazmax.com/en/) that you can use in your browser without installing anything. With OneDrive sync, you can use the same lists there too.
+
 The app is shown in Japanese when the Windows display language is Japanese, and in English otherwise. This guide uses the English labels.
 Windows shows the app as "AppRoulette" when the display language is not Japanese, and as "かんたんルーレット" when it is Japanese.
 
