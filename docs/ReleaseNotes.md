@@ -2,6 +2,30 @@
 
 Microsoft Store の「このバージョンの新機能」（listingData の `ReleaseNotes`、1,500 文字まで）に入れる文面を、バージョンごとに残す。新しいバージョンを上に足す。各言語のコードブロックの中身を、そのまま貼り付ける。
 
+## 1.4.2
+
+### 日本語（ja-jp）
+
+```text
+【修正】
+・「1,000円」のようにカンマのある名前のアイテムが、「テキスト」タブでの編集や CSV の読み込みで、名前が途中で切れたり Weight が変わったりする問題を修正しました。
+・Excel で保存し直した CSV ファイルの、引用符で囲まれた名前を正しく読み込めるようにしました。
+
+【すでに名前が変わってしまったアイテムがある方へ】
+更新しても元の名前には戻りません。お手数ですが、名前と Weight を入力し直してください。
+```
+
+### English (en-us)
+
+```text
+Fixes
+- Fixed an issue where items with a comma in the name, such as "Tokyo, Japan", could have their name cut off or their weight changed when you edited the Text tab or imported a CSV file.
+- Names in quotation marks in CSV files saved again from Excel are now read correctly.
+
+If an item's name has already changed
+Updating doesn't restore the original name. Please enter the name and weight again.
+```
+
 ## 1.4.1
 
 ### 日本語（ja-jp）

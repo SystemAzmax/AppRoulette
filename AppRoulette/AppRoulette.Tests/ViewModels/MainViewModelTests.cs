@@ -609,6 +609,52 @@ public class MainViewModelTests
         Assert.Equal(2, sut.ItemCount);
     }
 
+    [Theory]
+    [InlineData("1,000円,3", "1,000円", 3)]
+    [InlineData("\"1,000円\",3", "1,000円", 3)]
+    [InlineData("\"1,000円\",3,", "1,000円", 3)]
+    [InlineData("\"1,000円\"", "1,000円", 1)]
+    [InlineData("\"a\",\"3\"", "a", 3)]
+    [InlineData("\"a\",3,メモ", "a", 3)]
+    [InlineData("\"\"\"特\"\"盛, 大\",2", "\"特\"盛, 大", 2)]
+    [InlineData("\"A\", \"B\",3", "\"A\", \"B\"", 3)]
+    [InlineData("\"A\"セット,3", "\"A\"セット", 3)]
+    [InlineData("a,3,", "a", 3)]
+    [InlineData("a,3, ,", "a", 3)]
+    [InlineData("a,,", "a", 1)]
+    public async Task ImportItemsFromCsvAsync_引用符や余った列がある行_名前と重みを読み取る(
+        string line,
+        string expectedName,
+        int expectedWeight)
+    {
+        // Arrange
+        var sut = CreateSut();
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Act
+        await sut.ImportItemsFromCsvAsync(line);
+
+        // Assert
+        var item = Assert.Single(sut.SelectedGroup!.Items);
+        Assert.Equal(expectedName, item.Name);
+        Assert.Equal(expectedWeight, item.Weight);
+    }
+
+    [Fact]
+    public async Task ImportItemsFromCsvAsync_見出しや空の行に余った列がある場合_除いて読み込む()
+    {
+        // Arrange
+        var sut = CreateSut();
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Act
+        await sut.ImportItemsFromCsvAsync(
+            "アイテム名,Weight,\r\nカレー,2,\r\n,,\r\n1,000円,3\r\n");
+
+        // Assert
+        Assert.Equal("カレー,2\n1,000円,3", sut.ItemsText);
+    }
+
     [Fact]
     public async Task ImportItemsFromCsvAsync_既存アイテムがありキャンセルした場合_置き換えない()
     {
@@ -1238,8 +1284,35 @@ public class MainViewModelTests
 
         // Assert
         Assert.Equal(2, result.Count);
+        Assert.Equal("アイテムA,abc", result[0].Name); // 名前の一部とみなす
         Assert.Equal(1, result[0].Weight); // 非数値なため1
         Assert.Equal(5, result[1].Weight);
+    }
+
+    [Theory]
+    [InlineData("1,000円,3", "1,000円", 3)]
+    [InlineData("Tokyo, Japan", "Tokyo, Japan", 1)]
+    [InlineData("a,2.5", "a,2.5", 1)]
+    [InlineData("a,4,5", "a,4", 5)]
+    [InlineData("a,,2", "a,", 2)]
+    [InlineData("a,", "a", 1)]
+    [InlineData("a, +4 ", "a", 4)]
+    [InlineData("a,-3", "a", 1)]
+    [InlineData("a,99999999999", "a", 1)]
+    [InlineData("a,-99999999999", "a", 1)]
+    [InlineData("1,000", "1", 1)]
+    public void ParseItems_カンマを含む行_最後のカンマのあとが整数のときだけ重みとして読む(
+        string line,
+        string expectedName,
+        int expectedWeight)
+    {
+        // Act
+        var result = MainViewModel.ParseItems(line);
+
+        // Assert
+        var item = Assert.Single(result);
+        Assert.Equal(expectedName, item.Name);
+        Assert.Equal(expectedWeight, item.Weight);
     }
 
     [Fact]
@@ -1680,6 +1753,44 @@ public class MainViewModelTests
         Assert.Equal(expected, sut.EditableItems.Select(item => item.IsEnabled));
         Assert.Equal(3, sut.SelectedGroup.Items[1].Weight);
         Assert.Equal(expected, restartedSut.SelectedGroup!.Items.Select(item => item.IsEnabled));
+    }
+
+    [Fact]
+    public async Task ItemsText_行を足した場合_カンマのある名前のアイテムは変わらない()
+    {
+        // Arrange
+        var fakeRepo = new FakeItemRepository();
+        fakeRepo.InitializeWithItems(new List<Item>
+        {
+            new("1,000円", weight: 3, groupId: 1) { IsEnabled = false },
+            new("2,000", weight: 2, groupId: 1),
+            new("Tokyo, Japan", weight: 1, groupId: 1),
+        });
+        var sut = CreateSut(customRepository: fakeRepo);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        var expected = sut.SelectedGroup!.Items
+            .Select(item => (item.Name, item.Weight, item.IsEnabled, item.Uuid))
+            .ToList();
+
+        // Act
+        sut.ItemsText += "\nアイテムD";
+        await WaitForAutoSaveAsync(sut);
+
+        var restartedSut = CreateSut(customRepository: fakeRepo);
+        await restartedSut.InitializeCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("1,000円", expected[0].Name);
+        Assert.False(expected[0].IsEnabled);
+        Assert.Equal(4, sut.SelectedGroup.Items.Count);
+        Assert.Equal(
+            expected,
+            sut.SelectedGroup.Items.Take(3).Select(
+                item => (item.Name, item.Weight, item.IsEnabled, item.Uuid)));
+        Assert.Equal(
+            expected,
+            restartedSut.SelectedGroup!.Items.Take(3).Select(
+                item => (item.Name, item.Weight, item.IsEnabled, item.Uuid)));
     }
 
     [Fact]

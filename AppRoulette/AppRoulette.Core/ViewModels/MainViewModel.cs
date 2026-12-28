@@ -8,6 +8,7 @@ using System.Collections.Specialized;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Threading;
 
 namespace AppRoulette.ViewModels;
@@ -2273,38 +2274,122 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// 改行区切りのテキストをアイテムリストに変換します。
-    /// CSV形式（アイテム名,Weight）に対応しており、Weightが省略された場合はデフォルト値1を使用します。
-    /// 
-    /// 形式例：
-    /// - "アイテムA" → Weight=1
-    /// - "アイテムA,5" → Weight=5
-    /// - "アイテムA,3\nアイテムB,1" → 複数アイテム
+    /// 空の行は飛ばし、各行を「アイテム名,Weight」の形式として読みます。
+    /// 読み方は <see cref="ParseItemLine"/> を参照してください。
     /// </summary>
     /// <param name="text">変換元テキスト。</param>
     /// <returns>アイテムリスト。</returns>
     public static List<RouletteItem> ParseItems(string text) =>
         text.Split('\n', StringSplitOptions.RemoveEmptyEntries)
-            .Select(line => line.TrimEnd('\r').Trim())
-            .Where(line => !string.IsNullOrWhiteSpace(line))
-            .Select(line =>
-            {
-                // CSV形式（名前,Weight）に解析
-                var parts = line.Split(',');
-                var name = parts[0].Trim();
-                var weight = 1; // デフォルト値
-
-                if (parts.Length > 1)
-                {
-                    if (int.TryParse(parts[1].Trim(), out var parsedWeight))
-                    {
-                        // Weight値を1～5の範囲に制限
-                        weight = Math.Max(1, Math.Min(5, parsedWeight));
-                    }
-                }
-
-                return new RouletteItem(name) { Weight = weight };
-            })
+            .Select(line => line.Trim())
+            .Where(line => line.Length > 0)
+            .Select(ParseItemLine)
             .ToList();
+
+    /// <summary>
+    /// 1 行をアイテムに変換します。
+    /// 名前にカンマがあっても壊れないよう、最後のカンマのあとが
+    /// 整数のときだけ Weight として読み、1～5 に収めます。
+    /// 整数でなければ、行全体を名前、Weight を 1 とします。
+    /// カンマで終わる行は、Weight の書きかけとみなします。
+    ///
+    /// 形式例：
+    /// - "アイテムA" → Weight=1
+    /// - "アイテムA,5" → Weight=5
+    /// - "1,000円,3" → 名前は "1,000円"、Weight=3
+    /// - "Tokyo, Japan" → 名前は "Tokyo, Japan"、Weight=1
+    /// - "アイテムA," → 名前は "アイテムA"、Weight=1
+    /// </summary>
+    /// <param name="line">前後の空白を除いた、空でない行。</param>
+    /// <returns>変換したアイテム。</returns>
+    private static RouletteItem ParseItemLine(string line)
+    {
+        var comma = line.LastIndexOf(',');
+        var weight = comma < 0 ? null : ParseWeight(line[(comma + 1)..]);
+        return weight is null
+            ? new RouletteItem(line)
+            : new RouletteItem(line[..comma].Trim()) { Weight = weight.Value };
+    }
+
+    /// <summary>
+    /// CSV の 1 行をアイテムに変換します。
+    /// Excel などが、カンマのある名前を引用符で囲んで
+    /// 「"1,000円",3」と保存した行は、引用符を外して読みます。
+    /// 引用符で囲んだ名前の次の列が整数でも空でもない行と、
+    /// 引用符で囲んでいない行は、<see cref="ParseItemLine"/> で読みます。
+    /// </summary>
+    /// <param name="line">余った列を除いた、空でない行。</param>
+    /// <returns>変換したアイテム。</returns>
+    private static RouletteItem ParseCsvLine(string line)
+    {
+        var match = QuotedCsvLineRegex().Match(line);
+        var weight = match.Success
+            ? ParseWeight(match.Groups["weight"].Value.Trim().Trim('"'))
+            : null;
+        if (weight is null)
+        {
+            return ParseItemLine(line);
+        }
+
+        var name = match.Groups["name"].Value.Replace("\"\"", "\"").Trim();
+        return new RouletteItem(name) { Weight = weight.Value };
+    }
+
+    /// <summary>
+    /// CSV の行から、前後の空白と、行末の余った空の列を除きます。
+    /// Excel などは、列の数をそろえるために「a,3,」のように
+    /// カンマを足して保存することがあります。
+    /// </summary>
+    /// <param name="line">CSV の行。</param>
+    /// <returns>余った列を除いた行。</returns>
+    private static string TrimCsvLine(string line)
+    {
+        var text = line.Trim();
+        while (text.EndsWith(','))
+        {
+            text = text[..^1].TrimEnd();
+        }
+
+        return text;
+    }
+
+    /// <summary>
+    /// 文字列を Weight として読みます。
+    /// 空や、32 ビットに収まらない整数は、既定の 1 とします。
+    /// 1～5 に収めるのは <see cref="RouletteItem.Weight"/> が行います。
+    /// </summary>
+    /// <param name="text">Weight の文字列。</param>
+    /// <returns>読んだ値。整数でも空でもなければ <c>null</c>。</returns>
+    private static int? ParseWeight(string text)
+    {
+        var weightText = text.Trim();
+        if (!WeightTextRegex().IsMatch(weightText))
+        {
+            return null;
+        }
+
+        return int.TryParse(
+            weightText,
+            NumberStyles.AllowLeadingSign,
+            CultureInfo.InvariantCulture,
+            out var weight) ? weight : 1;
+    }
+
+    /// <summary>
+    /// Weight として読む文字列（整数か空）に一致する正規表現を返します。
+    /// </summary>
+    /// <returns>正規表現。</returns>
+    [GeneratedRegex(@"\A([+-]?[0-9]+)?\z")]
+    private static partial Regex WeightTextRegex();
+
+    /// <summary>
+    /// 名前を引用符で囲んだ CSV の行に一致する正規表現を返します。
+    /// 名前の中の引用符は、2 つ重ねて書かれているものとします。
+    /// </summary>
+    /// <returns>正規表現。</returns>
+    [GeneratedRegex(
+        "\\A\"(?<name>(?:[^\"]|\"\")*)\"\\s*(?:,(?<weight>[^,]*).*)?\\z")]
+    private static partial Regex QuotedCsvLineRegex();
 
     /// <summary>
     /// アイテムリストを改行区切りのCSV形式テキストに変換します。
@@ -2364,9 +2449,13 @@ public partial class MainViewModel : ObservableObject
             .TrimStart('﻿')
             .Replace("\r\n", "\n")
             .Replace("\r", "\n");
-        var lines = normalized.Split('\n');
-        var startIndex = lines.Length > 0 && IsCsvHeader(lines[0]) ? 1 : 0;
-        var parsedItems = ParseItems(string.Join('\n', lines.Skip(startIndex)));
+        var lines = normalized.Split('\n').Select(TrimCsvLine).ToList();
+        var startIndex = IsCsvHeader(lines[0]) ? 1 : 0;
+        var parsedItems = lines
+            .Skip(startIndex)
+            .Where(line => line.Length > 0)
+            .Select(ParseCsvLine)
+            .ToList();
 
         if (parsedItems.Count == 0)
         {
