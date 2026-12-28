@@ -5,7 +5,7 @@
 ## 日本語
 
 制定日: 2026 年 10 月 29 日  
-改定日: 2026 年 12 月 17 日
+改定日: 2026 年 12 月 28 日
 
 SystemAzmax（以下「開発者」）は、Windows 用アプリ「かんたんルーレット」（英語名: AppRoulette、以下「本アプリ」）における
 利用者の情報の取り扱いについて、次のとおり定めます。
@@ -34,6 +34,7 @@ Microsoft Store からインストールした場合、これらの情報は、�
 利用者の PC で OneDrive が設定されている場合、本アプリは、リストとアイテム、回した結果の履歴を、
 利用者の OneDrive フォルダー（`Apps\AppRoulette`）にファイルとして保存します。
 ほかの端末で同じ内容を表示するためです。
+`Apps` の部分は、OneDrive の言語などによって `アプリ` など別の名前になることがあります。
 ファイルには、変更したり回したりした端末の ID（ランダムに作ったもの）と、端末の種類（Windows など）も含まれます。
 利用者の名前や PC の名前は含まれません。効果音などの設定は同期しません。
 これらのファイルは、OneDrive のアプリによって利用者自身の OneDrive に同期されます。
@@ -63,7 +64,7 @@ Windows や Microsoft Store など、Microsoft の製品やサービスが扱う
 ## English
 
 Effective date: October 29, 2026  
-Last updated: December 17, 2026
+Last updated: December 28, 2026
 
 This privacy policy describes how SystemAzmax (the "developer") handles user information
 in AppRoulette (Japanese name: かんたんルーレット; the "app"), an app for Windows.
@@ -91,6 +92,7 @@ If you installed the app from the Microsoft Store, this information is deleted w
 
 If OneDrive is set up on your PC, the app saves your lists, items, and the history of spin results as files
 in your OneDrive folder (`Apps\AppRoulette`), so that your other devices show the same data.
+The `Apps` folder may have a different name, depending on your OneDrive language, for example.
 The files also contain the randomly generated ID of the device that made each change or spin,
 and the type of device (such as Windows). They don't contain your name or your PC's name.
 Settings such as sound effects aren't synced.

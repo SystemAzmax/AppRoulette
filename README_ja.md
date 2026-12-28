@@ -191,7 +191,9 @@ GitHub Actions（`.github/workflows/build.yml`）でも、`main` と `product*` 
 
 ## ライセンス
 
-[ライセンス情報をここに記載してください]
+© 2026 SystemAzmax
+
+このリポジトリには、オープンソースのライセンスを設定していません。ソースコードは公開していますが、著作権は SystemAzmax が保有しています。
 
 使用しているソフトウェアのライセンスは、`AppRoulette/AppRoulette/ThirdPartyNotices.txt`（アプリの「ライセンス情報」ボタンでも開けます）を参照してください。
 

@@ -191,7 +191,9 @@ Contributions are welcome! Please follow the coding standards in [.github/copilo
 
 ## License
 
-[Add your license information here]
+© 2026 SystemAzmax
+
+This repository has no open source license. The source code is publicly available, but SystemAzmax retains the copyright.
 
 For the licenses of the software the app uses, see `AppRoulette/AppRoulette/ThirdPartyNotices.txt` (also opened by the "ライセンス情報" (License Information) button in the app).
 
