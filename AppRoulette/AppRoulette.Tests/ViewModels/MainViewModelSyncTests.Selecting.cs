@@ -30,6 +30,31 @@ public sealed partial class MainViewModelSyncTests
     }
 
     /// <summary>
+    /// ほかの端末が、リストを削除して、同期フォルダーに書いた状態にします。
+    /// </summary>
+    /// <param name="id">削除するリストの ID。</param>
+    private async Task DeleteOnOtherDeviceAsync(Guid id)
+    {
+        await OtherDevice().WriteRouletteAsync(new SyncDeletedRoulette
+        {
+            Id = id,
+            UpdatedAt = _time.GetUtcNow().AddMinutes(1),
+            UpdatedBy = OTHER_DEVICE_ID,
+        });
+        _time.Advance(TimeSpan.FromMinutes(2));
+    }
+
+    /// <summary>
+    /// ほかの端末が、一覧の先頭にリストを足して、同期フォルダーに書いた状態にします。
+    /// </summary>
+    private async Task AddListAtTopOnOtherDeviceAsync()
+    {
+        var added = await PutRemoteRouletteAsync("足したリスト");
+        await OtherDevice().WriteRouletteAsync(added with { SortOrder = -1 });
+        _time.Advance(TimeSpan.FromMinutes(1));
+    }
+
+    /// <summary>
     /// ほかの端末の並べ替えを取り込んで、画面のリストの選択が外れても、
     /// 同じリストを選んだままにすることを確かめます。
     /// </summary>
@@ -170,13 +195,7 @@ public sealed partial class MainViewModelSyncTests
         // Arrange
         var sut = await CreateSyncedSutAsync();
         var removedId = sut.SelectedGroup!.Uuid;
-        await OtherDevice().WriteRouletteAsync(new SyncDeletedRoulette
-        {
-            Id = removedId,
-            UpdatedAt = _time.GetUtcNow().AddMinutes(1),
-            UpdatedBy = OTHER_DEVICE_ID,
-        });
-        _time.Advance(TimeSpan.FromMinutes(2));
+        await DeleteOnOtherDeviceAsync(removedId);
         sut.GroupNameText = "仕事用";
 
         // Act
@@ -186,5 +205,56 @@ public sealed partial class MainViewModelSyncTests
         Assert.NotEqual(removedId, sut.SelectedGroup?.Uuid);
         Assert.Equal("Roulette2", sut.GroupNameText);
         Assert.False(sut.IsGroupNameUnsaved);
+    }
+
+    /// <summary>
+    /// リスト名を入力している間に、ほかの端末で足した別のリストが一覧の先頭に入り、
+    /// 画面のリストの選択が外れても、入力した文字を残すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SyncAllCommand_リスト名を入力中に別のリストが先頭に増えた場合_入力した文字を残す()
+    {
+        // Arrange
+        var sut = await CreateSyncedSutAsync();
+        var selected = sut.SelectedGroup;
+        FakeGroupComboBox.Attach(sut);
+        await AddListAtTopOnOtherDeviceAsync();
+        sut.GroupNameText = "仕事用";
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Same(selected, sut.SelectedGroup);
+        Assert.Equal($"2/{LOCAL_COUNT + 1}", sut.SelectedGroupPositionText);
+        Assert.Equal("仕事用", sut.GroupNameText);
+        Assert.True(sut.IsGroupNameUnsaved);
+    }
+
+    /// <summary>
+    /// 選んでいるリストが、ほかの端末で削除されたら、同じ位置のリストを、
+    /// 最後のリストだったときは新しい最後のリストを選ぶことを確かめます。
+    /// </summary>
+    /// <param name="index">選んでいるリストの位置（0 から）。</param>
+    /// <param name="expectedName">次に選ぶリストの名前。</param>
+    [Theory]
+    [InlineData(3, "Roulette5")]
+    [InlineData(LOCAL_COUNT - 1, "Roulette8")]
+    public async Task SyncAllCommand_選んでいるリストが消えた場合_同じ位置のリストを選ぶ(
+        int index,
+        string expectedName)
+    {
+        // Arrange
+        var sut = await CreateSyncedSutAsync();
+        sut.SelectedGroup = sut.GroupList[index];
+        await DeleteOnOtherDeviceAsync(sut.SelectedGroup.Uuid);
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal(LOCAL_COUNT - 1, sut.GroupList.Count);
+        Assert.Equal(expectedName, sut.SelectedGroup?.DisplayName);
+        Assert.Equal(expectedName, sut.GroupNameText);
     }
 }

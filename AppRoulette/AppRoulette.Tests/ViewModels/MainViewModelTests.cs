@@ -1228,6 +1228,34 @@ public class MainViewModelTests
         Assert.False(sut.IsGroupNameUnsaved);
     }
 
+    /// <summary>
+    /// 並べ替えで画面のリストの選択が外れても、「詳細」タブの行を作り直さず、
+    /// 選んでいる行を残すこと、そのあとでリストが選ばれなくなったら、
+    /// 行を消すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task MoveGroupDownCommand_画面の選択が外れる場合_行を作り直さない()
+    {
+        // Arrange
+        var sut = CreateSut(itemCountInGroup1: 3);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        FakeGroupComboBox.Attach(sut);
+        var rows = sut.EditableItems.ToList();
+        sut.SelectedEditableItem = rows[1];
+
+        // Act
+        await sut.MoveGroupDownCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("2/9", sut.SelectedGroupPositionText);
+        Assert.Equal(rows, sut.EditableItems);
+        Assert.Same(rows[1], sut.SelectedEditableItem);
+
+        sut.SelectedGroup = null;
+        Assert.Empty(sut.EditableItems);
+        Assert.Empty(sut.ItemsText);
+    }
+
     // ---------------------------------------------------------------
     // ItemsText 変更（アイテム数・保存）
     // ---------------------------------------------------------------

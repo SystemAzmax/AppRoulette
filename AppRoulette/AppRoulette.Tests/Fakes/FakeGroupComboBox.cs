@@ -9,15 +9,15 @@ namespace AppRoulette.Tests.Fakes;
 internal static class FakeGroupComboBox
 {
     /// <summary>
-    /// 選んでいるリストが一覧の中で動いたら、選択を外すようにします
-    /// （WinUI の ComboBox は、選んでいる項目が動くと選択を外すため）。
+    /// 一覧の中でどれかのリストが動いたら、選択を外すようにします
+    /// （WinUI の ComboBox は、選んでいない項目が動いたときも選択を外すため）。
+    /// 項目が増えたときと、選んでいない項目が消えたときは、外しません。
     /// </summary>
     /// <param name="sut">選択を外す対象の ViewModel。</param>
     public static void Attach(MainViewModel sut) =>
         sut.GroupList.CollectionChanged += (_, e) =>
         {
-            if (e.Action == NotifyCollectionChangedAction.Move
-                && ReferenceEquals(e.OldItems![0], sut.SelectedGroup))
+            if (e.Action == NotifyCollectionChangedAction.Move)
             {
                 sut.SelectedGroup = null;
             }

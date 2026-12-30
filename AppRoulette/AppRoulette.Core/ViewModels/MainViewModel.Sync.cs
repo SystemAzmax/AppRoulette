@@ -692,17 +692,19 @@ public partial class MainViewModel
             GroupList.Remove(group);
         }
 
-        _keepsGroupNameText = isTypingName && GroupList.Contains(selected!);
-        try
-        {
-            SortGroupList();
-            SelectGroupAfterSync(selected, selectedIndex, isSelectedUpdated);
-        }
-        finally
-        {
-            _keepsGroupNameText = false;
-        }
-
+        var isSelectedKept = selected is not null
+            && GroupList.Contains(selected);
+        RunWhileReselecting(
+            isSelectedKept ? selected : null,
+            isTypingName,
+            () =>
+            {
+                SortGroupList();
+                SelectGroupAfterSync(
+                    selected,
+                    selectedIndex,
+                    isSelectedUpdated);
+            });
         UpdateGroupCommandStates();
         foreach (var group in removed)
         {

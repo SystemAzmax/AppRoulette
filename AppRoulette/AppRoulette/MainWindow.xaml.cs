@@ -233,6 +233,8 @@ namespace AppRoulette
                 }
             };
 
+            ViewModel.EditableItemsReplacing += OnEditableItemsReplacing;
+
             _spinTimer = new DispatcherTimer
             {
                 Interval = System.TimeSpan.FromMilliseconds(TIMER_INTERVAL_MS),
@@ -312,9 +314,28 @@ namespace AppRoulette
         }
 
         /// <summary>
+        /// 「詳細」タブの行を作り直す直前に、入力中の重みを確定します。
+        /// 確定できなくても、行の作り直し（同期の取り込みなど）は続けます。
+        /// </summary>
+        /// <param name="sender">ViewModel。</param>
+        /// <param name="e">イベント引数。</param>
+        private void OnEditableItemsReplacing(object? sender, EventArgs e)
+        {
+            try
+            {
+                CommitEditingWeight();
+            }
+            catch (Exception ex)
+            {
+                ApplicationLogger.LogError("入力中の重みの確定", ex);
+            }
+        }
+
+        /// <summary>
         /// 入力中の重みを確定します。
         /// 重みは、フォーカスがほかの部品に移ったときに確定するので、
-        /// 移らないままウィンドウを閉じるときに呼びます。
+        /// 移らないままウィンドウを閉じるときと、行を作り直すときに呼びます。
+        /// 打ち直すために空にしたところなら、打つ前の値に戻します。
         /// </summary>
         private void CommitEditingWeight()
         {
@@ -331,11 +352,20 @@ namespace AppRoulette
                 element = VisualTreeHelper.GetParent(element);
             }
 
-            if (element is NumberBox weightBox)
+            if (element is not NumberBox weightBox)
             {
-                // 文字を渡すと、NumberBox が範囲に収めて Value に反映する
-                weightBox.Text = textBox!.Text;
+                return;
             }
+
+            if (string.IsNullOrWhiteSpace(textBox!.Text))
+            {
+                // 空のまま確定すると、重みが 1 に変わる
+                textBox.Text = weightBox.Text;
+                return;
+            }
+
+            // 文字を渡すと、NumberBox が範囲に収めて Value に反映する
+            weightBox.Text = textBox.Text;
         }
 
         /// <summary>

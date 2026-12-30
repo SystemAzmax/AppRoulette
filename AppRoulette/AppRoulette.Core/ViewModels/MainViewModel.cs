@@ -118,6 +118,12 @@ public partial class MainViewModel : ObservableObject
     private bool _carriesOverEnabledState = true;
 
     /// <summary>
+    /// 画面の選択が外れても、すぐに選び直すリスト。選び直していないときは <c>null</c>。
+    /// 選び直す間は、変わっていない入力欄に触らないようにします。
+    /// </summary>
+    private RouletteGroup? _reselectingGroup;
+
+    /// <summary>
     /// 選んでいるリストが変わっても、リスト名の入力欄を変えないかどうか。
     /// 同じリストを選び直す間だけ、「変更」を押す前の文字を残すために使います。
     /// </summary>
@@ -184,6 +190,14 @@ public partial class MainViewModel : ObservableObject
         get => _editableItems;
         private set => SetProperty(ref _editableItems, value);
     }
+
+    /// <summary>
+    /// <see cref="EditableItems"/> の行を作り直す直前に発生します。
+    /// 画面は、打っている途中の重みを、ここで今の行に確定します。
+    /// 確定しないまま行を作り直すと、入力欄が使い回されて、
+    /// 打った値が別のアイテムに入るためです。
+    /// </summary>
+    public event EventHandler? EditableItemsReplacing;
 
     /// <summary>
     /// 現在選択中のグループを取得または設定します。
@@ -1658,8 +1672,7 @@ public partial class MainViewModel : ObservableObject
             var selectedGroup = SelectedGroup;
             var oldIndex = GroupList.IndexOf(selectedGroup);
             var newIndex = oldIndex + direction;
-            _keepsGroupNameText = IsTypingGroupName();
-            try
+            RunWhileReselecting(selectedGroup, IsTypingGroupName(), () =>
             {
                 GroupList.Move(oldIndex, newIndex);
                 changedGroups = RenumberGroups();
@@ -1668,12 +1681,7 @@ public partial class MainViewModel : ObservableObject
                 // 保存できなくても同じリストを選んだままにするため、
                 // 保存の前に選び直す
                 SelectedGroup = selectedGroup;
-            }
-            finally
-            {
-                _keepsGroupNameText = false;
-            }
-
+            });
             UpdateGroupCommandStates();
 
             // 並び順と一緒に更新日時も書くので、アイテムを保存できていない
@@ -1694,6 +1702,35 @@ public partial class MainViewModel : ObservableObject
                 "グループ並び替え",
                 CoreStrings.Error_MoveGroupFailed,
                 ex);
+        }
+    }
+
+    /// <summary>
+    /// 画面の選択が外れることがある処理を行い、その中で同じリストを選び直します。
+    /// その間は、入力欄の打っている途中の文字を残します。
+    /// </summary>
+    /// <param name="group">
+    /// 選び直すリスト。別のリストに移るときは <c>null</c>。
+    /// </param>
+    /// <param name="isTypingName">
+    /// リスト名の入力欄に、「変更」を押す前の文字があるかどうか。
+    /// </param>
+    /// <param name="action">一覧を変え、リストを選び直す処理。</param>
+    private void RunWhileReselecting(
+        RouletteGroup? group,
+        bool isTypingName,
+        Action action)
+    {
+        _reselectingGroup = group;
+        _keepsGroupNameText = group is not null && isTypingName;
+        try
+        {
+            action();
+        }
+        finally
+        {
+            _reselectingGroup = null;
+            _keepsGroupNameText = false;
         }
     }
 
@@ -1949,12 +1986,7 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        var items = EditableItems
-            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
-            .Take(RouletteGroup.MAX_ITEM_COUNT)
-            .Select(CreateItemFromRow)
-            .ToList();
-
+        var items = CreateItemsFromRows();
         SelectedGroup.Items = items;
         ItemCount = items.Count;
         SelectedItemIndex = -1;
@@ -1967,14 +1999,32 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 編集UIの行から、リストに入れるアイテムの一覧を作ります。
+    /// 名前が空の行は入れません。
+    /// </summary>
+    /// <returns>リストに入れるアイテムの一覧。</returns>
+    private List<RouletteItem> CreateItemsFromRows() =>
+        EditableItems
+            .Where(item => !string.IsNullOrWhiteSpace(item.Name))
+            .Take(RouletteGroup.MAX_ITEM_COUNT)
+            .Select(CreateItemFromRow)
+            .ToList();
+
+    /// <summary>
     /// アイテム一覧を表形式編集 UI へ反映します。
+    /// 画面で打っている途中の重みは、作り直す前の行に確定します。
     /// </summary>
     /// <param name="items">反映するアイテム一覧。</param>
-    private void ReplaceEditableItems(IEnumerable<RouletteItem> items)
+    /// <returns>
+    /// 確定して重みが変わった、作り直す前の行。無ければ <c>null</c>。
+    /// </returns>
+    private RouletteItem? ReplaceEditableItems(IEnumerable<RouletteItem> items)
     {
+        RouletteItem? committedRow;
         _isSyncingEditableItems = true;
         try
         {
+            committedRow = CommitTypedWeight();
             foreach (var item in EditableItems)
             {
                 item.PropertyChanged -= EditableItem_PropertyChanged;
@@ -1995,6 +2045,52 @@ public partial class MainViewModel : ObservableObject
         SelectedEditableItem = EditableItems.FirstOrDefault();
         UpdateItemEditState();
         UpdateCanUncheckedForAllItems();
+        return committedRow;
+    }
+
+    /// <summary>
+    /// 画面で打っている途中の重みを、今の行に確定してもらいます。
+    /// </summary>
+    /// <returns>確定して重みが変わった行。無ければ <c>null</c>。</returns>
+    private RouletteItem? CommitTypedWeight()
+    {
+        var weights = EditableItems
+            .Select(row => (Row: row, row.Weight))
+            .ToList();
+        EditableItemsReplacing?.Invoke(this, EventArgs.Empty);
+        return weights
+            .FirstOrDefault(before => before.Row.Weight != before.Weight)
+            .Row;
+    }
+
+    /// <summary>
+    /// 選んでいるリストのアイテムを、「詳細」タブの行とテキストに出します。
+    /// 同じリストを選び直したときは、アイテムが変わっていなければ触らず、
+    /// 変わっていれば、打っている途中だった重みを同じアイテムに入れます。
+    /// </summary>
+    /// <param name="group">選んでいるリスト。</param>
+    private void ShowItems(RouletteGroup group)
+    {
+        var isReselected = ReferenceEquals(group, _reselectingGroup);
+        if (isReselected
+            && ItemsKey(CreateItemsFromRows()) == ItemsKey(group.Items))
+        {
+            return;
+        }
+
+        var committedRow = ReplaceEditableItems(group.Items);
+
+        // テキストから作り直すと、アイテムの ID や有効・無効が変わることがある
+        SetItemsTextWithoutParsing(group.Items);
+        ItemCount = group.Items.Count;
+        if (isReselected
+            && committedRow is not null
+            && EditableItems.FirstOrDefault(
+                row => row.Uuid == committedRow.Uuid) is { } sameRow)
+        {
+            // 届いた内容を残したまま、この端末の新しい編集として保存する
+            sameRow.Weight = committedRow.Weight;
+        }
     }
 
     /// <summary>
@@ -2472,13 +2568,20 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// <see cref="SelectedGroup"/> 変更時にテキストとアイテム数を更新します。
-    /// グループ切り替え前に、現在のグループの Items を SQLite に同期します。
-    /// 選択されたグループIDを永続化します。
+    /// <see cref="SelectedGroup"/> が変わったときに、リスト名の入力欄、
+    /// アイテム、履歴の表示を更新し、選択されたグループIDを永続化します。
+    /// 同じリストを選び直すとき（<see cref="RunWhileReselecting"/>）は、
+    /// 打っている途中のリスト名と、変わっていないアイテムには触りません。
     /// </summary>
     /// <param name="value">変更後のグループ。</param>
     private void OnSelectedGroupChanged(RouletteGroup? value)
     {
+        if (value is null && _reselectingGroup is not null)
+        {
+            // 選択が外れただけで、すぐに同じリストを選び直す
+            return;
+        }
+
         if (!_keepsGroupNameText)
         {
             GroupNameText = value?.DisplayName ?? string.Empty;
@@ -2496,11 +2599,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         UpdateGroupNameUnsavedState();
-        ReplaceEditableItems(value.Items);
-
-        // テキストから作り直すと、アイテムの ID や有効・無効が変わることがある
-        SetItemsTextWithoutParsing(value.Items);
-        ItemCount = value.Items.Count;
+        ShowItems(value);
         SelectedItemIndex = -1;
         OnPropertyChanged(nameof(IsExcludeOnWinEnabled));
         OnPropertyChanged(nameof(WheelItems));
