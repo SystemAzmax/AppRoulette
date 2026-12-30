@@ -68,7 +68,7 @@ internal static class RouletteRenderer
     /// </summary>
     private static readonly Dictionary<
         (string Text, float SweepAngle, float Radius, float FontSize),
-        string[]> _linesCache = [];
+        (string[] Lines, float FontSize)> _linesCache = [];
 
     /// <summary>扇形に使用するカラーパレット（最大30件分）。</summary>
     private static readonly Windows.UI.Color[] SECTOR_COLORS =
@@ -263,6 +263,9 @@ internal static class RouletteRenderer
         string text,
         float fontSize)
     {
+        var (lines, fittedFontSize) = GetSectorLines(
+            session, text, sweepAngle, radius, fontSize);
+
         var textRadius = radius * TEXT_RADIUS_RATIO;
         var midAngle = startAngle + sweepAngle / 2f;
         var textX = cx + textRadius * MathF.Cos(midAngle);
@@ -277,18 +280,10 @@ internal static class RouletteRenderer
             rotateAngle,
             new Vector2(textX, textY));
 
-        using var textFormat = new CanvasTextFormat
-        {
-            FontSize = fontSize,
-            HorizontalAlignment = CanvasHorizontalAlignment.Right,
-            VerticalAlignment = CanvasVerticalAlignment.Center,
-            WordWrapping = CanvasWordWrapping.NoWrap,
-        };
+        using var textFormat = CreateSectorTextFormat(fittedFontSize);
 
         // 扇形の中心の線をはさんで、上下が同じ幅になるように並べる
-        var lines = GetSectorLines(
-            session, text, sweepAngle, radius, fontSize, textFormat);
-        var lineHeight = fontSize * LINE_HEIGHT_RATIO;
+        var lineHeight = fittedFontSize * LINE_HEIGHT_RATIO;
         var startY = textY - lineHeight * (lines.Length - 1) / 2f;
 
         for (var i = 0; i < lines.Length; i++)
@@ -301,22 +296,35 @@ internal static class RouletteRenderer
     }
 
     /// <summary>
-    /// 扇形に書く名前の行を返します。同じ条件で求めた結果があれば、それを使います。
+    /// 扇形に名前を書くときの、文字の書式を作ります。
+    /// </summary>
+    /// <param name="fontSize">フォントサイズ（pt）。</param>
+    /// <returns>文字の書式。</returns>
+    private static CanvasTextFormat CreateSectorTextFormat(float fontSize) =>
+        new()
+        {
+            FontSize = fontSize,
+            HorizontalAlignment = CanvasHorizontalAlignment.Right,
+            VerticalAlignment = CanvasVerticalAlignment.Center,
+            WordWrapping = CanvasWordWrapping.NoWrap,
+        };
+
+    /// <summary>
+    /// 扇形に書く名前の行とフォントサイズを返します。
+    /// 同じ条件で求めた結果があれば、それを使います。
     /// </summary>
     /// <param name="session">描画セッション（文字の幅を測るのに使う）。</param>
     /// <param name="text">名前。</param>
     /// <param name="sweepAngle">扇形の掃引角度（ラジアン）。</param>
     /// <param name="radius">円の半径。</param>
     /// <param name="fontSize">フォントサイズ（pt）。</param>
-    /// <param name="textFormat">文字の書式。</param>
-    /// <returns>書く行。</returns>
-    private static string[] GetSectorLines(
+    /// <returns>書く行と、書くフォントサイズ。</returns>
+    private static (string[] Lines, float FontSize) GetSectorLines(
         CanvasDrawingSession session,
         string text,
         float sweepAngle,
         float radius,
-        float fontSize,
-        CanvasTextFormat textFormat)
+        float fontSize)
     {
         var key = (text, sweepAngle, radius, fontSize);
         if (_linesCache.TryGetValue(key, out var cachedLines))
@@ -324,13 +332,14 @@ internal static class RouletteRenderer
             return cachedLines;
         }
 
-        var lines = FitTextIntoSector(
+        var fitted = FitTextIntoSector(
             text,
             sweepAngle,
             radius,
             fontSize,
-            line =>
+            (line, size) =>
             {
+                using var textFormat = CreateSectorTextFormat(size);
                 using var layout = new CanvasTextLayout(
                     session, line, textFormat, 0f, 0f);
                 return (float)layout.LayoutBounds.Width;
@@ -340,47 +349,154 @@ internal static class RouletteRenderer
             _linesCache.Clear();
         }
 
-        _linesCache[key] = lines;
-        return lines;
+        _linesCache[key] = fitted;
+        return fitted;
     }
 
     /// <summary>
     /// 名前を、扇形からはみ出さずに書ける行に分けます。
     /// 文字は外側から中心に向かって書くので、中心の装飾円や、
     /// 中心に近づいて狭くなった隣の扇形に重なる手前まで、1 行の文字数を減らします。
+    /// 省略することになるときは、行を減らすか、文字を 1 段小さくすれば
+    /// 全部書けないかを調べ、書けなければ、多く書けるほうの行にします
+    /// （文字の高さの合計が小さいほど、中心に近い狭い所まで書けるため）。
     /// </summary>
     /// <param name="text">名前。</param>
     /// <param name="sweepAngle">扇形の掃引角度（ラジアン）。</param>
     /// <param name="radius">円の半径。</param>
     /// <param name="fontSize">フォントサイズ（pt）。</param>
-    /// <param name="measureWidth">1 行の幅（px）を測る処理。</param>
-    /// <returns>書く行。</returns>
-    internal static string[] FitTextIntoSector(
+    /// <param name="measureWidth">
+    /// 1 行の幅（px）を測る処理。引数は、書く文字列とフォントサイズ。
+    /// </param>
+    /// <returns>書く行と、書くフォントサイズ。</returns>
+    internal static (string[] Lines, float FontSize) FitTextIntoSector(
         string text,
         float sweepAngle,
         float radius,
         float fontSize,
-        Func<string, float> measureWidth)
+        Func<string, float, float> measureWidth)
     {
-        var maxChars = Math.Min(
-            CalcMaxChars(sweepAngle, radius * TEXT_RADIUS_RATIO),
-            Math.Max(1, text.Length));
-        while (true)
+        bool Fits(string[] lines, float size)
         {
-            var lines = SplitTextIntoLines(text, maxChars, MAX_TEXT_LINES);
             var maxWidth = CalcMaxTextWidth(
                 sweepAngle,
                 radius,
-                lines.Length * fontSize * LINE_HEIGHT_RATIO);
-            if (maxChars == 1
-                || lines.All(line => measureWidth(line) <= maxWidth))
+                lines.Length * size * LINE_HEIGHT_RATIO);
+            return lines.All(line => measureWidth(line, size) <= maxWidth);
+        }
+
+        var maxChars = CalcMaxChars(sweepAngle, radius * TEXT_RADIUS_RATIO);
+        var lines = FitIntoLines(
+            text, maxChars, candidate => Fits(candidate, fontSize));
+        var shownText = string.Concat(lines);
+        if (shownText == text)
+        {
+            return (lines, fontSize);
+        }
+
+        foreach (var size in new[] { fontSize, CalcSmallerFontSize(fontSize) })
+        {
+            if (FitWholeText(text, candidate => Fits(candidate, size))
+                is { } wholeLines)
+            {
+                return (wholeLines, size);
+            }
+        }
+
+        var longerLine = FitIntoLongerLine(
+            text, shownText, candidate => Fits(candidate, fontSize));
+        return (longerLine ?? lines, fontSize);
+    }
+
+    /// <summary>
+    /// 名前を行に分け、扇形に収まるまで 1 行の文字数を減らします。
+    /// </summary>
+    /// <param name="text">名前。</param>
+    /// <param name="maxChars">1 行の文字数の上限。</param>
+    /// <param name="fits">行が扇形に収まるかを調べる処理。</param>
+    /// <returns>書く行。</returns>
+    private static string[] FitIntoLines(
+        string text,
+        int maxChars,
+        Func<string[], bool> fits)
+    {
+        var charsPerLine = Math.Min(maxChars, Math.Max(1, text.Length));
+        while (true)
+        {
+            var lines = SplitTextIntoLines(text, charsPerLine, MAX_TEXT_LINES);
+            if (charsPerLine == 1 || fits(lines))
             {
                 return lines;
             }
 
-            maxChars--;
+            charsPerLine--;
         }
     }
+
+    /// <summary>
+    /// 名前を省略せずに、なるべく少ない行で扇形に収めます。
+    /// </summary>
+    /// <param name="text">名前。</param>
+    /// <param name="fits">行が扇形に収まるかを調べる処理。</param>
+    /// <returns>書く行。収まらないときは <c>null</c>。</returns>
+    private static string[]? FitWholeText(
+        string text,
+        Func<string[], bool> fits)
+    {
+        var charCount = CountChars(text);
+        for (var lineCount = 1; lineCount <= MAX_TEXT_LINES; lineCount++)
+        {
+            var charsPerLine = (charCount + lineCount - 1) / lineCount;
+            var lines = SplitTextIntoLines(text, charsPerLine, lineCount);
+            if (fits(lines))
+            {
+                return lines;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// 名前を 1 行で、行に分けたときより多く書ければ、その行を返します。
+    /// </summary>
+    /// <param name="text">名前。</param>
+    /// <param name="shownText">行に分けたときに書ける文字列。</param>
+    /// <param name="fits">行が扇形に収まるかを調べる処理。</param>
+    /// <returns>書く行。多く書けないときは <c>null</c>。</returns>
+    private static string[]? FitIntoLongerLine(
+        string text,
+        string shownText,
+        Func<string[], bool> fits)
+    {
+        string[]? longest = null;
+        var charCount = CountChars(text);
+
+        // 分けたときより 1 文字多く書ける文字数から、収まらなくなるまで増やす
+        for (var charsPerLine = CountChars(shownText) + ELLIPSIS_REPLACED_CHARS;
+            charsPerLine <= charCount;
+            charsPerLine++)
+        {
+            var line = SplitTextIntoLines(text, charsPerLine, 1);
+            if (!fits(line))
+            {
+                break;
+            }
+
+            longest = line;
+        }
+
+        return longest;
+    }
+
+    /// <summary>
+    /// 文字数を数えます。絵文字のように 2 つ以上の値で表す文字も
+    /// 1 文字と数えます。
+    /// </summary>
+    /// <param name="text">数える文字列。</param>
+    /// <returns>文字数。</returns>
+    private static int CountChars(string text) =>
+        StringInfo.ParseCombiningCharacters(text).Length;
 
     /// <summary>
     /// 扇形の中で、文字を書き始める位置から中心に向かって使える長さを求めます。
@@ -450,7 +566,7 @@ internal static class RouletteRenderer
     }
 
     /// <summary>
-    /// アイテム未登録時のプレースホルダー円を描画します。
+    /// 当たりの位置を示す三角形の針を、円の右側に描画します。
     /// </summary>
     /// <param name="session">描画セッション。</param>
     /// <param name="cx">円の中心 X 座標。</param>
@@ -526,6 +642,15 @@ internal static class RouletteRenderer
         itemCount <= 5  ? 16f :
         itemCount <= 10 ? 13f :
         itemCount <= 20 ? 10f : 8f;
+
+    /// <summary>
+    /// 名前が収まらないときに使う、1 段小さいフォントサイズを返します。
+    /// </summary>
+    /// <param name="fontSize">アイテム数に応じたフォントサイズ（pt）。</param>
+    /// <returns>1 段小さいフォントサイズ（pt）。一番小さいときは同じ値。</returns>
+    private static float CalcSmallerFontSize(float fontSize) =>
+        fontSize > 13f ? 13f :
+        fontSize > 10f ? 10f : 8f;
 
     /// <summary>
     /// 扇形の弧長から表示可能な最大文字数を推定します。

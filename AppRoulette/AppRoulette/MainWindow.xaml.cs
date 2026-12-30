@@ -8,11 +8,10 @@ using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Microsoft.UI;
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
-using System.Linq;
 using System.Runtime.InteropServices.WindowsRuntime;
 using Windows.ApplicationModel.DataTransfer;
 
@@ -129,6 +128,11 @@ namespace AppRoulette
         /// </summary>
         private bool _isUserInput;
 
+        /// <summary>
+        /// 回し始めるのを予約して、まだ回っていないかどうか。
+        /// </summary>
+        private bool _isSpinRequested;
+
         /// <summary>ウィンドウ位置情報を管理するサービス。</summary>
         private IWindowPositionService? _positionService;
 
@@ -238,9 +242,7 @@ namespace AppRoulette
             Activated += OnActivatedForSync;
             Closed += (_, _) => _syncTimer.Stop();
 
-            // 閉じる直前の編集が、保存を待っている間に失われないようにする
-            Closed += async (_, _) =>
-                await ViewModel.SavePendingChangesAsync();
+            Closed += OnClosedSaveAndRelease;
 
             try
             {
@@ -270,15 +272,26 @@ namespace AppRoulette
                     }
                     Activated += OnActivatedForRestore;
                 }
-
-                // ウィンドウを閉じる際に位置を保存
-                Closed += async (sender, args) =>
-                    await SaveWindowPositionAsync();
             }
             catch (Exception ex)
             {
                 ApplicationLogger.LogError("ウィンドウ初期化", ex);
             }
+        }
+
+        /// <summary>
+        /// 閉じるときに、保存を待っている編集とウィンドウの位置を保存し、
+        /// そのあとで、次の起動を受け入れられるようにします。
+        /// </summary>
+        /// <param name="sender">ウィンドウ。</param>
+        /// <param name="e">イベント引数。</param>
+        private async void OnClosedSaveAndRelease(
+            object sender,
+            WindowEventArgs e)
+        {
+            await ViewModel.SavePendingChangesAsync();
+            await SaveWindowPositionAsync();
+            SingleInstance.Release();
         }
 
         /// <summary>
@@ -1043,8 +1056,6 @@ namespace AppRoulette
         // ---------------------------------------------------------------
 
         /// <summary>
-        /// ルーレットキャンバスのタップイベントハンドラー。
-        /// <summary>
         /// スタートボタンのクリックイベントを処理します。
         /// 円盤タップ時と同じ共通処理（結果決定・アニメーション開始）を実行します。
         /// </summary>
@@ -1084,12 +1095,12 @@ namespace AppRoulette
         }
 
         /// <summary>
-        /// ルーレットを開始できる場合に、ランダムな出目を決定してアニメーションを開始します。
+        /// ルーレットを開始できる場合に、開始を予約します。
         /// 円盤タップとスタートボタンの共通処理です。
         /// </summary>
         private void TryStartSpin()
         {
-            if (!ViewModel.SpinCommand.CanExecute(null))
+            if (_isSpinRequested || !ViewModel.SpinCommand.CanExecute(null))
             {
                 return;
             }
@@ -1097,6 +1108,25 @@ namespace AppRoulette
             // 回っている間は、編集する部品を無効にする。無効にした部品にフォーカスがあると
             // 別の部品に移ってしまうので、先にスタートボタンに移しておく
             StartButton.Focus(FocusState.Programmatic);
+
+            // 入力中の重みは、フォーカスが移ったことが届いてから確定する。
+            // それより先に抽選しないよう、届くのを待ってから始める
+            _isSpinRequested = DispatcherQueue.TryEnqueue(
+                DispatcherQueuePriority.Low,
+                StartSpin);
+        }
+
+        /// <summary>
+        /// ランダムな出目を決定してアニメーションを開始します。
+        /// 予約したあとに回せなくなったときは、何もしません。
+        /// </summary>
+        private void StartSpin()
+        {
+            _isSpinRequested = false;
+            if (!ViewModel.SpinCommand.CanExecute(null))
+            {
+                return;
+            }
 
             // ランダムな出目を ViewModel に決定させる
             ViewModel.SpinCommand.Execute(null);
@@ -1330,50 +1360,6 @@ namespace AppRoulette
             {
                 ItemsTextBox.Select(line.Start, line.Length);
             }
-        }
-
-        /// <summary>
-        /// ContentDialogのボタンパネルを見つけます。
-        /// </summary>
-        private StackPanel? FindButtonsPanel(DependencyObject parent)
-        {
-            if (parent == null)
-                return null;
-
-            for (int i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
-            {
-                var child = VisualTreeHelper.GetChild(parent, i);
-
-                if (child is StackPanel stackPanel)
-                {
-                    // ボタンを含むStackPanelを探す
-                    if (stackPanel.Children.Any(c => c is Button))
-                    {
-                        return stackPanel;
-                    }
-                }
-
-                var result = FindButtonsPanel(child);
-                if (result != null)
-                    return result;
-            }
-
-            return null;
-        }
-
-        // ---------------------------------------------------------------
-        // ユーティリティ
-        // ---------------------------------------------------------------
-
-        /// <summary>
-        /// ease-out 3次関数（減速停止）を計算します。
-        /// </summary>
-        /// <param name="t">正規化時間（0.0〜1.0）。</param>
-        /// <returns>イージング後の値（0.0〜1.0）。</returns>
-        private static float EaseOutCubic(float t)
-        {
-            var f = 1f - t;
-            return 1f - f * f * f;
         }
 
         /// <summary>

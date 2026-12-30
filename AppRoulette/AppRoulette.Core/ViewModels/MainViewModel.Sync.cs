@@ -787,20 +787,13 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// 保存待ち（デバウンス中）のアイテムを、待たずに保存します。
+    /// まだ保存していないアイテムを、待たずに保存します。
     /// 保存すると更新日時が付くので、合わせるときにこの端末の変更として扱えます。
     /// </summary>
     private async Task FlushPendingItemSavesAsync()
     {
-        foreach (var groupId in _saveDebounceTokens.Keys.ToList())
+        foreach (var group in GetUnsavedGroups())
         {
-            var group = GroupList.FirstOrDefault(g => g.Id == groupId);
-            if (group is null)
-            {
-                CancelPendingItemSave(groupId);
-                continue;
-            }
-
             await SavePendingItemsAsync(group);
         }
     }

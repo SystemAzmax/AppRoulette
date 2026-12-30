@@ -94,4 +94,41 @@ public sealed partial class MainViewModelSyncTests
         Assert.Equal(DEVICE_ID, sut.SelectedGroup.UpdatedBy);
         Assert.Equal(["カツカレー"], await ReadRemoteLabelsAsync(sut));
     }
+
+    /// <summary>
+    /// 編集の自動保存に失敗したあとで、ほかの端末の、編集より前の変更と合わせても、
+    /// 編集が古い更新日時のまま負けて、元に戻らないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SyncAllCommand_自動保存に失敗したあとの場合_編集を残す()
+    {
+        // Arrange
+        var sut = await CreateSyncedSutAsync();
+        var remote = Assert.IsType<SyncRoulette>(
+            (await ReadRemoteAsync()).Records[sut.SelectedGroup!.Uuid]);
+        await OtherDevice().WriteRouletteAsync(remote with
+        {
+            Name = "今日のランチ",
+            UpdatedAt = LATER,
+            UpdatedBy = OTHER_DEVICE_ID,
+        });
+        _time.Advance(TimeSpan.FromMinutes(1));
+        _items.ShouldFailOnSave = true;
+        sut.EditableItems[0].Name = "カツカレー";
+        await Task.Delay(SETTLE_DELAY);
+        var statusAfterEdit = sut.SaveStatusText;
+        _items.ShouldFailOnSave = false;
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("保存失敗", statusAfterEdit);
+        Assert.Equal("カツカレー", Assert.Single(sut.EditableItems).Name);
+        Assert.Equal(DEVICE_ID, sut.SelectedGroup.UpdatedBy);
+        Assert.Equal(
+            "カツカレー",
+            Assert.Single(await ReadRemoteLabelsAsync(sut)));
+        Assert.Equal("保存済み", sut.SaveStatusText);
+    }
 }

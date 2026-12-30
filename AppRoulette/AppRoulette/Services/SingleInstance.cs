@@ -79,6 +79,23 @@ internal static class SingleInstance
     }
 
     /// <summary>
+    /// 終わりかけのこのアプリに、手前に出すよう頼まれないようにします。
+    /// このあとに起動したほうは、2 つ目ではなく、ふつうに起動します。
+    /// 起動したほうが古い内容を読まないよう、すべて保存してから呼びます。
+    /// </summary>
+    public static void Release()
+    {
+        try
+        {
+            AppInstance.GetCurrent().UnregisterKey();
+        }
+        catch (Exception ex)
+        {
+            ApplicationLogger.LogError("起動しているアプリの登録の取り消し", ex);
+        }
+    }
+
+    /// <summary>
     /// 指定したプロセスが、ウィンドウを手前に出すことを許します。
     /// </summary>
     /// <param name="processId">許すプロセスの番号。</param>

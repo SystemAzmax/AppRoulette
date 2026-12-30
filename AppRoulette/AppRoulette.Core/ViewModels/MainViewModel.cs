@@ -588,10 +588,10 @@ public partial class MainViewModel : ObservableObject
     /// <param name="itemRepository">SQLite Item リポジトリ。</param>
     /// <param name="groupRepository">SQLite Group リポジトリ。</param>
     /// <param name="appSettingsRepository">アプリ設定リポジトリ。</param>
-    /// <param name="cloudSyncService">
-    /// クラウド同期サービス。null の場合や、同期先のフォルダーが検出されない場合は同期無効。
+    /// <param name="syncFolder">
+    /// 同期フォルダー。null の場合は、<paramref name="syncLocationResolver"/> を
+    /// 渡さない限り同期しません。
     /// </param>
-    /// <param name="syncTimestampStore">同期タイムスタンプストア。null の場合は同期無効。</param>
     /// <param name="dialogService">
     /// 確認やメッセージを表示するサービス。
     /// null の場合は確認せずに実行し、メッセージも表示しません。
@@ -1495,6 +1495,12 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        // 確認の間に、同期でリストが消えたときは、もう削除するものが無い
+        if (!GroupList.Contains(group))
+        {
+            return;
+        }
+
         try
         {
             SaveStatusText = CoreStrings.SaveStatus_Saving;
@@ -2053,6 +2059,12 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        // 確認の間に、同期でリストが消えて選択が移ったときは、別のリストを空にしない
+        if (!ReferenceEquals(group, SelectedGroup))
+        {
+            return;
+        }
+
         ClearItems();
     }
 
@@ -2277,7 +2289,7 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 保存待ち（デバウンス中）の編集を、待たずに保存します。
+    /// まだ保存していない編集を、待たずに保存します。
     /// アプリを閉じるときと、起動し直す前に呼びます。
     /// 保存できなかった場合は、利用者に知らせます。
     /// </summary>
@@ -2285,9 +2297,7 @@ public partial class MainViewModel : ObservableObject
     public async Task<bool> SavePendingChangesAsync()
     {
         var isSaved = true;
-        foreach (var group in GroupList
-            .Where(group => _saveDebounceTokens.ContainsKey(group.Id))
-            .ToList())
+        foreach (var group in GetUnsavedGroups())
         {
             try
             {
@@ -2307,6 +2317,18 @@ public partial class MainViewModel : ObservableObject
 
         return isSaved;
     }
+
+    /// <summary>
+    /// まだ保存していない編集があるグループを返します。
+    /// 保存を待っているもののほかに、自動保存に失敗したままのものも含めます。
+    /// </summary>
+    /// <returns>保存が要るグループ。</returns>
+    private List<RouletteGroup> GetUnsavedGroups() =>
+        GroupList
+            .Where(group => _saveDebounceTokens.ContainsKey(group.Id)
+                || _savedItemsKeys.GetValueOrDefault(group.Id)
+                    != ItemsKey(group.Items))
+            .ToList();
 
     /// <summary>
     /// 指定したグループの保存待ちを取り消し、代わりに今すぐ保存します。
@@ -2716,6 +2738,13 @@ public partial class MainViewModel : ObservableObject
                         items.Count,
                         skippedText),
                     CoreStrings.CsvImport_ConfirmButton))
+            {
+                return;
+            }
+
+            // 確認の間に、同期でリストが消えて選択が移ったときは、
+            // 別のリストを置き換えない
+            if (!ReferenceEquals(group, SelectedGroup))
             {
                 return;
             }

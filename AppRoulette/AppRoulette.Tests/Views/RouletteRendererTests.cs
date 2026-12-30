@@ -80,7 +80,7 @@ public class RouletteRendererTests
             MathF.PI * 2f / itemCount,
             RADIUS,
             fontSize,
-            line => line.Length * fontSize);
+            (line, size) => line.Length * size).Lines;
 
     /// <summary>
     /// アイテムが少なく、名前が長いときに、文字が中心の円に
@@ -142,7 +142,9 @@ public class RouletteRendererTests
     /// </summary>
     /// <param name="itemCount">アイテム数。</param>
     /// <param name="fontSize">文字の大きさ。</param>
-    /// <param name="expectedLength">1 行目の文字数。</param>
+    /// <param name="charsPerLine">
+    /// 弧の長さから決めた 1 行の文字数。2 行目は、末尾の 2 文字を省略記号にする。
+    /// </param>
     [Theory]
     [InlineData(11, 10f, 15)]
     [InlineData(20, 10f, 8)]
@@ -151,10 +153,98 @@ public class RouletteRendererTests
     public void FitTextIntoSector_アイテムが多い場合_文字数を減らさない(
         int itemCount,
         float fontSize,
-        int expectedLength)
+        int charsPerLine)
     {
         var lines = Fit(new string('あ', 40), itemCount, fontSize);
 
-        Assert.Equal(expectedLength, lines[0].Length);
+        Assert.InRange(
+            string.Concat(lines).Length, charsPerLine * 2 - 1, 40);
+    }
+
+    /// <summary>
+    /// 一番狭いウィンドウでも、短い名前は 1 行で最後まで出すことを確かめます
+    /// （2 行に分けると、中心に近い所の幅が足りず、省略することになります）。
+    /// 1 行でも収まらないときは、文字を 1 段小さくします。
+    /// </summary>
+    /// <param name="text">名前。</param>
+    /// <param name="itemCount">アイテム数。</param>
+    /// <param name="fontSize">文字の大きさ。</param>
+    /// <param name="expectedFontSize">書くときの文字の大きさ。</param>
+    [Theory]
+    [InlineData("うどん", 22, 8f, 8f)]
+    [InlineData("ラーメン", 24, 8f, 8f)]
+    [InlineData("カレー", 10, 13f, 13f)]
+    [InlineData("オムライス", 10, 13f, 10f)]
+    public void FitTextIntoSector_盤面が小さく名前が短い場合_1行で最後まで出す(
+        string text,
+        int itemCount,
+        float fontSize,
+        float expectedFontSize)
+    {
+        // Arrange
+        const float SMALL_RADIUS = 92f;
+
+        // Act
+        var fitted = RouletteRenderer.FitTextIntoSector(
+            text,
+            MathF.PI * 2f / itemCount,
+            SMALL_RADIUS,
+            fontSize,
+            (line, size) => line.Length * size);
+
+        // Assert
+        Assert.Equal(text, Assert.Single(fitted.Lines));
+        Assert.Equal(expectedFontSize, fitted.FontSize);
+    }
+
+    /// <summary>
+    /// 文字を小さくしても全部は書けない名前は、大きさを変えずに、
+    /// 2 行に分けるより多く書ける 1 行にすることを確かめます。
+    /// </summary>
+    [Fact]
+    public void FitTextIntoSector_盤面が小さく名前が長い場合_多く書ける1行にする()
+    {
+        // Arrange
+        const float SMALL_RADIUS = 92f;
+        const float FONT_SIZE = 8f;
+
+        // Act
+        var fitted = RouletteRenderer.FitTextIntoSector(
+            "スパゲッティナポリタン",
+            MathF.PI * 2f / 22,
+            SMALL_RADIUS,
+            FONT_SIZE,
+            (line, size) => line.Length * size);
+
+        // Assert
+        Assert.Equal("スパゲ…", Assert.Single(fitted.Lines));
+        Assert.Equal(FONT_SIZE, fitted.FontSize);
+    }
+
+    /// <summary>
+    /// とても長い名前でも、幅を測る回数が増えすぎないことを確かめます。
+    /// </summary>
+    [Fact]
+    public void FitTextIntoSector_名前がとても長い場合_測る回数を抑える()
+    {
+        // Arrange
+        const int MAX_MEASURE_COUNT = 60;
+        var measureCount = 0;
+
+        // Act
+        var fitted = RouletteRenderer.FitTextIntoSector(
+            new string('あ', 10_000),
+            MathF.PI * 2f / 30,
+            RADIUS,
+            8f,
+            (line, size) =>
+            {
+                measureCount++;
+                return line.Length * size;
+            });
+
+        // Assert
+        Assert.EndsWith("…", fitted.Lines[^1]);
+        Assert.InRange(measureCount, 1, MAX_MEASURE_COUNT);
     }
 }

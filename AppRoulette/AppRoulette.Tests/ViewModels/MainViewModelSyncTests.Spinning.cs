@@ -59,6 +59,38 @@ public sealed partial class MainViewModelSyncTests
     }
 
     /// <summary>
+    /// 同期のファイルを書いている間に回し始めたときも、
+    /// 止まるまでは、消された可能性があるリストを聞かないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SyncOnActivatedAsync_書いている間に回し始めた場合_止まってから聞く()
+    {
+        // Arrange
+        var sut = await CreateSyncedSutAsync();
+        await OtherDevice().RemoveRouletteAsync(sut.GroupList[2].Uuid);
+        sut.EditableItems[0].Name = "カツカレー";
+        _fileSystem.Writing = _ =>
+        {
+            _fileSystem.Writing = null;
+            sut.SpinCommand.Execute(null);
+            sut.IsSpinning = true;
+        };
+
+        // Act
+        var sync = sut.SyncOnActivatedAsync();
+        await Task.Delay(SETTLE_DELAY);
+        var isSpinning = sut.IsSpinning;
+        var countWhileSpinning = _dialog.ChooseCallCount;
+        sut.IsSpinning = false;
+        await sync;
+
+        // Assert
+        Assert.True(isSpinning);
+        Assert.Equal(0, countWhileSpinning);
+        Assert.Equal(1, _dialog.ChooseCallCount);
+    }
+
+    /// <summary>
     /// 止まったあとの同期で、回したリストの内容が新しくなっても、
     /// 「当たったら除外」で当たったアイテムを除外することを確かめます。
     /// </summary>

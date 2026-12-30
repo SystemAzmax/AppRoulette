@@ -153,7 +153,7 @@ These are on the "Data" tab on the right.
 | Import CSV | Reads a CSV file and replaces the items of the selected list. If the list has items, you confirm before they are replaced |
 
 In a CSV file, write one item per line as "name,weight". The header line ("Item,Weight" or "アイテム名,Weight") is optional.
-Files in UTF-8, UTF-16, and Shift_JIS can be read.
+Files in UTF-8, UTF-16, and Shift_JIS can be read. The file can be up to 5 MB.
 
 **Backup (All Lists)**
 
@@ -162,6 +162,7 @@ Files in UTF-8, UTF-16, and Shift_JIS can be read.
 | Save Backup | Saves all lists and items to one file. The history isn't included |
 | Restore Backup | Restores all lists and items from a backup file. Your current data is replaced and the history is cleared (you confirm first; you can't undo this). If you sync, the lists on your other PCs are replaced too |
 
+The backup file that you restore can be up to 50 MB.
 Before you replace your PC or reinstall the app, save a backup file with **Save Backup**.
 
 **Sync**

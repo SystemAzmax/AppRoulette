@@ -22,6 +22,12 @@ internal class FakeDialogService : IDialogService
     /// <summary>確認が求められた回数を取得します。</summary>
     public int ConfirmCallCount { get; private set; }
 
+    /// <summary>
+    /// 確認を出している間に行う処理を取得または設定します。
+    /// 答えを待つ間に起きることを、テストで作るためです。
+    /// </summary>
+    public Func<Task>? Confirming { get; set; }
+
     /// <summary>最後に確認が求められたときの本文を取得します。</summary>
     public string? LastConfirmMessage { get; private set; }
 
@@ -31,11 +37,16 @@ internal class FakeDialogService : IDialogService
     /// <summary>
     /// 確認が求められた内容を記録し、固定の結果を返します。
     /// </summary>
-    public Task<bool> ConfirmAsync(string title, string message, string confirmButtonText)
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmButtonText)
     {
         ConfirmCallCount++;
         LastConfirmMessage = message;
-        return Task.FromResult(_confirmResult);
+        if (Confirming is not null)
+        {
+            await Confirming();
+        }
+
+        return _confirmResult;
     }
 
     /// <summary>
