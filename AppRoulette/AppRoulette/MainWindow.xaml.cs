@@ -76,6 +76,16 @@ namespace AppRoulette
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern uint GetDpiForWindow(IntPtr hwnd);
 
+        /// <summary>
+        /// ウィンドウを最前面に出し、キー入力の対象にします。
+        /// </summary>
+        /// <param name="hwnd">ウィンドウのハンドル。</param>
+        /// <returns>前面に出せたら <c>true</c>。</returns>
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        [return: System.Runtime.InteropServices.MarshalAs(
+            System.Runtime.InteropServices.UnmanagedType.Bool)]
+        private static extern bool SetForegroundWindow(IntPtr hwnd);
+
         // ---------------------------------------------------------------
         // アニメーション状態
         // ---------------------------------------------------------------
@@ -376,6 +386,26 @@ namespace AppRoulette
             {
                 ApplicationLogger.LogError("常に最前面表示切り替え", ex);
             }
+        }
+
+        /// <summary>
+        /// このウィンドウを手前に出します。最小化していれば元に戻します。
+        /// アプリをもう 1 つ起動しようとしたときに呼びます
+        /// （<see cref="SingleInstance"/>）。
+        /// </summary>
+        public void BringToFront()
+        {
+            if (AppWindow.Presenter is OverlappedPresenter
+                {
+                    State: OverlappedPresenterState.Minimized,
+                } presenter)
+            {
+                presenter.Restore();
+            }
+
+            Activate();
+            _ = SetForegroundWindow(
+                WinRT.Interop.WindowNative.GetWindowHandle(this));
         }
 
         /// <summary>
@@ -1098,6 +1128,11 @@ namespace AppRoulette
                 ViewModel.SelectedGroup?.Items.IndexOf(selectedItem) ?? -1;
             HighlightItemInTextBox(textIndex);
 
+            // 回している間はスタートボタンが無効なので、フォーカスはほかの部品にある。
+            // ダイアログを閉じるとそこに戻り、次に回そうとして押した Space や Enter が
+            // 入力欄の文字を変えたり、矢印キーがリストを切り替えたりするため、先に戻しておく
+            StartButton.Focus(FocusState.Programmatic);
+
             // ボタンを中央に配置するためのカスタムコンテンツ
             var stackPanel = new StackPanel
             {
@@ -1208,61 +1243,22 @@ namespace AppRoulette
 
         /// <summary>
         /// テキストボックス内で指定インデックスのアイテムを選択状態にします。
+        /// フォーカスは移しません。移すと、次に回そうとして押した
+        /// Space や Enter が、選択した行を消してしまうためです。
         /// </summary>
         /// <param name="itemIndex">選択するアイテムのインデックス。</param>
         private void HighlightItemInTextBox(int itemIndex)
         {
-            if (itemIndex < 0 || ItemsTextBox is null)
+            if (ItemsTextBox is null)
             {
                 return;
             }
 
-            // テキストボックスのテキストを取得
-            string text = ItemsTextBox.Text;
-            if (string.IsNullOrEmpty(text))
+            if (MainViewModel.FindItemLine(ItemsTextBox.Text, itemIndex)
+                is { } line)
             {
-                return;
+                ItemsTextBox.Select(line.Start, line.Length);
             }
-
-            // 1行ごとに分割してインデックスのアイテムを見つける
-            // StringSplitOptions.RemoveEmptyEntries で空行を除去
-            var lines = text.Split(new[] { "\r\n", "\n", "\r" }, 
-                                   StringSplitOptions.RemoveEmptyEntries);
-
-            if (itemIndex >= lines.Length)
-            {
-                return;
-            }
-
-            // 現在のインデックスのアイテムのテキスト位置を計算
-            // 元のテキスト内で実際の位置を探す
-            int lineCount = 0;
-            int startPosition = 0;
-            int i = 0;
-
-            while (i < text.Length && lineCount < itemIndex)
-            {
-                if (i + 1 < text.Length && text[i] == '\r' && text[i + 1] == '\n')
-                {
-                    i += 2; // \r\n をスキップ
-                    lineCount++;
-                }
-                else if (text[i] == '\n' || text[i] == '\r')
-                {
-                    i += 1; // \n または \r をスキップ
-                    lineCount++;
-                }
-                else
-                {
-                    i++;
-                }
-            }
-
-            startPosition = i;
-
-            // テキストボックスでそのアイテムを選択状態にする
-            ItemsTextBox.Focus(FocusState.Programmatic);
-            ItemsTextBox.Select(startPosition, lines[itemIndex].Length);
         }
 
         /// <summary>

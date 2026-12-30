@@ -263,9 +263,11 @@
                 Grid.Row="1"
                 Margin="0,8,0,0"
                 Visibility="Collapsed">
+                <!-- 当選の行は、フォーカスを移さずに選ぶため、フォーカスが無いときも選択の色を出す -->
                 <TextBox
                     x:Uid="ItemsTextBox"
                     x:Name="ItemsTextBox"
+                    SelectionHighlightColorWhenNotFocused="{ThemeResource TextControlSelectionHighlightColor}"
                     TextChanged="OnItemsTextBoxTextChanged"
                     AcceptsReturn="True"
                     TextWrapping="Wrap"
@@ -365,6 +367,7 @@
             <!-- スタートボタン：タブ切替に関わらず常に表示 -->
             <Button
                 x:Uid="SpinButton"
+                x:Name="StartButton"
                 Grid.Row="2"
                 IsEnabled="{x:Bind ViewModel.CanSpinNow, Mode=OneWay}"
                 Click="OnStartButtonClick"

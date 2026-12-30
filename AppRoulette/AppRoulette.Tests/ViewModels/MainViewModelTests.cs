@@ -1231,6 +1231,45 @@ public class MainViewModelTests
     // ParseItems & FormatItems
     // ---------------------------------------------------------------
 
+    /// <summary>
+    /// 空の行や空白だけの行があっても、アイテムの番号から正しい行を探すこと、
+    /// 番号が <see cref="MainViewModel.ParseItems"/> の結果と合うことを確かめます。
+    /// </summary>
+    /// <param name="newLine">改行の文字。</param>
+    [Theory]
+    [InlineData("\r")]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public void FindItemLine_空の行がある場合_アイテムの行を探す(string newLine)
+    {
+        // Arrange
+        var text = string.Join(
+            newLine, "", "りんご,1", "", "　", "みかん,2", "もも");
+        var items = MainViewModel.ParseItems(text.Replace('\r', '\n'));
+
+        // Act
+        var lines = Enumerable.Range(0, items.Count)
+            .Select(i => MainViewModel.FindItemLine(text, i)!.Value)
+            .Select(line => text.Substring(line.Start, line.Length));
+
+        // Assert
+        Assert.Equal(["りんご,1", "みかん,2", "もも"], lines);
+    }
+
+    /// <summary>
+    /// 番号に合うアイテムの行が無いときは <c>null</c> を返すことを確かめます。
+    /// </summary>
+    /// <param name="text">テキスト。</param>
+    /// <param name="itemIndex">アイテムの番号。</param>
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("りんご", 1)]
+    [InlineData("りんご", -1)]
+    public void FindItemLine_行が無い場合_nullを返す(string text, int itemIndex)
+    {
+        Assert.Null(MainViewModel.FindItemLine(text, itemIndex));
+    }
+
     [Fact]
     public async Task ParseItems_改行区切りのテキスト_アイテムリストに変換できる()
     {

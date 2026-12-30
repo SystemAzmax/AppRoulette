@@ -38,6 +38,7 @@ A Windows desktop app that spins a roulette wheel to pick one item from the item
 AppRoulette.slnx                  # Solution
 AppRoulette/
 ├── AppRoulette/                  # The app (WinUI 3)
+│   ├── Program.cs                # Entry point (only one instance runs at a time)
 │   ├── App.xaml(.cs)             # Startup and handling of unexpected exceptions
 │   ├── MainWindow.xaml(.cs)      # Main window
 │   ├── Services/                 # Dialogs, window position and size, app information

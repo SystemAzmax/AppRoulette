@@ -149,6 +149,29 @@ public class MainViewModelExclusionTests
     }
 
     /// <summary>
+    /// 編集表に名前が空の行があって、リストと位置がずれていても、
+    /// 当たったアイテムだけを除外することを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task ExcludeWinnerIfNeeded_名前が空の行があっても当たったアイテムを除外する()
+    {
+        // Arrange
+        var sut = await CreateSutAsync();
+        sut.EditableItems[0].Name = string.Empty;
+
+        // Act
+        SpinAndExcludeWinner(sut);
+
+        // Assert
+        Assert.Equal(
+            [("アイテム2", false), ("アイテム3", true), ("アイテム4", true)],
+            sut.SelectedGroup!.Items.Select(i => (i.Name, i.IsEnabled)));
+        Assert.Equal(
+            [true, false, true, true],
+            sut.EditableItems.Select(i => i.IsEnabled));
+    }
+
+    /// <summary>
     /// 「当たったら除外」が OFF でも、手で「有効」を外したアイテムがあれば
     /// 「除外中」を出すことを確かめます。
     /// </summary>

@@ -686,12 +686,21 @@ public sealed partial class MainViewModelSyncTests : IDisposable
         /// <summary>ファイルを書いた回数。</summary>
         public int WriteCount { get; private set; }
 
+        /// <summary>
+        /// ファイルを読む直前に呼ぶ処理。引数は、読むファイルのパス。
+        /// </summary>
+        public Action<string>? Reading { get; set; }
+
         /// <inheritdoc />
         public Task<IReadOnlyList<string>> GetFileNamesAsync(
             string directory) => _inner.GetFileNamesAsync(directory);
 
         /// <inheritdoc />
-        public Task<byte[]?> ReadAsync(string path) => _inner.ReadAsync(path);
+        public Task<byte[]?> ReadAsync(string path)
+        {
+            Reading?.Invoke(path);
+            return _inner.ReadAsync(path);
+        }
 
         /// <inheritdoc />
         public Task WriteAsync(byte[] data, string path)

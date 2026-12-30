@@ -21,6 +21,9 @@ public partial class MainViewModel : ObservableObject
 {
     private const int SAVE_DEBOUNCE_MS = 50;
 
+    /// <summary>テキストの行の区切り。</summary>
+    private static readonly char[] LINE_BREAKS = ['\r', '\n'];
+
     /// <summary>CSV の見出しとして認める言語（日本語と英語）。</summary>
     private static readonly CultureInfo[] CSV_HEADER_CULTURES =
     [
@@ -1095,15 +1098,18 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        var groupIndex = SelectedGroup.Items.IndexOf(_lastWinner);
+        // 編集UIには名前が空の行もあり、位置がリストとずれるため、ID で探す
+        var winnerId = _lastWinner.Uuid;
+        var editableItem = EditableItems
+            .FirstOrDefault(item => item.Uuid == winnerId);
         _lastWinner.IsEnabled = false;
         _lastWinner = null;
         SelectedItemIndex = -1;
 
-        if (groupIndex >= 0 && groupIndex < EditableItems.Count)
+        if (editableItem is not null)
         {
             // 編集UIのクローンにも反映し、保存処理を発火させる
-            EditableItems[groupIndex].IsEnabled = false;
+            editableItem.IsEnabled = false;
         }
         else
         {
@@ -1802,7 +1808,7 @@ public partial class MainViewModel : ObservableObject
         var items = EditableItems
             .Where(item => !string.IsNullOrWhiteSpace(item.Name))
             .Take(RouletteGroup.MAX_ITEM_COUNT)
-            .Select(CloneItem)
+            .Select(CreateItemFromRow)
             .ToList();
 
         SelectedGroup.Items = items;
@@ -1901,7 +1907,10 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private void EditableItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
        {
-           if (_isSyncingEditableItems)
+           // チェックを外せるかどうかは画面だけの値なので、編集とみなさない
+           // （リストを選んだだけで保存しないようにするため）
+           if (_isSyncingEditableItems
+               || e.PropertyName == nameof(RouletteItem.CanUnchecked))
            {
                return;
            }
@@ -1973,6 +1982,20 @@ public partial class MainViewModel : ObservableObject
            IsEnabled = item.IsEnabled,
            CanUnchecked = item.CanUnchecked,
        };
+
+    /// <summary>
+    /// 編集UIの行から、リストに入れるアイテムを作ります。
+    /// 名前の前後の空白は、テキストの読み込みや同期と同じく取ります。
+    /// 行の名前は、「Big Apple」の「Big 」のような入力の途中かもしれないため、変えません。
+    /// </summary>
+    /// <param name="row">編集UIの行。</param>
+    /// <returns>リストに入れるアイテム。</returns>
+    private static RouletteItem CreateItemFromRow(RouletteItem row)
+    {
+        var item = CloneItem(row);
+        item.Name = row.Name.Trim();
+        return item;
+    }
 
     /// <summary>
     /// 利用者に確認したうえで、選択中のグループの全アイテムをクリアします。
@@ -2055,6 +2078,7 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// テキストから作り直したアイテムに、作り直す前のアイテムのうち
     /// 同じ名前のものの ID（UUID）と、指定した場合は有効・無効を引き継ぎます。
+    /// テキストから作ると名前の前後の空白が取れるため、空白を除いて比べます。
     /// 同じ名前のアイテムが複数ある場合は、出てくる順に対応させます。
     /// ID を引き継ぐのは、履歴が指す項目を変えないためです。
     /// </summary>
@@ -2070,7 +2094,7 @@ public partial class MainViewModel : ObservableObject
         foreach (var item in items)
         {
             var previous = remaining.FirstOrDefault(
-                candidate => candidate.Name == item.Name);
+                candidate => candidate.Name.Trim() == item.Name);
             if (previous is null)
             {
                 continue;
@@ -2242,15 +2266,17 @@ public partial class MainViewModel : ObservableObject
 
         GroupNameText = value.DisplayName;
         UpdateGroupNameUnsavedState();
-        var text = FormatItems(value.Items);
-        _previousItemsText = text;
         ReplaceEditableItems(value.Items);
-        ItemsText = text;
+
+        // テキストから作り直すと、アイテムの ID や有効・無効が変わることがある
+        SetItemsTextWithoutParsing(value.Items);
         ItemCount = value.Items.Count;
         SelectedItemIndex = -1;
         _lastWinner = null;
         OnPropertyChanged(nameof(IsExcludeOnWinEnabled));
         OnPropertyChanged(nameof(WheelItems));
+        SpinCommand.NotifyCanExecuteChanged();
+        OnPropertyChanged(nameof(CanSpinNow));
         RefreshHistory();
 
         _ = SaveLastSelectedGroupIdSafelyAsync(value.Id);
@@ -2285,6 +2311,43 @@ public partial class MainViewModel : ObservableObject
             .Where(line => line.Length > 0)
             .Select(ParseItemLine)
             .ToList();
+
+    /// <summary>
+    /// テキストの中で、指定した番号のアイテムが書かれている行を探します。
+    /// <see cref="ParseItems"/> と同じく、空の行と空白だけの行は数えません。
+    /// </summary>
+    /// <param name="text">アイテムのテキスト。改行は CR、LF、CRLF のどれでもよい。</param>
+    /// <param name="itemIndex">アイテムの番号（0 から）。</param>
+    /// <returns>行の始まりの位置と長さ。その行が無いときは <c>null</c>。</returns>
+    public static (int Start, int Length)? FindItemLine(
+        string text,
+        int itemIndex)
+    {
+        var lineIndex = 0;
+        var start = 0;
+        while (start < text.Length)
+        {
+            var end = text.IndexOfAny(LINE_BREAKS, start);
+            if (end < 0)
+            {
+                end = text.Length;
+            }
+
+            if (!string.IsNullOrWhiteSpace(text[start..end]))
+            {
+                if (lineIndex == itemIndex)
+                {
+                    return (start, end - start);
+                }
+
+                lineIndex++;
+            }
+
+            start = end + 1;
+        }
+
+        return null;
+    }
 
     /// <summary>
     /// 1 行をアイテムに変換します。

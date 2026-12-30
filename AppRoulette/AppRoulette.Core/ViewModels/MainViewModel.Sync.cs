@@ -475,6 +475,10 @@ public partial class MainViewModel
             }
         }
 
+        // 読み込みや選択の間に変えたものにも、更新日時を付けてから合わせる
+        // （古い更新日時のままだと、同期フォルダーの前の内容に負けて元に戻る）
+        await FlushPendingItemSavesAsync();
+
         // 合わせる直前の端末の中を使う（選ぶ間に変えたものも含める）
         var snapshot = TakeSnapshot();
         var library = CreateLibrary(deleted);
@@ -727,16 +731,17 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// 画面のリストの内容を、そのまま保存し直します。
+    /// 画面のリストの内容を、この端末の新しい変更として保存し直します。
     /// 合わせている間に利用者が変えたリストを、同期の結果で上書きしたままにしないためです。
+    /// 更新日時も進めて、次の同期で同期フォルダーの内容に負けないようにします。
     /// </summary>
     /// <param name="group">保存し直すリスト。</param>
     private async Task ResaveGroupAsync(RouletteGroup group)
     {
+        Stamp(group, Now());
         await _groupRepository.SaveGroupAsync(group);
         await _itemRepository.SaveItemsByGroupAsync(group.Id, group.Items);
         _savedItemsKeys[group.Id] = ItemsKey(group.Items);
-        RequestSync();
     }
 
     /// <summary>

@@ -156,10 +156,17 @@ internal class FakeGroupRepository : IGroupRepository
     /// </summary>
     public int ApplySyncChangesCallCount { get; private set; }
 
+    /// <summary>
+    /// <see cref="ApplySyncChangesAsync"/> の途中で呼ぶ処理を取得または設定します。
+    /// 同期の結果を保存している間の操作を、テストで作るためです。
+    /// </summary>
+    public Action? ApplyingSyncChanges { get; set; }
+
     /// <inheritdoc />
     public Task ApplySyncChangesAsync(SyncLocalChanges changes)
     {
         ApplySyncChangesCallCount++;
+        ApplyingSyncChanges?.Invoke();
         foreach (var id in changes.RemovedGroupIds)
         {
             var stored = _groups.FirstOrDefault(g => g.Uuid == id);

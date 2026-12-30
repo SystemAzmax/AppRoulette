@@ -258,6 +258,87 @@ public class MainViewModelSyncFoundationTests
         Assert.Equal(NOW.AddMinutes(2), Stored(sut.SelectedGroup.Id).UpdatedAt);
     }
 
+    /// <summary>
+    /// 名前の前後に空白があるアイテムを保存している場合に、リストを選び直しても、
+    /// ID と「無効」が変わらず、保存もしないことを確かめます。
+    /// </summary>
+    /// <param name="name">前後に空白がある名前。</param>
+    [Theory]
+    [InlineData("りんご ")]
+    [InlineData("りんご　")]
+    [InlineData(" りんご")]
+    public async Task SelectedGroup_名前の前後に空白がある場合_選び直してもIDと無効を保つ(
+        string name)
+    {
+        // Arrange
+        var item = new Item(name, groupId: 1) { IsEnabled = false };
+        _items.InitializeWithItems(
+            [item, new Item("みかん", groupId: 1), new Item("もも", groupId: 1)]);
+        var sut = await CreateSutAsync();
+
+        // Act
+        sut.SelectedGroup = sut.GroupList[1];
+        sut.SelectedGroup = sut.GroupList[0];
+        await WaitForAutoSaveAsync(sut);
+
+        // Assert
+        var first = sut.SelectedGroup.Items[0];
+        Assert.Equal(item.Uuid, first.Uuid);
+        Assert.False(first.IsEnabled);
+        Assert.Equal(2, sut.WheelItems.Count);
+        Assert.Equal(item.Uuid, sut.EditableItems[0].Uuid);
+        Assert.False(sut.EditableItems[0].IsEnabled);
+        Assert.Equal(0, _items.SaveItemsCallCount);
+    }
+
+    /// <summary>
+    /// 名前の前後に空白があるアイテムがある場合に、テキストのほかの行を変えても、
+    /// ID と「無効」が変わらないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task ItemsText_名前の前後に空白がある場合_IDと無効を引き継ぐ()
+    {
+        // Arrange
+        var item = new Item("りんご ", groupId: 1) { IsEnabled = false };
+        _items.InitializeWithItems(
+            [item, new Item("みかん", groupId: 1), new Item("もも", groupId: 1)]);
+        var sut = await CreateSutAsync();
+
+        // Act
+        sut.ItemsText = "りんご ,1\nみかん,3\nもも,1";
+        await WaitForAutoSaveAsync(sut);
+
+        // Assert
+        var first = sut.SelectedGroup!.Items[0];
+        Assert.Equal(item.Uuid, first.Uuid);
+        Assert.False(first.IsEnabled);
+    }
+
+    /// <summary>
+    /// 「詳細」タブで名前の前後に空白を入れた場合に、空白を取って保存し、
+    /// 入力の途中の行の文字は変えないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task EditableItems_名前の前後に空白を入れた場合_取って保存する()
+    {
+        // Arrange
+        var sut = await CreateSutAsync();
+        sut.ItemsText = "りんご\nみかん\nもも";
+        await WaitForAutoSaveAsync(sut);
+
+        // Act
+        sut.EditableItems[0].Name = "青りんご　";
+        await WaitForAutoSaveAsync(sut);
+
+        // Assert
+        var group = sut.SelectedGroup!;
+        Assert.Equal("青りんご　", sut.EditableItems[0].Name);
+        Assert.Equal("青りんご", group.Items[0].Name);
+        Assert.Equal(
+            ["青りんご", "みかん", "もも"],
+            (await _items.GetItemsByGroupAsync(group.Id)).Select(i => i.Label));
+    }
+
     [Fact]
     public async Task ImportItemsFromCsvAsync_読み込んだ場合_同じ名前のIDを引き継いで有効に戻す()
     {

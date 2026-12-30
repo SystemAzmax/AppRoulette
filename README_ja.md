@@ -38,6 +38,7 @@
 AppRoulette.slnx                  # ソリューション
 AppRoulette/
 ├── AppRoulette/                  # アプリ本体（WinUI 3）
+│   ├── Program.cs                # 起動の入口（アプリは 1 つだけ起動する）
 │   ├── App.xaml(.cs)             # 起動処理、予期しない例外の処理
 │   ├── MainWindow.xaml(.cs)      # メイン画面
 │   ├── Services/                 # ダイアログ、ウィンドウの位置とサイズ、アプリの情報

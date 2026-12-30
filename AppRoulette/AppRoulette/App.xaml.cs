@@ -51,9 +51,6 @@ namespace AppRoulette
         {
             InitializeComponent();
 
-            // リリース版でも原因を調べられるよう、エラーをファイルにも記録する
-            ApplicationLogger.Configure(GetLogFilePath());
-
             // 選んだ外観と表示の言語を読み、画面の文字（resw）と
             // Core の文字（resx）の言語を指定する。ウィンドウを作る前に行う。
             // まだデータベースが無いとき（初めての起動）は、
@@ -123,6 +120,9 @@ namespace AppRoulette
             }
 
             _window.Activate();
+
+            // もう 1 つ起動しようとしたときは、このウィンドウを手前に出す
+            SingleInstance.ShowOnRequest(_window);
         }
 
         /// <summary>
@@ -132,7 +132,7 @@ namespace AppRoulette
         /// 「ログを開く」でメモ帳などに渡したパスでは開けなくなるためです。
         /// </summary>
         /// <returns>ログファイルのフルパス。</returns>
-        private static string GetLogFilePath()
+        internal static string GetLogFilePath()
         {
             string folder;
             try
