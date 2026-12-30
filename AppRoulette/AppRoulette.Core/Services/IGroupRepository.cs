@@ -23,13 +23,6 @@ public interface IGroupRepository
     Task<IReadOnlyList<SyncDeletedRoulette>> GetDeletedGroupsAsync();
 
     /// <summary>
-    /// グループの表示名、「当たったら除外」、並び順、更新日時、更新した端末を
-    /// 非同期で保存します。
-    /// </summary>
-    /// <param name="group">保存するグループ。</param>
-    Task SaveGroupAsync(RouletteGroup group);
-
-    /// <summary>
     /// グループとそのアイテムを、1 つのトランザクションで保存します。
     /// 番号が 0 のグループは追加し、<see cref="RouletteGroup.Id"/> に番号を入れます。
     /// アイテムは、渡した一覧で置き換えます。

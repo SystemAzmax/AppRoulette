@@ -101,31 +101,6 @@ public class SqliteGroupRepository : IGroupRepository
     }
 
     /// <inheritdoc />
-    public async Task SaveGroupAsync(RouletteGroup group)
-    {
-        await using var connection = new SqliteConnection(_connectionString);
-        await connection.OpenAsync();
-
-        await using var command = connection.CreateCommand();
-        command.CommandText = @"
-            UPDATE Groups SET
-                DisplayName = @displayName,
-                ExcludeOnWin = @excludeOnWin,
-                SortOrder = @sortOrder,
-                UpdatedAt = @updatedAt,
-                UpdatedBy = @updatedBy
-            WHERE Id = @id";
-        command.Parameters.AddWithValue("@id", group.Id);
-        command.Parameters.AddWithValue("@displayName", group.DisplayName);
-        command.Parameters.AddWithValue(
-            "@excludeOnWin",
-            group.ExcludeOnWin ? 1 : 0);
-        AddOrderParameters(command, group);
-
-        await command.ExecuteNonQueryAsync();
-    }
-
-    /// <inheritdoc />
     public async Task SaveGroupWithItemsAsync(
         RouletteGroup group,
         IReadOnlyList<RouletteItem> items)

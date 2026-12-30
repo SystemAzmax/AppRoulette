@@ -373,7 +373,7 @@ public class MainViewModelSyncFoundationTests
         // Act
         sut.GroupNameText = sut.SelectedGroup.DisplayName;
         await sut.RenameGroupCommand.ExecuteAsync(null);
-        var countAfterSameName = _groups.SaveGroupCallCount;
+        var countAfterSameName = _items.SaveItemsCallCount;
         sut.GroupNameText = "仕事用";
         await sut.RenameGroupCommand.ExecuteAsync(null);
 

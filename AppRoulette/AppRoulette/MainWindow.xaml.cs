@@ -282,6 +282,7 @@ namespace AppRoulette
         /// <summary>
         /// 閉じるときに、保存を待っている編集とウィンドウの位置を保存し、
         /// そのあとで、次の起動を受け入れられるようにします。
+        /// 待っている間にアプリが終わらないよう、どの保存も、呼び出しの中で終わります。
         /// </summary>
         /// <param name="sender">ウィンドウ。</param>
         /// <param name="e">イベント引数。</param>
@@ -289,16 +290,22 @@ namespace AppRoulette
             object sender,
             WindowEventArgs e)
         {
-            await ViewModel.SavePendingChangesAsync();
-            await SaveWindowPositionAsync();
-            SingleInstance.Release();
+            try
+            {
+                await ViewModel.SavePendingChangesAsync();
+                SaveWindowPosition();
+            }
+            finally
+            {
+                SingleInstance.Release();
+            }
         }
 
         /// <summary>
         /// ウィンドウの位置と大きさを保存します。
         /// 保存できない場合はログに記録します。
         /// </summary>
-        private async Task SaveWindowPositionAsync()
+        private void SaveWindowPosition()
         {
             try
             {
@@ -316,7 +323,7 @@ namespace AppRoulette
                     Width = AppWindow.Size.Width,
                     Height = AppWindow.Size.Height,
                 };
-                await positionService.SaveWindowPositionAsync(currentPosition);
+                positionService.SaveWindowPosition(currentPosition);
             }
             catch (Exception ex)
             {
@@ -625,7 +632,7 @@ namespace AppRoulette
                     return;
                 }
 
-                await SaveWindowPositionAsync();
+                SaveWindowPosition();
 
                 // 成功すると戻らない。戻ったときは起動し直せなかった
                 var reason = AppAppearanceApplier.Restart();
@@ -1449,6 +1456,10 @@ namespace AppRoulette
                     return;
                 }
 
+                // ファイルを選んでいる間に、同期で別のリストに移っても、
+                // ファイルの名前と中身が食い違わないよう、先に作っておく
+                var csv = ViewModel.ExportItemsToCsv();
+
                 var picker = new Windows.Storage.Pickers.FileSavePicker();
                 var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
                 WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
@@ -1463,7 +1474,6 @@ namespace AppRoulette
                     return;
                 }
 
-                var csv = ViewModel.ExportItemsToCsv();
                 await Windows.Storage.FileIO.WriteBytesAsync(
                     file,
                     CsvFileEncoding.Encode(csv));
@@ -1515,7 +1525,7 @@ namespace AppRoulette
         {
             try
             {
-                if (ViewModel.SelectedGroup is null)
+                if (ViewModel.SelectedGroup is not { } group)
                 {
                     return;
                 }
@@ -1543,7 +1553,7 @@ namespace AppRoulette
 
                 var buffer = await Windows.Storage.FileIO.ReadBufferAsync(file);
                 var content = CsvFileEncoding.Decode(buffer.ToArray());
-                await ViewModel.ImportItemsFromCsvAsync(content);
+                await ViewModel.ImportItemsFromCsvAsync(content, group);
             }
             catch (Exception ex)
             {

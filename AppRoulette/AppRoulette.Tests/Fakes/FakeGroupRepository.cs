@@ -50,15 +50,15 @@ internal class FakeGroupRepository : IGroupRepository
     public bool ShouldFailOnAdd { get; set; }
 
     /// <summary>
+    /// 並び順の保存で例外を投げるかどうかを取得または設定します。
+    /// </summary>
+    public bool ShouldFailOnSaveOrder { get; set; }
+
+    /// <summary>
     /// リストと一緒に、アイテムを保存したり消したりするフェイクを取得または設定します。
     /// SQLite の実装と同じく、リストとアイテムを 1 つのデータベースとして扱うためです。
     /// </summary>
     public FakeItemRepository? ItemRepository { get; set; }
-
-    /// <summary>
-    /// <see cref="SaveGroupAsync"/> が呼ばれた回数を取得します。
-    /// </summary>
-    public int SaveGroupCallCount { get; private set; }
 
     /// <summary>
     /// 保存している削除の記録を取得します。
@@ -91,19 +91,6 @@ internal class FakeGroupRepository : IGroupRepository
     /// <inheritdoc />
     public Task<IReadOnlyList<SyncDeletedRoulette>> GetDeletedGroupsAsync() =>
         Task.FromResult((IReadOnlyList<SyncDeletedRoulette>)_deleted.ToList());
-
-    /// <inheritdoc />
-    public Task SaveGroupAsync(RouletteGroup group)
-    {
-        SaveGroupCallCount++;
-        var stored = _groups.FirstOrDefault(g => g.Id == group.Id);
-        if (stored is not null)
-        {
-            CopyValues(group, stored);
-        }
-
-        return Task.CompletedTask;
-    }
 
     /// <inheritdoc />
     public async Task SaveGroupWithItemsAsync(
@@ -155,6 +142,11 @@ internal class FakeGroupRepository : IGroupRepository
     /// <inheritdoc />
     public Task SaveGroupOrderAsync(IReadOnlyList<RouletteGroup> groups)
     {
+        if (ShouldFailOnSaveOrder)
+        {
+            throw new IOException("テスト用の保存失敗");
+        }
+
         foreach (var group in groups)
         {
             var stored = _groups.First(g => g.Id == group.Id);

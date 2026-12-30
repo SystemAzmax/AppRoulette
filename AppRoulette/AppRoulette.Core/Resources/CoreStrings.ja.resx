@@ -223,7 +223,7 @@
     <value>リストの並び順を保存できませんでした。</value>
   </data>
   <data name="Error_SaveItemsFailedFormat" xml:space="preserve">
-    <value>「{0}」のアイテムの変更を保存できませんでした。アイテムをもう一度編集すると、保存し直します。</value>
+    <value>「{0}」の変更を保存できませんでした。もう一度編集すると、保存し直します。</value>
     <comment>{0}：リスト名</comment>
   </data>
   <data name="NewGroupName" xml:space="preserve">

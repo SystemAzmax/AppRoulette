@@ -96,11 +96,11 @@ public sealed partial class MainViewModelSyncTests
     }
 
     /// <summary>
-    /// 編集の自動保存に失敗したあとで、ほかの端末の、編集より前の変更と合わせても、
-    /// 編集が古い更新日時のまま負けて、元に戻らないことを確かめます。
+    /// ほかの端末の変更を保存している間に、同じリストの名前だけを変えた場合に、
+    /// アイテムが変わっていなくても、画面の名前を保存し直すことを確かめます。
     /// </summary>
     [Fact]
-    public async Task SyncAllCommand_自動保存に失敗したあとの場合_編集を残す()
+    public async Task SyncAllCommand_取り込みを保存している間に名前を変えた場合_保存し直す()
     {
         // Arrange
         var sut = await CreateSyncedSutAsync();
@@ -113,22 +113,22 @@ public sealed partial class MainViewModelSyncTests
             UpdatedBy = OTHER_DEVICE_ID,
         });
         _time.Advance(TimeSpan.FromMinutes(1));
-        _items.ShouldFailOnSave = true;
-        sut.EditableItems[0].Name = "カツカレー";
-        await Task.Delay(SETTLE_DELAY);
-        var statusAfterEdit = sut.SaveStatusText;
-        _items.ShouldFailOnSave = false;
+        _groups.ApplyingSyncChanges = () =>
+        {
+            _groups.ApplyingSyncChanges = null;
+            sut.GroupNameText = "あしたのランチ";
+            sut.RenameGroupCommand.Execute(null);
+        };
 
         // Act
         await sut.SyncAllCommand.ExecuteAsync(null);
 
         // Assert
-        Assert.Equal("保存失敗", statusAfterEdit);
-        Assert.Equal("カツカレー", Assert.Single(sut.EditableItems).Name);
-        Assert.Equal(DEVICE_ID, sut.SelectedGroup.UpdatedBy);
-        Assert.Equal(
-            "カツカレー",
-            Assert.Single(await ReadRemoteLabelsAsync(sut)));
-        Assert.Equal("保存済み", sut.SaveStatusText);
+        Assert.Null(_groups.ApplyingSyncChanges);
+        Assert.Equal("あしたのランチ", sut.SelectedGroup.DisplayName);
+        var stored = _groups.StoredGroups
+            .Single(g => g.Id == sut.SelectedGroup.Id);
+        Assert.Equal("あしたのランチ", stored.DisplayName);
+        Assert.Equal(DEVICE_ID, stored.UpdatedBy);
     }
 }

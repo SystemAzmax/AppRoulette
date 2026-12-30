@@ -141,7 +141,7 @@ public class MainViewModelTests
         var fakeGroupRepo = new FakeGroupRepository();
         var storedGroup = (await fakeGroupRepo.GetGroupsAsync())[0];
         storedGroup.DisplayName = "仕事用";
-        await fakeGroupRepo.SaveGroupAsync(storedGroup);
+        await fakeGroupRepo.SaveGroupWithItemsAsync(storedGroup, []);
         var sut = CreateSut(customGroupRepository: fakeGroupRepo);
 
         // Act
@@ -2197,7 +2197,7 @@ public class MainViewModelTests
         // Assert
         Assert.False(isSaved);
         Assert.True(sut.IsErrorOpen);
-        Assert.Contains("「Roulette1」のアイテムの変更を保存できませんでした", sut.ErrorMessage);
+        Assert.Contains("「Roulette1」の変更を保存できませんでした", sut.ErrorMessage);
     }
 
     /// <summary>
@@ -2228,6 +2228,95 @@ public class MainViewModelTests
         Assert.Equal("保存済み", sut.SaveStatusText);
     }
 
+    /// <summary>
+    /// 名前の変更の保存に失敗したあと、直ってからもう一度「変更」を押すと、
+    /// 保存し直して「未保存」の印を消すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task RenameGroupCommand_保存に失敗したあとに押し直した場合_保存し直す()
+    {
+        // Arrange
+        var groups = new FakeGroupRepository
+        {
+            ItemRepository = new FakeItemRepository { ShouldFailOnSave = true },
+        };
+        var sut = CreateSut(
+            customRepository: groups.ItemRepository,
+            customGroupRepository: groups);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.GroupNameText = "仕事用";
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+        var isNotified = sut.IsErrorOpen;
+        var isUnsavedWhileFailing = sut.IsGroupNameUnsaved;
+        var isSavedWhileFailing = await sut.SavePendingChangesAsync();
+
+        // Act
+        groups.ItemRepository.ShouldFailOnSave = false;
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.True(isNotified);
+        Assert.True(isUnsavedWhileFailing);
+        Assert.False(isSavedWhileFailing);
+        Assert.Equal("仕事用", groups.StoredGroups[0].DisplayName);
+        Assert.False(sut.IsGroupNameUnsaved);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+    }
+
+    /// <summary>
+    /// 「当たったら除外」の保存に失敗したままなら、閉じる前に保存し直すことを
+    /// 確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SavePendingChangesAsync_当たったら除外の保存に失敗したあとの場合_保存し直す()
+    {
+        // Arrange
+        var groups = new FakeGroupRepository
+        {
+            ItemRepository = new FakeItemRepository { ShouldFailOnSave = true },
+        };
+        var sut = CreateSut(
+            customRepository: groups.ItemRepository,
+            customGroupRepository: groups);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.IsExcludeOnWinEnabled = true;
+        await WaitUntilAsync(() => sut.IsErrorOpen);
+        var isSavedWhileFailing = await sut.SavePendingChangesAsync();
+
+        // Act
+        groups.ItemRepository.ShouldFailOnSave = false;
+        var isSaved = await sut.SavePendingChangesAsync();
+
+        // Assert
+        Assert.False(isSavedWhileFailing);
+        Assert.True(isSaved);
+        Assert.True(groups.StoredGroups[0].ExcludeOnWin);
+    }
+
+    /// <summary>
+    /// 並び順の保存に失敗したままなら、閉じる前に保存し直すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SavePendingChangesAsync_並び順の保存に失敗したあとの場合_保存し直す()
+    {
+        // Arrange
+        var groups = new FakeGroupRepository { ShouldFailOnSaveOrder = true };
+        var sut = CreateSut(customGroupRepository: groups);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        await sut.MoveGroupDownCommand.ExecuteAsync(null);
+        var isNotified = sut.IsErrorOpen;
+
+        // Act
+        var isSaved = await sut.SavePendingChangesAsync();
+
+        // Assert
+        Assert.True(isNotified);
+        Assert.True(isSaved);
+        Assert.Equal(
+            new[] { "Roulette2", "Roulette1", "Roulette3" },
+            groups.StoredGroups.Take(3).Select(g => g.DisplayName));
+    }
+
     // ---------------------------------------------------------------
     // エラーの知らせ
     // ---------------------------------------------------------------
@@ -2249,7 +2338,7 @@ public class MainViewModelTests
         Assert.Equal("保存失敗", sut.SaveStatusText);
         Assert.True(sut.IsErrorOpen);
         Assert.Equal("保存できませんでした", sut.ErrorTitle);
-        Assert.Contains("「Roulette1」のアイテムの変更を保存できませんでした", sut.ErrorMessage);
+        Assert.Contains("「Roulette1」の変更を保存できませんでした", sut.ErrorMessage);
         Assert.Contains("テスト用の保存失敗", sut.ErrorMessage);
     }
 

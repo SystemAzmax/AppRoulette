@@ -85,6 +85,36 @@ public sealed partial class MainViewModelSyncTests
     }
 
     /// <summary>
+    /// CSV のファイルを選んでいる間にリストが消えて、選択が移ったら、
+    /// 移った先のリストが空でも、そこに読み込まないことを確かめます
+    /// （空のリストには、確認を出さずに読み込むため）。
+    /// </summary>
+    [Fact]
+    public async Task ImportItemsFromCsvAsync_ファイルを選ぶ間に選択が移った場合_読み込まない()
+    {
+        // Arrange
+        var sut = await CreateSutAsync();
+        var group = sut.SelectedGroup!;
+        await sut.SyncAllCommand.ExecuteAsync(null);
+        _time.Advance(TimeSpan.FromMinutes(1));
+        await OtherDevice().WriteRouletteAsync(new SyncDeletedRoulette
+        {
+            Id = group.Uuid,
+            UpdatedAt = LATER,
+            UpdatedBy = OTHER_DEVICE_ID,
+        });
+        await sut.SyncInBackgroundAsync();
+
+        // Act
+        await sut.ImportItemsFromCsvAsync("りんご,1\nみかん,2", group);
+
+        // Assert
+        Assert.NotSame(group, sut.SelectedGroup);
+        Assert.Empty(sut.SelectedGroup!.Items);
+        Assert.Empty(sut.ItemsText);
+    }
+
+    /// <summary>
     /// リストの削除の確認の間にそのリストが消えたら、
     /// 失敗と知らせずに、そのまま終わることを確かめます。
     /// </summary>

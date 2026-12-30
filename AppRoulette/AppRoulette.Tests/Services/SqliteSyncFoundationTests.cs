@@ -264,7 +264,9 @@ public class SqliteSyncFoundationTests : IDisposable
         group.DisplayName = "夕食";
         group.ExcludeOnWin = true;
         group.UpdatedAt = TIME.AddMinutes(1);
-        await groupRepository.SaveGroupAsync(group);
+        await groupRepository.SaveGroupWithItemsAsync(
+            group,
+            new[] { item });
 
         // Assert
         var stored = Assert.Single(await groupRepository.GetGroupsAsync());

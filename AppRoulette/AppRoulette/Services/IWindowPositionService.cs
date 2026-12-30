@@ -18,7 +18,7 @@ namespace AppRoulette.Services
         /// ウィンドウの位置情報を保存します。
         /// </summary>
         /// <param name="position">保存するウィンドウの位置情報。</param>
-        Task SaveWindowPositionAsync(WindowPositionInfo position);
+        void SaveWindowPosition(WindowPositionInfo position);
     }
 
     /// <summary>

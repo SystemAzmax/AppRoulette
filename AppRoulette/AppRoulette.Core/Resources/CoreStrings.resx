@@ -223,7 +223,7 @@
     <value>Couldn't save the order of the lists.</value>
   </data>
   <data name="Error_SaveItemsFailedFormat" xml:space="preserve">
-    <value>Couldn't save the changes to the items in “{0}”. Edit the items again to save them again.</value>
+    <value>Couldn't save the changes to “{0}”. Edit the list again to retry.</value>
     <comment>{0}：リスト名</comment>
   </data>
   <data name="NewGroupName" xml:space="preserve">

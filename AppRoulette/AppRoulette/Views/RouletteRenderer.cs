@@ -357,7 +357,7 @@ internal static class RouletteRenderer
     /// 名前を、扇形からはみ出さずに書ける行に分けます。
     /// 文字は外側から中心に向かって書くので、中心の装飾円や、
     /// 中心に近づいて狭くなった隣の扇形に重なる手前まで、1 行の文字数を減らします。
-    /// 省略することになるときは、行を減らすか、文字を 1 段小さくすれば
+    /// 省略するか、はみ出すことになるときは、行を減らすか、文字を 1 段小さくすれば
     /// 全部書けないかを調べ、書けなければ、多く書けるほうの行にします
     /// （文字の高さの合計が小さいほど、中心に近い狭い所まで書けるため）。
     /// </summary>
@@ -389,7 +389,7 @@ internal static class RouletteRenderer
         var lines = FitIntoLines(
             text, maxChars, candidate => Fits(candidate, fontSize));
         var shownText = string.Concat(lines);
-        if (shownText == text)
+        if (shownText == text && Fits(lines, fontSize))
         {
             return (lines, fontSize);
         }
@@ -410,6 +410,7 @@ internal static class RouletteRenderer
 
     /// <summary>
     /// 名前を行に分け、扇形に収まるまで 1 行の文字数を減らします。
+    /// 1 行を 1 文字にしても収まらないときは、収まらないまま返します。
     /// </summary>
     /// <param name="text">名前。</param>
     /// <param name="maxChars">1 行の文字数の上限。</param>

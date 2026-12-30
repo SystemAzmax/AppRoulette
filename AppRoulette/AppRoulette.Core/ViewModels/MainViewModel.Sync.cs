@@ -665,20 +665,20 @@ public partial class MainViewModel
 
             CancelPendingItemSave(group.Id);
             SyncRouletteMapper.Apply(roulette, group);
-            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            MarkSaved(group.Id, ItemsKey(group.Items));
             isSelectedUpdated |= ReferenceEquals(group, selected);
         }
 
         foreach (var group in newGroups)
         {
-            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            MarkSaved(group.Id, ItemsKey(group.Items));
             GroupList.Add(group);
         }
 
         foreach (var group in removed)
         {
             CancelPendingItemSave(group.Id);
-            _savedItemsKeys.Remove(group.Id);
+            ForgetSaveState(group.Id);
             GroupList.Remove(group);
         }
 
@@ -742,8 +742,8 @@ public partial class MainViewModel
     private async Task ResaveGroupAsync(RouletteGroup group)
     {
         Stamp(group, Now());
-        await _groupRepository.SaveGroupWithItemsAsync(group, group.Items);
-        _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+        MarkUnsaved(group);
+        await SavePendingItemsAsync(group);
     }
 
     /// <summary>
@@ -787,14 +787,30 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// まだ保存していないアイテムを、待たずに保存します。
+    /// まだ保存していない変更を、待たずに保存します。
     /// 保存すると更新日時が付くので、合わせるときにこの端末の変更として扱えます。
+    /// 保存できなくても更新日時は付き、変更を同期フォルダーに残せるので、
+    /// 同期は続けます。
     /// </summary>
     private async Task FlushPendingItemSavesAsync()
     {
         foreach (var group in GetUnsavedGroups())
         {
-            await SavePendingItemsAsync(group);
+            // 前に失敗したままで、そのあと変えていないものは、もう知らせてある
+            var isReported = _unsavedItemsKeys.ContainsKey(group.Id)
+                && !_saveDebounceTokens.ContainsKey(group.Id);
+            try
+            {
+                await SavePendingItemsAsync(group);
+            }
+            catch (Exception ex) when (isReported)
+            {
+                ApplicationLogger.LogError("保存に失敗したリストの保存", ex);
+            }
+            catch (Exception ex)
+            {
+                ReportPendingSaveFailure(group, ex);
+            }
         }
     }
 

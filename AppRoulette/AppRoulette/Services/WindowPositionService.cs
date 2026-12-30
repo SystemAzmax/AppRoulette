@@ -48,9 +48,10 @@ namespace AppRoulette.Services
 
         /// <summary>
         /// ウィンドウの位置情報を保存します。
+        /// ウィンドウを閉じるときにも呼ぶので、終わるまで待つ書き込みにします。
         /// </summary>
         /// <param name="position">保存するウィンドウの位置情報。</param>
-        public async Task SaveWindowPositionAsync(WindowPositionInfo position)
+        public void SaveWindowPosition(WindowPositionInfo position)
         {
             try
             {
@@ -64,7 +65,7 @@ namespace AppRoulette.Services
                 string json = JsonSerializer.Serialize(position);
 
                 // ファイルに保存
-                await File.WriteAllTextAsync(PositionFilePath, json);
+                File.WriteAllText(PositionFilePath, json);
             }
             catch (Exception)
             {

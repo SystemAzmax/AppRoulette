@@ -56,6 +56,14 @@ public partial class MainViewModel : ObservableObject
     private readonly Dictionary<int, string> _savedItemsKeys = new();
 
     /// <summary>
+    /// 変えた日時（更新日時）を付けたあと、まだ保存できていないグループの、
+    /// 日時を付けたときのアイテムの内容（<see cref="ItemsKey"/>）。
+    /// 名前や並び順だけを変えたグループも入ります。
+    /// 保存に失敗したものを保存し直し、そのときに更新日時を進めないために使います。
+    /// </summary>
+    private readonly Dictionary<int, string> _unsavedItemsKeys = new();
+
+    /// <summary>
     /// この端末の ID。<see cref="InitializeAsync"/> で覚えている ID に置き換えます。
     /// </summary>
     private Guid _deviceId = Guid.NewGuid();
@@ -342,6 +350,7 @@ public partial class MainViewModel : ObservableObject
 
             SelectedGroup.ExcludeOnWin = value;
             Stamp(SelectedGroup, Now());
+            MarkUnsaved(SelectedGroup);
             OnPropertyChanged();
             _ = SaveExcludeOnWinSafelyAsync(SelectedGroup);
         }
@@ -816,7 +825,7 @@ public partial class MainViewModel : ObservableObject
                     IsEnabled = item.IsEnabled,
                 })
                 .ToList();
-            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            MarkSaved(group.Id, ItemsKey(group.Items));
         }
 
         return groups;
@@ -900,6 +909,39 @@ public partial class MainViewModel : ObservableObject
         string.Join('\n', items.Select(item =>
             $"{SyncFormat.IdText(item.Uuid)}|{item.Weight}"
             + $"|{(item.IsEnabled ? 1 : 0)}|{item.Name}"));
+
+    /// <summary>
+    /// 変えた日時（更新日時）を付けたグループを、まだ保存できていないものとして
+    /// 覚えます。<see cref="MarkSaved"/> を呼ぶまで、保存し直す対象になります。
+    /// </summary>
+    /// <param name="group">変えたグループ。</param>
+    private void MarkUnsaved(RouletteGroup group) =>
+        _unsavedItemsKeys.TryAdd(
+            group.Id,
+            _savedItemsKeys.GetValueOrDefault(group.Id, string.Empty));
+
+    /// <summary>
+    /// グループを、アイテムも含めて保存できたものとして覚えます。
+    /// </summary>
+    /// <param name="groupId">グループの識別子。</param>
+    /// <param name="itemsKey">
+    /// 保存したアイテムの内容（<see cref="ItemsKey"/>）。
+    /// </param>
+    private void MarkSaved(int groupId, string itemsKey)
+    {
+        _savedItemsKeys[groupId] = itemsKey;
+        _unsavedItemsKeys.Remove(groupId);
+    }
+
+    /// <summary>
+    /// 消したグループの、保存した内容の記録を消します。
+    /// </summary>
+    /// <param name="groupId">グループの識別子。</param>
+    private void ForgetSaveState(int groupId)
+    {
+        _savedItemsKeys.Remove(groupId);
+        _unsavedItemsKeys.Remove(groupId);
+    }
 
     /// <summary>
     /// エラーを利用者に知らせます。
@@ -1166,7 +1208,7 @@ public partial class MainViewModel : ObservableObject
     {
         try
         {
-            await _groupRepository.SaveGroupAsync(group);
+            await SavePendingItemsAsync(group);
         }
         catch (Exception ex)
         {
@@ -1291,7 +1333,9 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
-        if (displayName == SelectedGroup.DisplayName)
+        var group = SelectedGroup;
+        var isRenamed = displayName != group.DisplayName;
+        if (!isRenamed && !_unsavedItemsKeys.ContainsKey(group.Id))
         {
             // 変わっていなければ、更新日時を進めない
             UpdateGroupNameUnsavedState();
@@ -1301,12 +1345,15 @@ public partial class MainViewModel : ObservableObject
         try
         {
             SaveStatusText = CoreStrings.SaveStatus_Saving;
-            SelectedGroup.DisplayName = displayName;
-            Stamp(SelectedGroup, Now());
-            OnPropertyChanged(nameof(GroupList));
-            await _groupRepository.SaveGroupAsync(SelectedGroup);
-            UpdateGroupNameUnsavedState();
-            SaveStatusText = CoreStrings.SaveStatus_Saved;
+            if (isRenamed)
+            {
+                group.DisplayName = displayName;
+                Stamp(group, Now());
+                MarkUnsaved(group);
+                OnPropertyChanged(nameof(GroupList));
+            }
+
+            await SavePendingItemsAsync(group);
         }
         catch (Exception ex)
         {
@@ -1407,7 +1454,7 @@ public partial class MainViewModel : ObservableObject
             var group = CreateNewGroup(displayName, NextSortOrder(), Now());
             group.Items = items;
             await _groupRepository.SaveGroupWithItemsAsync(group, items);
-            _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            MarkSaved(group.Id, ItemsKey(group.Items));
 
             GroupList.Add(group);
             SelectedGroup = group;
@@ -1455,7 +1502,7 @@ public partial class MainViewModel : ObservableObject
             group.ExcludeOnWin = sourceGroup.ExcludeOnWin;
             group.Items = copiedItems;
             await _groupRepository.SaveGroupWithItemsAsync(group, copiedItems);
-            _savedItemsKeys[group.Id] = ItemsKey(copiedItems);
+            MarkSaved(group.Id, ItemsKey(copiedItems));
 
             GroupList.Add(group);
             SelectedGroup = group;
@@ -1512,7 +1559,7 @@ public partial class MainViewModel : ObservableObject
             // 削除の記録にしてアイテムも消す。ほかのリストの並び順は振り直さない
             await _groupRepository.DeleteGroupAsync(group.Id, Now(), _deviceId);
             RequestSync();
-            _savedItemsKeys.Remove(group.Id);
+            ForgetSaveState(group.Id);
             GroupList.Remove(group);
 
             SelectedGroup = GroupList.Count == 0
@@ -1570,6 +1617,7 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        var changedGroups = new List<RouletteGroup>();
         try
         {
             SaveStatusText = CoreStrings.SaveStatus_Saving;
@@ -1577,7 +1625,8 @@ public partial class MainViewModel : ObservableObject
             var oldIndex = GroupList.IndexOf(selectedGroup);
             var newIndex = oldIndex + direction;
             GroupList.Move(oldIndex, newIndex);
-            await _groupRepository.SaveGroupOrderAsync(RenumberGroups());
+            changedGroups = RenumberGroups();
+            await _groupRepository.SaveGroupOrderAsync(changedGroups);
             SelectedGroup = selectedGroup;
             OnPropertyChanged(nameof(SelectedGroupPositionText));
             SaveStatusText = CoreStrings.SaveStatus_Saved;
@@ -1585,6 +1634,7 @@ public partial class MainViewModel : ObservableObject
         }
         catch (Exception ex)
         {
+            changedGroups.ForEach(MarkUnsaved);
             ReportSaveFailure(
                 "グループ並び替え",
                 CoreStrings.Error_MoveGroupFailed,
@@ -2257,9 +2307,10 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// 指定グループのアイテムを SQLite に保存します。
+    /// 指定グループを、アイテムと一緒に SQLite に保存します。
     /// 最後に保存した内容と同じ場合は、保存せず、更新日時も進めません
     /// （リストを選んだだけで、ほかの端末の変更より新しく見えないようにするため）。
+    /// 失敗したものを保存し直すだけのときも、更新日時は進めません。
     /// </summary>
     /// <param name="group">保存対象のグループ。</param>
     /// <param name="cancellationToken">キャンセルトークン。</param>
@@ -2273,23 +2324,37 @@ public partial class MainViewModel : ObservableObject
             .Select(CloneItem)
             .ToList();
         var key = ItemsKey(itemsSnapshot);
-        if (_savedItemsKeys.TryGetValue(group.Id, out var savedKey)
-            && savedKey == key)
+        var isUnsaved =
+            _unsavedItemsKeys.TryGetValue(group.Id, out var stampedKey);
+        if (!isUnsaved)
+        {
+            stampedKey = _savedItemsKeys.GetValueOrDefault(group.Id);
+        }
+
+        if (stampedKey != key)
+        {
+            Stamp(group, Now());
+        }
+        else if (!isUnsaved)
         {
             SaveStatusText = CoreStrings.SaveStatus_Saved;
             return;
         }
 
-        Stamp(group, Now());
+        _unsavedItemsKeys[group.Id] = key;
         await _groupRepository.SaveGroupWithItemsAsync(group, itemsSnapshot);
-        _savedItemsKeys[group.Id] = key;
+        MarkSaved(group.Id, key);
+        if (ReferenceEquals(group, SelectedGroup))
+        {
+            UpdateGroupNameUnsavedState();
+        }
 
         cancellationToken.ThrowIfCancellationRequested();
         SaveStatusText = CoreStrings.SaveStatus_Saved;
     }
 
     /// <summary>
-    /// まだ保存していない編集を、待たずに保存します。
+    /// まだ保存していない変更を、待たずに保存します。
     /// アプリを閉じるときと、起動し直す前に呼びます。
     /// 保存できなかった場合は、利用者に知らせます。
     /// </summary>
@@ -2306,12 +2371,7 @@ public partial class MainViewModel : ObservableObject
             catch (Exception ex)
             {
                 isSaved = false;
-                ReportSaveFailure(
-                    "保存待ちのアイテム保存",
-                    Text.Format(
-                        CoreStrings.Error_SaveItemsFailedFormat,
-                        group.DisplayName),
-                    ex);
+                ReportPendingSaveFailure(group, ex);
             }
         }
 
@@ -2319,16 +2379,32 @@ public partial class MainViewModel : ObservableObject
     }
 
     /// <summary>
-    /// まだ保存していない編集があるグループを返します。
-    /// 保存を待っているもののほかに、自動保存に失敗したままのものも含めます。
+    /// まだ保存していない変更があるグループを返します。
+    /// 保存を待っているもののほかに、保存に失敗したままのものも含めます。
     /// </summary>
     /// <returns>保存が要るグループ。</returns>
     private List<RouletteGroup> GetUnsavedGroups() =>
         GroupList
             .Where(group => _saveDebounceTokens.ContainsKey(group.Id)
+                || _unsavedItemsKeys.ContainsKey(group.Id)
                 || _savedItemsKeys.GetValueOrDefault(group.Id)
                     != ItemsKey(group.Items))
             .ToList();
+
+    /// <summary>
+    /// まだ保存していない変更を保存できなかったことを、利用者に知らせます。
+    /// </summary>
+    /// <param name="group">保存できなかったグループ。</param>
+    /// <param name="exception">発生した例外。</param>
+    private void ReportPendingSaveFailure(
+        RouletteGroup group,
+        Exception exception) =>
+        ReportSaveFailure(
+            "保存待ちのリストの保存",
+            Text.Format(
+                CoreStrings.Error_SaveItemsFailedFormat,
+                group.DisplayName),
+            exception);
 
     /// <summary>
     /// 指定したグループの保存待ちを取り消し、代わりに今すぐ保存します。
@@ -2682,9 +2758,21 @@ public partial class MainViewModel : ObservableObject
     /// 読み込めるアイテムが無い場合や最大件数を超えた場合は利用者に知らせます。
     /// </summary>
     /// <param name="csvContent">インポートするCSV形式のテキスト。</param>
-    public async Task ImportItemsFromCsvAsync(string csvContent)
+    /// <param name="expectedGroup">
+    /// ファイルを選び始めたときに選んでいたグループ。選んでいる間に、同期で
+    /// 選択が移っていたら読み込みません。null の場合は確かめません。
+    /// </param>
+    public async Task ImportItemsFromCsvAsync(
+        string csvContent,
+        RouletteGroup? expectedGroup = null)
     {
         if (SelectedGroup is null || csvContent is null)
+        {
+            return;
+        }
+
+        if (expectedGroup is not null
+            && !ReferenceEquals(expectedGroup, SelectedGroup))
         {
             return;
         }
@@ -2855,9 +2943,10 @@ public partial class MainViewModel : ObservableObject
         try
         {
             _savedItemsKeys.Clear();
+            _unsavedItemsKeys.Clear();
             foreach (var group in groups)
             {
-                _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+                MarkSaved(group.Id, ItemsKey(group.Items));
             }
 
             GroupList = new ObservableCollection<RouletteGroup>(groups);

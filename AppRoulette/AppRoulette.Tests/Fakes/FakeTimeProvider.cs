@@ -16,6 +16,12 @@ internal sealed class FakeTimeProvider : TimeProvider
         UtcNow = utcNow;
     }
 
+    /// <summary>
+    /// 作ったタイマーの数を取得します。
+    /// この時計で待つ処理が始まったかどうかを、テストで確かめるためです。
+    /// </summary>
+    public int CreatedTimerCount { get; private set; }
+
     /// <summary>今の日時（UTC）を取得または設定します。</summary>
     public DateTimeOffset UtcNow { get; set; }
 
@@ -47,7 +53,11 @@ internal sealed class FakeTimeProvider : TimeProvider
         TimerCallback callback,
         object? state,
         TimeSpan dueTime,
-        TimeSpan period) => new StoppedTimer();
+        TimeSpan period)
+    {
+        CreatedTimerCount++;
+        return new StoppedTimer();
+    }
 
     /// <summary>
     /// 動かないタイマー。

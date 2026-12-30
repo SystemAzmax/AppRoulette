@@ -198,6 +198,35 @@ public class RouletteRendererTests
     }
 
     /// <summary>
+    /// 重みが小さく扇形が狭いとき、2 文字の名前を 1 文字ずつ 2 行に分けて
+    /// はみ出させずに、1 行で書くことを確かめます。
+    /// </summary>
+    /// <param name="totalWeight">重みの合計。名前の重みは 1。</param>
+    /// <param name="radius">円の半径。</param>
+    /// <param name="fontSize">文字の大きさ。</param>
+    /// <param name="expectedFontSize">書くときの文字の大きさ。</param>
+    [Theory]
+    [InlineData(26, 92f, 13f, 10f)]
+    [InlineData(88, RADIUS, 10f, 10f)]
+    [InlineData(33, 92f, 8f, 8f)]
+    public void FitTextIntoSector_扇形が狭く名前が2文字の場合_1行で書く(
+        int totalWeight,
+        float radius,
+        float fontSize,
+        float expectedFontSize)
+    {
+        var fitted = RouletteRenderer.FitTextIntoSector(
+            "寿司",
+            MathF.PI * 2f / totalWeight,
+            radius,
+            fontSize,
+            (line, size) => line.Length * size);
+
+        Assert.Equal("寿司", Assert.Single(fitted.Lines));
+        Assert.Equal(expectedFontSize, fitted.FontSize);
+    }
+
+    /// <summary>
     /// 文字を小さくしても全部は書けない名前は、大きさを変えずに、
     /// 2 行に分けるより多く書ける 1 行にすることを確かめます。
     /// </summary>
