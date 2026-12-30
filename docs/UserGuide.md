@@ -68,7 +68,7 @@ While the wheel is spinning, you can't edit the items or lists. You can edit the
 
 While the wheel spins, a "click" sounds each time it passes a border between items, and a "ding" sounds when it stops. You can turn the sounds on or off with "Sound Effects" on the "Other" tab.
 
-When the wheel stops, "🎉 Result" appears. Select **Copy** to copy one line, "list name: item name" (for example, "Today's Lunch: Curry"), to the clipboard.
+When the wheel stops, "🎉 Result" appears. Select **Copy** to copy one line, "list name: item name" (for example, "Today's Lunch: Curry"), to the clipboard. **OK** is selected at first, so you can close the result with Space or Enter.
 
 ### Register Items (the "Details" Tab)
 

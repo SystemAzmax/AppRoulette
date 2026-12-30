@@ -62,10 +62,14 @@
                 HorizontalAlignment="Stretch"
                 VerticalAlignment="Stretch" />
 
-            <!-- リストをすべて削除したときの表示 -->
+            <!--
+                リストをすべて削除したときの表示。
+                後ろの円はどの外観でも薄い灰色なので、ダークでも読めるよう、文字をライトの色にする。
+            -->
             <StackPanel
                 HorizontalAlignment="Center"
                 VerticalAlignment="Center"
+                RequestedTheme="Light"
                 Spacing="12"
                 Visibility="{x:Bind ViewModel.HasNoGroups, Mode=OneWay}">
                 <TextBlock

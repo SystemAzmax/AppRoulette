@@ -1209,9 +1209,12 @@ namespace AppRoulette
                 FontSize = 16,
             };
 
+            // ダイアログを開くと、TabIndex が一番小さい部品にフォーカスが移る。
+            // Space や Enter ですぐに閉じられるよう、左の「コピー」より先にする
             var button = new Button
             {
                 Content = AppStrings.Get("Dialog_Ok"),
+                TabIndex = 0,
                 Width = 120,
                 Height = 44,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -1230,6 +1233,7 @@ namespace AppRoulette
                 Width = button.Width,
                 Height = button.Height,
                 FontSize = button.FontSize,
+                TabIndex = button.TabIndex + 1,
                 IsEnabled = copyText is not null,
             };
             copyButton.Click += (sender, e) =>
