@@ -21,7 +21,7 @@ public class GroupSeparationTests
         var sut = new MainViewModel(
             new FakeRandomService(0),
             fakeRepo,
-            new FakeGroupRepository(),
+            new FakeGroupRepository { ItemRepository = fakeRepo },
             fakeSettingsRepository);
         await sut.InitializeCommand.ExecuteAsync(null);
 

@@ -30,11 +30,15 @@ public interface IGroupRepository
     Task SaveGroupAsync(RouletteGroup group);
 
     /// <summary>
-    /// 新しいグループを非同期で追加し、<see cref="RouletteGroup.Id"/> に番号を入れます。
-    /// アイテムは保存しません。
+    /// グループとそのアイテムを、1 つのトランザクションで保存します。
+    /// 番号が 0 のグループは追加し、<see cref="RouletteGroup.Id"/> に番号を入れます。
+    /// アイテムは、渡した一覧で置き換えます。
     /// </summary>
-    /// <param name="group">追加するグループ。</param>
-    Task AddGroupAsync(RouletteGroup group);
+    /// <param name="group">保存するグループ。</param>
+    /// <param name="items">保存するアイテム一覧。</param>
+    Task SaveGroupWithItemsAsync(
+        RouletteGroup group,
+        IReadOnlyList<RouletteItem> items);
 
     /// <summary>
     /// 指定されたグループを削除の記録にし、そのアイテムを消します。

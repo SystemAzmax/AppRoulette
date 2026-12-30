@@ -34,7 +34,7 @@ public interface IDialogService
     /// 選んだ選択肢の番号（0 始まり）。選ばずに閉じた場合は <c>null</c>。
     /// </returns>
     /// <exception cref="InvalidOperationException">
-    /// 別のダイアログが開いているなどで、表示できない場合。
+    /// ダイアログを表示できない場合。
     /// 選ばなかったこととは分け、呼ぶ側があとでまた聞けるようにします。
     /// </exception>
     Task<int?> ChooseAsync(

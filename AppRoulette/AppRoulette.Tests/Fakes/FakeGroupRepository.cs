@@ -50,8 +50,8 @@ internal class FakeGroupRepository : IGroupRepository
     public bool ShouldFailOnAdd { get; set; }
 
     /// <summary>
-    /// リストを削除したときに、そのアイテムも消すアイテムのフェイクを取得または設定します。
-    /// SQLite の実装と同じく、削除の記録にするときにアイテムを消すためです。
+    /// リストと一緒に、アイテムを保存したり消したりするフェイクを取得または設定します。
+    /// SQLite の実装と同じく、リストとアイテムを 1 つのデータベースとして扱うためです。
     /// </summary>
     public FakeItemRepository? ItemRepository { get; set; }
 
@@ -106,16 +106,31 @@ internal class FakeGroupRepository : IGroupRepository
     }
 
     /// <inheritdoc />
-    public Task AddGroupAsync(RouletteGroup group)
+    public async Task SaveGroupWithItemsAsync(
+        RouletteGroup group,
+        IReadOnlyList<RouletteItem> items)
     {
-        if (ShouldFailOnAdd)
+        if (group.Id == 0 && ShouldFailOnAdd)
         {
             throw new IOException("テスト用の保存失敗");
         }
 
-        group.Id = _nextId++;
-        _groups.Add(Copy(group));
-        return Task.CompletedTask;
+        // SQLite と同じく、アイテムを保存できなければ、リストも変えない
+        var id = group.Id == 0 ? _nextId++ : group.Id;
+        if (ItemRepository is not null)
+        {
+            await ItemRepository.SaveItemsByGroupAsync(id, items);
+        }
+
+        if (group.Id == 0)
+        {
+            group.Id = id;
+            _groups.Add(Copy(group));
+        }
+        else
+        {
+            CopyValues(group, _groups.First(g => g.Id == id));
+        }
     }
 
     /// <inheritdoc />
@@ -163,7 +178,7 @@ internal class FakeGroupRepository : IGroupRepository
     public Action? ApplyingSyncChanges { get; set; }
 
     /// <inheritdoc />
-    public Task ApplySyncChangesAsync(SyncLocalChanges changes)
+    public async Task ApplySyncChangesAsync(SyncLocalChanges changes)
     {
         ApplySyncChangesCallCount++;
         ApplyingSyncChanges?.Invoke();
@@ -184,20 +199,8 @@ internal class FakeGroupRepository : IGroupRepository
         _deleted.AddRange(changes.SavedDeletedRoulettes);
         foreach (var group in changes.SavedGroups)
         {
-            if (group.Id == 0)
-            {
-                group.Id = _nextId++;
-                _groups.Add(Copy(group));
-            }
-            else
-            {
-                CopyValues(group, _groups.First(g => g.Id == group.Id));
-            }
-
-            _ = ItemRepository?.SaveItemsByGroupAsync(group.Id, group.Items);
+            await SaveGroupWithItemsAsync(group, group.Items);
         }
-
-        return Task.CompletedTask;
     }
 
     /// <summary>
@@ -219,7 +222,10 @@ internal class FakeGroupRepository : IGroupRepository
 
         foreach (var group in groups)
         {
-            _ = AddGroupAsync(group);
+            group.Id = 0;
+            SaveGroupWithItemsAsync(group, group.Items)
+                .GetAwaiter()
+                .GetResult();
         }
     }
 

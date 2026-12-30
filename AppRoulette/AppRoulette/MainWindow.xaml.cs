@@ -43,6 +43,9 @@ namespace AppRoulette
         private const string SELECTED_TAB_BUTTON_STYLE_KEY =
             "SelectedTabButtonStyle";
 
+        /// <summary>目立たせるボタンのスタイル（WinUI）のキー。</summary>
+        private const string ACCENT_BUTTON_STYLE_KEY = "AccentButtonStyle";
+
         /// <summary>1フレームのインターバル（ミリ秒）。約60fps。</summary>
         private const int TIMER_INTERVAL_MS = 16;
 
@@ -57,6 +60,27 @@ namespace AppRoulette
         /// 実際の高さは表示スケールに合わせて拡大します。
         /// </summary>
         private const int DEFAULT_WINDOW_HEIGHT = 850;
+
+        /// <summary>
+        /// ウィンドウの最小の幅（表示スケール 100% のときのピクセル）。
+        /// 中央と右の列は幅が決まっているので、これより狭いとルーレットが見えなくなります。
+        /// 横 1920 ピクセルの画面の半分に並べられる幅にしています。
+        /// </summary>
+        private const int MIN_WINDOW_WIDTH = 960;
+
+        /// <summary>
+        /// ウィンドウの最小の高さ（表示スケール 100% のときのピクセル）。
+        /// </summary>
+        private const int MIN_WINDOW_HEIGHT = 500;
+
+        /// <summary>読み込む CSV ファイルの大きさの上限（MB）。</summary>
+        private const int MAX_CSV_FILE_MEGABYTES = 5;
+
+        /// <summary>読み込むバックアップファイルの大きさの上限（MB）。</summary>
+        private const int MAX_BACKUP_FILE_MEGABYTES = 50;
+
+        /// <summary>1 MB のバイト数。</summary>
+        private const ulong BYTES_PER_MEGABYTE = 1024 * 1024;
 
         /// <summary>表示スケール 100% のときの DPI。</summary>
         private const double DEFAULT_DPI = 96.0;
@@ -109,7 +133,7 @@ namespace AppRoulette
         private IWindowPositionService? _positionService;
 
         /// <summary>確認やメッセージのダイアログを表示するサービス。</summary>
-        private readonly IDialogService _dialogService;
+        private readonly ContentDialogService _dialogService;
 
         /// <summary>回すときの効果音を鳴らす部品。</summary>
         private readonly SoundEffectPlayer _soundEffectPlayer = new();
@@ -187,12 +211,6 @@ namespace AppRoulette
                         UpdateItemsTextBoxFromViewModel();
                     }
 
-                    // グループ名未保存状態の視覚的フィードバック
-                    if (e.PropertyName == nameof(ViewModel.IsGroupNameUnsaved))
-                    {
-                        UpdateGroupNameUnsavedVisualState();
-                    }
-
                     // テーマはすぐに反映する
                     if (e.PropertyName == nameof(ViewModel.Theme))
                     {
@@ -220,12 +238,16 @@ namespace AppRoulette
             Activated += OnActivatedForSync;
             Closed += (_, _) => _syncTimer.Stop();
 
+            // 閉じる直前の編集が、保存を待っている間に失われないようにする
+            Closed += async (_, _) =>
+                await ViewModel.SavePendingChangesAsync();
+
             try
             {
                 // 表示スケールに合わせた既定のサイズで、画面の中央に配置
                 ExtendsContentIntoTitleBar = false;
+                ApplyMinimumWindowSize();
                 ApplyDefaultWindowBounds(keepPosition: false);
-                UpdateGroupNameUnsavedVisualState();
 
                 // ウィンドウ位置情報を読み込んで、保存されているなら適用
                 _positionService = new WindowPositionService();
@@ -290,27 +312,6 @@ namespace AppRoulette
         }
 
         /// <summary>
-        /// グループ名入力欄の未保存状態を表示に反映します。
-        /// </summary>
-        private void UpdateGroupNameUnsavedVisualState()
-        {
-            if (GroupNameUnsavedBorder is null || GroupNameUnsavedText is null)
-            {
-                return;
-            }
-
-            if (ViewModel.IsGroupNameUnsaved)
-            {
-                GroupNameUnsavedBorder.BorderBrush = new SolidColorBrush(Colors.DarkOrange);
-                GroupNameUnsavedText.Opacity = 1;
-                return;
-            }
-
-            GroupNameUnsavedBorder.BorderBrush = new SolidColorBrush(Colors.Transparent);
-            GroupNameUnsavedText.Opacity = 0;
-        }
-
-        /// <summary>
         /// ウィンドウサイズをリセットボタンのクリックイベントを処理します。
         /// ウィンドウのサイズを、表示スケールに合わせた既定のサイズに戻します。
         /// </summary>
@@ -339,23 +340,11 @@ namespace AppRoulette
         /// </param>
         private void ApplyDefaultWindowBounds(bool keepPosition)
         {
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
-            var scale = GetDpiForWindow(hwnd) / DEFAULT_DPI;
-            var workArea = DisplayArea
-                .GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)
-                .WorkArea;
-
             var bounds = WindowSizeCalculator.CalculateDefaultBounds(
                 DEFAULT_WINDOW_WIDTH,
                 DEFAULT_WINDOW_HEIGHT,
-                scale,
-                new WindowPositionInfo
-                {
-                    X = workArea.X,
-                    Y = workArea.Y,
-                    Width = workArea.Width,
-                    Height = workArea.Height,
-                },
+                GetDisplayScale(),
+                GetWorkArea(),
                 keepPosition ? AppWindow.Position.X : null,
                 keepPosition ? AppWindow.Position.Y : null);
 
@@ -364,6 +353,78 @@ namespace AppRoulette
                 bounds.Y,
                 bounds.Width,
                 bounds.Height));
+        }
+
+        /// <summary>
+        /// ウィンドウの最小のサイズを、表示スケールに合わせて決めます。
+        /// 最小のサイズが画面の作業領域より大きい場合は、作業領域に収めます。
+        /// </summary>
+        private void ApplyMinimumWindowSize()
+        {
+            if (AppWindow.Presenter is not OverlappedPresenter presenter)
+            {
+                return;
+            }
+
+            var (width, height) = WindowSizeCalculator.CalculateSize(
+                MIN_WINDOW_WIDTH,
+                MIN_WINDOW_HEIGHT,
+                GetDisplayScale(),
+                GetWorkArea());
+            if (presenter.PreferredMinimumWidth != width
+                || presenter.PreferredMinimumHeight != height)
+            {
+                presenter.PreferredMinimumWidth = width;
+                presenter.PreferredMinimumHeight = height;
+            }
+        }
+
+        /// <summary>
+        /// ウィンドウの大きさや表示スケールが変わったときに、
+        /// 最小のサイズを今の画面に合わせ直します（別のモニターに移したときなど）。
+        /// </summary>
+        /// <param name="sender">ウィンドウの XamlRoot。</param>
+        /// <param name="args">イベント引数。</param>
+        private void OnXamlRootChanged(
+            XamlRoot sender,
+            XamlRootChangedEventArgs args)
+        {
+            try
+            {
+                ApplyMinimumWindowSize();
+            }
+            catch (Exception ex)
+            {
+                ApplicationLogger.LogError("ウィンドウの最小サイズ設定", ex);
+            }
+        }
+
+        /// <summary>
+        /// ウィンドウがあるモニターの表示スケールを返します。
+        /// </summary>
+        /// <returns>
+        /// 倍率（125% なら 1.25）。取得できない場合は 0。
+        /// </returns>
+        private double GetDisplayScale() =>
+            GetDpiForWindow(WinRT.Interop.WindowNative.GetWindowHandle(this))
+                / DEFAULT_DPI;
+
+        /// <summary>
+        /// ウィンドウがあるモニターの作業領域（タスクバーを除いた領域）を返します。
+        /// </summary>
+        /// <returns>作業領域の位置とサイズ。</returns>
+        private WindowPositionInfo GetWorkArea()
+        {
+            var workArea = DisplayArea
+                .GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)
+                .WorkArea;
+            return new WindowPositionInfo
+            {
+                X = workArea.X,
+                Y = workArea.Y,
+                Width = workArea.Width,
+                Height = workArea.Height,
+            };
         }
 
         /// <summary>
@@ -545,6 +606,12 @@ namespace AppRoulette
                     return;
                 }
 
+                // 保存できなかったときは、編集を失わないよう、起動し直さずに知らせる
+                if (!await ViewModel.SavePendingChangesAsync())
+                {
+                    return;
+                }
+
                 await SaveWindowPositionAsync();
 
                 // 成功すると戻らない。戻ったときは起動し直せなかった
@@ -658,7 +725,11 @@ namespace AppRoulette
         /// <param name="e">イベント引数。</param>
         private async void OnRootGridLoaded(object sender, RoutedEventArgs e)
         {
+            Content.XamlRoot.Changed += OnXamlRootChanged;
             await ViewModel.InitializeCommand.ExecuteAsync(null);
+
+            // 起動してすぐに、Space や Enter で回せるようにする
+            StartButton.Focus(FocusState.Programmatic);
             UpdateItemViewTabVisualState(ItemViewTab.Detail);
             UpdateOperationTabVisualState(OPERATION_TAB_INDEX);
             FillTemplateMenus();
@@ -714,12 +785,15 @@ namespace AppRoulette
         }
 
         /// <summary>
-        /// ルートGridのキーダウンイベントハンドラー（トンネリング）。
-        /// Space または Enter キーで、テキスト入力中でない場合にルーレットを回します。
+        /// ルートGridのキーダウンイベントハンドラー。
+        /// どの部品も選んでいないときに Space または Enter キーを押したら、
+        /// ルーレットを回します。ボタンやチェックボックスなどを選んでいるときは、
+        /// その部品のキー操作を優先し、何もしません
+        /// （スタートボタンを選んでいるときは、ボタンのクリックとして回ります）。
         /// </summary>
         /// <param name="sender">ルートGrid。</param>
         /// <param name="e">キーイベント引数。</param>
-        private void OnRootGridPreviewKeyDown(object sender, KeyRoutedEventArgs e)
+        private void OnRootGridKeyDown(object sender, KeyRoutedEventArgs e)
         {
             if (e.Key is not (Windows.System.VirtualKey.Space
                            or Windows.System.VirtualKey.Enter))
@@ -729,7 +803,7 @@ namespace AppRoulette
 
             var focused = FocusManager.GetFocusedElement(
                 ((FrameworkElement)Content).XamlRoot);
-            if (focused is TextBox or NumberBox)
+            if (focused is Control and not ScrollViewer)
             {
                 return;
             }
@@ -951,10 +1025,16 @@ namespace AppRoulette
 
             var items = ViewModel.WheelItems;
 
+            // リストが 1 つも無いときは、盤面の上に別の案内が出る
+            var placeholder = ViewModel.HasNoGroups
+                ? string.Empty
+                : AppStrings.Get("Roulette_Placeholder");
+
             RouletteRenderer.Draw(
                 args.DrawingSession,
                 cx, cy, radius,
                 items,
+                placeholder,
                 ViewModel.SpinAnimation.RotationAngle);
         }
 
@@ -1013,6 +1093,10 @@ namespace AppRoulette
             {
                 return;
             }
+
+            // 回っている間は、編集する部品を無効にする。無効にした部品にフォーカスがあると
+            // 別の部品に移ってしまうので、先にスタートボタンに移しておく
+            StartButton.Focus(FocusState.Programmatic);
 
             // ランダムな出目を ViewModel に決定させる
             ViewModel.SpinCommand.Execute(null);
@@ -1091,27 +1175,22 @@ namespace AppRoulette
 
         /// <summary>
         /// 選択結果を <see cref="ContentDialog"/> で表示します。
+        /// ほかのダイアログが出ているときは、それが閉じてから表示します。
         /// </summary>
         private async System.Threading.Tasks.Task ShowResultDialogAsync()
         {
-            var index = ViewModel.SelectedItemIndex;
-            var items = ViewModel.WheelItems;
-            if (index < 0 || index >= items.Count)
+            if (ViewModel.LastResult is not { } result)
             {
                 return;
             }
 
-            var selectedItem = items[index];
-            var selectedName = selectedItem.Name;
-
             // テキストボックス内でアイテムをハイライト選択
-            var textIndex =
-                ViewModel.SelectedGroup?.Items.IndexOf(selectedItem) ?? -1;
+            var textIndex = ViewModel.SelectedGroup?.Items
+                .FindIndex(item => item.Uuid == result.ItemId) ?? -1;
             HighlightItemInTextBox(textIndex);
 
-            // 回している間はスタートボタンが無効なので、フォーカスはほかの部品にある。
-            // ダイアログを閉じるとそこに戻り、次に回そうとして押した Space や Enter が
-            // 入力欄の文字を変えたり、矢印キーがリストを切り替えたりするため、先に戻しておく
+            // ダイアログを閉じると、開く前の部品にフォーカスが戻る。次に回そうとして押した
+            // Space や Enter が、ほかの部品を動かさないよう、スタートボタンに戻しておく
             StartButton.Focus(FocusState.Programmatic);
 
             // ボタンを中央に配置するためのカスタムコンテンツ
@@ -1124,8 +1203,9 @@ namespace AppRoulette
 
             var textBlock = new TextBlock
             {
-                Text = AppStrings.Format("Result_MessageFormat", selectedName),
+                Text = AppStrings.Format("Result_MessageFormat", result.ItemName),
                 TextAlignment = TextAlignment.Center,
+                TextWrapping = TextWrapping.Wrap,
                 FontSize = 16,
             };
 
@@ -1135,10 +1215,8 @@ namespace AppRoulette
                 Width = 120,
                 Height = 44,
                 HorizontalAlignment = HorizontalAlignment.Center,
-                Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-                    Windows.UI.Color.FromArgb(255, 0, 120, 212)), // WinUI 青色 (#0078D4)
-                Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
-                    Windows.UI.Color.FromArgb(255, 255, 255, 255)), // 白色
+                Style = (Style)Application.Current
+                    .Resources[ACCENT_BUTTON_STYLE_KEY],
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 FontSize = 14,
             };
@@ -1189,7 +1267,15 @@ namespace AppRoulette
                 dialog.Hide();
             };
 
-            await dialog.ShowAsync();
+            try
+            {
+                await _dialogService.ShowInTurnAsync(dialog);
+            }
+            catch (Exception ex)
+            {
+                // 結果は履歴に残っているので、表示できなくても除外は行う
+                ApplicationLogger.LogError("結果のダイアログ表示", ex);
+            }
 
             // 「当たったら除外」モードの場合は当選アイテムを除外して再描画
             ViewModel.ExcludeWinnerIfNeeded();
@@ -1405,6 +1491,32 @@ namespace AppRoulette
         }
 
         /// <summary>
+        /// 選んだファイルが上限より大きければ、利用者に知らせます。
+        /// 違うファイルを選んだときに、すべて読み込んで止まるのを防ぎます。
+        /// </summary>
+        /// <param name="file">選んだファイル。</param>
+        /// <param name="maxMegabytes">大きさの上限（MB）。</param>
+        /// <param name="title">知らせの見出し。</param>
+        /// <returns>上限より大きければ <c>true</c>。</returns>
+        private async Task<bool> IsFileTooLargeAsync(
+            Windows.Storage.StorageFile file,
+            int maxMegabytes,
+            string title)
+        {
+            var properties = await file.GetBasicPropertiesAsync();
+            if (properties.Size <= (ulong)maxMegabytes * BYTES_PER_MEGABYTE)
+            {
+                return false;
+            }
+
+            await _dialogService.ShowMessageAsync(
+                title,
+                AppStrings.Format(
+                    "Error_FileTooLargeFormat", maxMegabytes, file.Name));
+            return true;
+        }
+
+        /// <summary>
         /// CSVファイルを読み込み、選択中グループのアイテム一覧にインポートします。
         /// </summary>
         /// <param name="sender">送信元ボタン。</param>
@@ -1427,6 +1539,14 @@ namespace AppRoulette
 
                 var file = await picker.PickSingleFileAsync();
                 if (file is null)
+                {
+                    return;
+                }
+
+                if (await IsFileTooLargeAsync(
+                        file,
+                        MAX_CSV_FILE_MEGABYTES,
+                        AppStrings.Get("CsvImport_Title")))
                 {
                     return;
                 }
@@ -1506,6 +1626,14 @@ namespace AppRoulette
 
                 var file = await picker.PickSingleFileAsync();
                 if (file is null)
+                {
+                    return;
+                }
+
+                if (await IsFileTooLargeAsync(
+                        file,
+                        MAX_BACKUP_FILE_MEGABYTES,
+                        AppStrings.Get("BackupRestore_Title")))
                 {
                     return;
                 }

@@ -1,7 +1,7 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Numerics;
 using AppRoulette.Models;
-using AppRoulette.Services;
 using Microsoft.Graphics.Canvas;
 using Microsoft.Graphics.Canvas.Geometry;
 using Microsoft.Graphics.Canvas.Text;
@@ -43,6 +43,32 @@ internal static class RouletteRenderer
 
     /// <summary>テキストの最大文字数計算に使う1文字あたりの推定幅（px）。</summary>
     private const float TEXT_CHAR_WIDTH_ESTIMATE = 7f;
+
+    /// <summary>省略記号に置き換える、行の末尾の文字数。</summary>
+    private const int ELLIPSIS_REPLACED_CHARS = 2;
+
+    /// <summary>名前を表示する最大の行数。</summary>
+    private const int MAX_TEXT_LINES = 2;
+
+    /// <summary>文字の大きさに対する行の高さの割合（行間を少し空ける）。</summary>
+    private const float LINE_HEIGHT_RATIO = 1.2f;
+
+    /// <summary>文字の内側の端と中心の装飾円の間を空ける幅（px）。</summary>
+    private const float TEXT_CENTER_GAP = 4f;
+
+    /// <summary>0 件のときの案内を書く範囲の、円の直径に対する割合。</summary>
+    private const float PLACEHOLDER_TEXT_RATIO = 0.7f;
+
+    /// <summary>行に分けた結果を覚えておく最大の数。</summary>
+    private const int MAX_CACHED_LINES = 200;
+
+    /// <summary>
+    /// 名前を行に分けた結果。回っている間は毎回同じ結果になるので、
+    /// 1 フレームごとに文字の幅を測り直さないように覚えておきます。
+    /// </summary>
+    private static readonly Dictionary<
+        (string Text, float SweepAngle, float Radius, float FontSize),
+        string[]> _linesCache = [];
 
     /// <summary>扇形に使用するカラーパレット（最大30件分）。</summary>
     private static readonly Windows.UI.Color[] SECTOR_COLORS =
@@ -110,6 +136,9 @@ internal static class RouletteRenderer
     /// <param name="cy">円の中心 Y 座標（px）。</param>
     /// <param name="radius">円の半径（px）。</param>
     /// <param name="items">描画するアイテム一覧。</param>
+    /// <param name="placeholder">
+    /// アイテムが 0 件のときに盤面に書く案内。書かないときは空。
+    /// </param>
     /// <param name="rotationAngle">
     /// 現在の回転角度（ラジアン）。フェーズ6のアニメーション用。
     /// </param>
@@ -119,17 +148,17 @@ internal static class RouletteRenderer
         float cy,
         float radius,
         IReadOnlyList<RouletteItem> items,
+        string placeholder,
         float rotationAngle = 0f)
     {
         if (items.Count == 0)
         {
-            DrawPlaceholder(session, cx, cy, radius);
+            DrawPlaceholder(session, cx, cy, radius, placeholder);
             DrawIndicator(session, cx, cy, radius);
             return;
         }
 
         var fontSize = CalcFontSize(items.Count);
-        var textRadius = radius * TEXT_RADIUS_RATIO;
 
         // 全Weight合計を計算
         int totalWeight = 0;
@@ -151,7 +180,7 @@ internal static class RouletteRenderer
             DrawSector(session, cx, cy, radius, startAngle, sweepAngle, color);
             DrawSectorText(
                 session,
-                cx, cy, textRadius,
+                cx, cy, radius,
                 startAngle, sweepAngle,
                 items[i].Name,
                 fontSize);
@@ -219,7 +248,7 @@ internal static class RouletteRenderer
     /// <param name="session">描画セッション。</param>
     /// <param name="cx">円の中心 X 座標。</param>
     /// <param name="cy">円の中心 Y 座標。</param>
-    /// <param name="textRadius">テキスト配置半径。</param>
+    /// <param name="radius">円の半径。</param>
     /// <param name="startAngle">扇形の開始角度（ラジアン）。</param>
     /// <param name="sweepAngle">扇形の掃引角度（ラジアン）。</param>
     /// <param name="text">表示するテキスト。</param>
@@ -228,12 +257,13 @@ internal static class RouletteRenderer
         CanvasDrawingSession session,
         float cx,
         float cy,
-        float textRadius,
+        float radius,
         float startAngle,
         float sweepAngle,
         string text,
         float fontSize)
     {
+        var textRadius = radius * TEXT_RADIUS_RATIO;
         var midAngle = startAngle + sweepAngle / 2f;
         var textX = cx + textRadius * MathF.Cos(midAngle);
         var textY = cy + textRadius * MathF.Sin(midAngle);
@@ -247,20 +277,19 @@ internal static class RouletteRenderer
             rotateAngle,
             new Vector2(textX, textY));
 
-        var maxChars = CalcMaxChars(sweepAngle, textRadius);
-
-        // テキストを複数行で表示（最大2行）
-        var lines = SplitTextIntoLines(text, maxChars, 2);
-        var lineHeight = fontSize * 1.2f;  // 行間を少し開ける
-        var totalHeight = lineHeight * lines.Length;
-        var startY = textY + totalHeight / 2f - lineHeight / 2f;
-
         using var textFormat = new CanvasTextFormat
         {
             FontSize = fontSize,
             HorizontalAlignment = CanvasHorizontalAlignment.Right,
             VerticalAlignment = CanvasVerticalAlignment.Center,
+            WordWrapping = CanvasWordWrapping.NoWrap,
         };
+
+        // 扇形の中心の線をはさんで、上下が同じ幅になるように並べる
+        var lines = GetSectorLines(
+            session, text, sweepAngle, radius, fontSize, textFormat);
+        var lineHeight = fontSize * LINE_HEIGHT_RATIO;
+        var startY = textY - lineHeight * (lines.Length - 1) / 2f;
 
         for (var i = 0; i < lines.Length; i++)
         {
@@ -272,8 +301,116 @@ internal static class RouletteRenderer
     }
 
     /// <summary>
+    /// 扇形に書く名前の行を返します。同じ条件で求めた結果があれば、それを使います。
+    /// </summary>
+    /// <param name="session">描画セッション（文字の幅を測るのに使う）。</param>
+    /// <param name="text">名前。</param>
+    /// <param name="sweepAngle">扇形の掃引角度（ラジアン）。</param>
+    /// <param name="radius">円の半径。</param>
+    /// <param name="fontSize">フォントサイズ（pt）。</param>
+    /// <param name="textFormat">文字の書式。</param>
+    /// <returns>書く行。</returns>
+    private static string[] GetSectorLines(
+        CanvasDrawingSession session,
+        string text,
+        float sweepAngle,
+        float radius,
+        float fontSize,
+        CanvasTextFormat textFormat)
+    {
+        var key = (text, sweepAngle, radius, fontSize);
+        if (_linesCache.TryGetValue(key, out var cachedLines))
+        {
+            return cachedLines;
+        }
+
+        var lines = FitTextIntoSector(
+            text,
+            sweepAngle,
+            radius,
+            fontSize,
+            line =>
+            {
+                using var layout = new CanvasTextLayout(
+                    session, line, textFormat, 0f, 0f);
+                return (float)layout.LayoutBounds.Width;
+            });
+        if (_linesCache.Count >= MAX_CACHED_LINES)
+        {
+            _linesCache.Clear();
+        }
+
+        _linesCache[key] = lines;
+        return lines;
+    }
+
+    /// <summary>
+    /// 名前を、扇形からはみ出さずに書ける行に分けます。
+    /// 文字は外側から中心に向かって書くので、中心の装飾円や、
+    /// 中心に近づいて狭くなった隣の扇形に重なる手前まで、1 行の文字数を減らします。
+    /// </summary>
+    /// <param name="text">名前。</param>
+    /// <param name="sweepAngle">扇形の掃引角度（ラジアン）。</param>
+    /// <param name="radius">円の半径。</param>
+    /// <param name="fontSize">フォントサイズ（pt）。</param>
+    /// <param name="measureWidth">1 行の幅（px）を測る処理。</param>
+    /// <returns>書く行。</returns>
+    internal static string[] FitTextIntoSector(
+        string text,
+        float sweepAngle,
+        float radius,
+        float fontSize,
+        Func<string, float> measureWidth)
+    {
+        var maxChars = Math.Min(
+            CalcMaxChars(sweepAngle, radius * TEXT_RADIUS_RATIO),
+            Math.Max(1, text.Length));
+        while (true)
+        {
+            var lines = SplitTextIntoLines(text, maxChars, MAX_TEXT_LINES);
+            var maxWidth = CalcMaxTextWidth(
+                sweepAngle,
+                radius,
+                lines.Length * fontSize * LINE_HEIGHT_RATIO);
+            if (maxChars == 1
+                || lines.All(line => measureWidth(line) <= maxWidth))
+            {
+                return lines;
+            }
+
+            maxChars--;
+        }
+    }
+
+    /// <summary>
+    /// 扇形の中で、文字を書き始める位置から中心に向かって使える長さを求めます。
+    /// </summary>
+    /// <param name="sweepAngle">扇形の掃引角度（ラジアン）。</param>
+    /// <param name="radius">円の半径。</param>
+    /// <param name="textHeight">文字の高さ（すべての行の合計）。</param>
+    /// <returns>使える長さ（px）。</returns>
+    private static float CalcMaxTextWidth(
+        float sweepAngle,
+        float radius,
+        float textHeight)
+    {
+        var innerRadius = radius * CENTER_CIRCLE_RATIO + TEXT_CENTER_GAP;
+
+        // 半円より狭い扇形は、中心に近いほど狭い。文字の高さより狭くなる所で止める
+        if (sweepAngle < MathF.PI)
+        {
+            innerRadius = Math.Max(
+                innerRadius,
+                textHeight / (2f * MathF.Tan(sweepAngle / 2f)));
+        }
+
+        return radius * TEXT_RADIUS_RATIO - innerRadius;
+    }
+
+    /// <summary>
     /// テキストを複数行に分割します。
     /// 最大行数に収まらない場合は、最後の行の末尾を省略記号にします。
+    /// 絵文字のように 2 つ以上の値で表す文字も 1 文字と数え、途中で切りません。
     /// </summary>
     /// <param name="text">元のテキスト。</param>
     /// <param name="charsPerLine">1行あたりの最大文字数。</param>
@@ -284,42 +421,32 @@ internal static class RouletteRenderer
         if (string.IsNullOrEmpty(text))
             return new[] { "" };
 
+        // 1 文字ごとの始まりの位置
+        var starts = StringInfo.ParseCombiningCharacters(text);
+        string Slice(int start, int count) =>
+            start + count < starts.Length
+                ? text[starts[start]..starts[start + count]]
+                : text[starts[start]..];
+
         var lines = new List<string>();
-        var remaining = text;
-
-        for (var i = 0; i < maxLines && remaining.Length > 0; i++)
+        for (var start = 0;
+            lines.Count < maxLines && start < starts.Length;
+            start += charsPerLine)
         {
-            if (remaining.Length <= charsPerLine)
-            {
-                lines.Add(remaining);
-                // 残りをすべて表示したので、下の省略記号を付けないよう空にする
-                remaining = string.Empty;
-                break;
-            }
-            else
-            {
-                // charsPerLine文字で切り取る
-                var line = remaining[..charsPerLine];
-                lines.Add(line);
-                remaining = remaining[charsPerLine..];
-            }
+            lines.Add(Slice(start, charsPerLine));
         }
 
-        // 最後の行が満杯だったら省略記号を追加
-        if (remaining.Length > 0 && lines.Count > 0)
+        // 全部を表示できないときは、最後の行の末尾を省略記号にする
+        if (starts.Length > charsPerLine * maxLines)
         {
-            var lastLine = lines[lines.Count - 1];
-            if (lastLine.Length >= 2)
-            {
-                lines[lines.Count - 1] = lastLine[..^2] + "…";
-            }
-            else
-            {
-                lines[lines.Count - 1] = "…";
-            }
+            var lastStart = charsPerLine * (maxLines - 1);
+            var keptCount = charsPerLine - ELLIPSIS_REPLACED_CHARS;
+            lines[^1] = keptCount > 0
+                ? Slice(lastStart, keptCount) + "…"
+                : "…";
         }
 
-        return lines.Count > 0 ? lines.ToArray() : new[] { "" };
+        return lines.ToArray();
     }
 
     /// <summary>
@@ -362,11 +489,13 @@ internal static class RouletteRenderer
     /// <param name="cx">円の中心 X 座標。</param>
     /// <param name="cy">円の中心 Y 座標。</param>
     /// <param name="radius">半径。</param>
+    /// <param name="text">盤面に書く案内。書かないときは空。</param>
     private static void DrawPlaceholder(
         CanvasDrawingSession session,
         float cx,
         float cy,
-        float radius)
+        float radius,
+        string text)
     {
         session.FillCircle(cx, cy, radius, PLACEHOLDER_FILL);
         session.DrawCircle(cx, cy, radius, PLACEHOLDER_BORDER, OUTER_STROKE_WIDTH);
@@ -378,9 +507,12 @@ internal static class RouletteRenderer
             VerticalAlignment = CanvasVerticalAlignment.Center,
         };
 
+        // 盤面が小さいときも円からはみ出さないよう、折り返して書く
+        var size = radius * 2f * PLACEHOLDER_TEXT_RATIO;
         session.DrawText(
-            AppStrings.Get("Roulette_Placeholder"),
-            cx, cy,
+            text,
+            new Windows.Foundation.Rect(
+                cx - size / 2f, cy - size / 2f, size, size),
             PLACEHOLDER_TEXT,
             textFormat);
     }

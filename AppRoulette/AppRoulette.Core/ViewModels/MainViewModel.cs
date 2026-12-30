@@ -24,6 +24,11 @@ public partial class MainViewModel : ObservableObject
     /// <summary>テキストの行の区切り。</summary>
     private static readonly char[] LINE_BREAKS = ['\r', '\n'];
 
+    /// <summary>
+    /// CSV の、引用符で囲んだ名前の中の改行を、つなげて読む行数の上限。
+    /// </summary>
+    private const int MAX_QUOTED_CSV_LINES = 20;
+
     /// <summary>CSV の見出しとして認める言語（日本語と英語）。</summary>
     private static readonly CultureInfo[] CSV_HEADER_CULTURES =
     [
@@ -108,13 +113,15 @@ public partial class MainViewModel : ObservableObject
 
     private bool _isErrorOpen;
 
-    /// <summary>直近のスピンで当選したアイテム。</summary>
-    private RouletteItem? _lastWinner;
+    /// <summary>
+    /// 履歴にまだ記録していないスピンの結果。記録したら <c>null</c> に戻します。
+    /// </summary>
+    private SpinResult? _unrecordedResult;
 
     /// <summary>
-    /// 直近のスピンで回したグループ。履歴に記録したら <c>null</c> に戻します。
+    /// 回転が止まったことを知らせるもの。回っていないときは <c>null</c>。
     /// </summary>
-    private RouletteGroup? _lastSpinGroup;
+    private TaskCompletionSource? _spinCompletion;
 
     /// <summary>
     /// リストを作れるテンプレート。
@@ -279,11 +286,31 @@ public partial class MainViewModel : ObservableObject
         {
             if (SetProperty(ref _isSpinning, value))
             {
+                if (value)
+                {
+                    _spinCompletion = new TaskCompletionSource(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+                else
+                {
+                    _spinCompletion?.TrySetResult();
+                    _spinCompletion = null;
+                }
+
                 SpinCommand.NotifyCanExecuteChanged();
+                ClearHistoryCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(CanSpinNow));
+                OnPropertyChanged(nameof(IsNotSpinning));
             }
         }
     }
+
+    /// <summary>
+    /// ルーレットが回転中でないかどうかを取得します。
+    /// 回っている間に編集やほかの操作をできないようにするため、
+    /// 部品の活性状態のバインディングに使用します。
+    /// </summary>
+    public bool IsNotSpinning => !IsSpinning;
 
     /// <summary>
     /// ルーレットを開始できるかどうかを取得します。
@@ -368,6 +395,13 @@ public partial class MainViewModel : ObservableObject
         get => _selectedItemIndex;
         private set => SetProperty(ref _selectedItemIndex, value);
     }
+
+    /// <summary>
+    /// 直近のスピンの結果を取得します。
+    /// まだ回していないとき、当たったアイテムを除外したあと、
+    /// 除外したアイテムを戻したあとは <c>null</c> です。
+    /// </summary>
+    public SpinResult? LastResult { get; private set; }
 
     /// <summary>
     /// 現在の保存状態の表示テキストを取得します。
@@ -629,7 +663,9 @@ public partial class MainViewModel : ObservableObject
         SyncAllCommand = new AsyncRelayCommand(
             SyncAllAsync,
             () => IsSyncAvailable);
-        ClearHistoryCommand = new AsyncRelayCommand(ClearHistoryAsync);
+        ClearHistoryCommand = new AsyncRelayCommand(
+            ClearHistoryAsync,
+            () => IsNotSpinning);
         RestoreExcludedItemsCommand = new AsyncRelayCommand(
             RestoreExcludedItemsAsync, CanRestoreExcludedItems);
         AddGroupFromTemplateCommand =
@@ -797,8 +833,7 @@ public partial class MainViewModel : ObservableObject
         {
             var group = CreateNewGroup(templates[i].Name, sortOrder: i, now);
             group.Items = templates[i].CreateItems();
-            await _groupRepository.AddGroupAsync(group);
-            await _itemRepository.SaveItemsByGroupAsync(group.Id, group.Items);
+            await _groupRepository.SaveGroupWithItemsAsync(group, group.Items);
         }
     }
 
@@ -910,10 +945,14 @@ public partial class MainViewModel : ObservableObject
         }
 
         var selectedItem = _randomService.SelectByWeight(wheelItems);
-        if (selectedItem is not null)
+        if (selectedItem is not null && SelectedGroup is not null)
         {
-            _lastWinner = selectedItem;
-            _lastSpinGroup = SelectedGroup;
+            LastResult = new SpinResult(
+                SelectedGroup.Uuid,
+                SelectedGroup.DisplayName,
+                selectedItem.Uuid,
+                selectedItem.Name);
+            _unrecordedResult = LastResult;
             SelectedItemIndex = wheelItems.ToList().IndexOf(selectedItem);
         }
     }
@@ -923,21 +962,13 @@ public partial class MainViewModel : ObservableObject
     /// 「リスト名：項目名」にして返します。
     /// </summary>
     /// <returns>コピーする文字。結果が出ていないときは <c>null</c>。</returns>
-    public string? CreateResultCopyText()
-    {
-        var items = WheelItems;
-        if (SelectedGroup is null
-            || SelectedItemIndex < 0
-            || SelectedItemIndex >= items.Count)
-        {
-            return null;
-        }
-
-        return Text.Format(
-            CoreStrings.Result_CopyTextFormat,
-            SelectedGroup.DisplayName,
-            items[SelectedItemIndex].Name);
-    }
+    public string? CreateResultCopyText() =>
+        LastResult is { } result
+            ? Text.Format(
+                CoreStrings.Result_CopyTextFormat,
+                result.ListName,
+                result.ItemName)
+            : null;
 
     /// <summary>
     /// 直近のスピンの結果を履歴に記録します。
@@ -946,19 +977,17 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public async Task RecordSpinResultAsync()
     {
-        var group = _lastSpinGroup;
-        var winner = _lastWinner;
-        _lastSpinGroup = null;
-        if (group is null || winner is null)
+        if (_unrecordedResult is not { } spin)
         {
             return;
         }
 
+        _unrecordedResult = null;
         var result = new SyncSpinResult(
             Guid.NewGuid(),
-            group.Uuid,
-            winner.Uuid,
-            winner.Name,
+            spin.ListId,
+            spin.ItemId,
+            spin.ItemName,
             Now());
         try
         {
@@ -1086,9 +1115,10 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     public void ExcludeWinnerIfNeeded()
     {
-        if (SelectedGroup is null
-            || !SelectedGroup.ExcludeOnWin
-            || _lastWinner is null)
+        if (LastResult is not { } result
+            || SelectedGroup is null
+            || SelectedGroup.Uuid != result.ListId
+            || !SelectedGroup.ExcludeOnWin)
         {
             return;
         }
@@ -1098,12 +1128,19 @@ public partial class MainViewModel : ObservableObject
             return;
         }
 
+        // 結果を出している間に同期でリストが新しくなることがあるので、ID で探す
+        var winner = SelectedGroup.Items
+            .FirstOrDefault(item => item.Uuid == result.ItemId);
+        if (winner is null)
+        {
+            return;
+        }
+
         // 編集UIには名前が空の行もあり、位置がリストとずれるため、ID で探す
-        var winnerId = _lastWinner.Uuid;
         var editableItem = EditableItems
-            .FirstOrDefault(item => item.Uuid == winnerId);
-        _lastWinner.IsEnabled = false;
-        _lastWinner = null;
+            .FirstOrDefault(item => item.Uuid == result.ItemId);
+        winner.IsEnabled = false;
+        LastResult = null;
         SelectedItemIndex = -1;
 
         if (editableItem is not null)
@@ -1185,7 +1222,7 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private void RestoreExcludedItems()
     {
-        _lastWinner = null;
+        LastResult = null;
 
         // 1 件ずつ反映すると保存の予約が重なるため、まとめて反映する
         _isSyncingEditableItems = true;
@@ -1369,12 +1406,7 @@ public partial class MainViewModel : ObservableObject
             SaveStatusText = CoreStrings.SaveStatus_Saving;
             var group = CreateNewGroup(displayName, NextSortOrder(), Now());
             group.Items = items;
-            await _groupRepository.AddGroupAsync(group);
-            if (items.Count > 0)
-            {
-                await _itemRepository.SaveItemsByGroupAsync(group.Id, items);
-            }
-
+            await _groupRepository.SaveGroupWithItemsAsync(group, items);
             _savedItemsKeys[group.Id] = ItemsKey(group.Items);
 
             GroupList.Add(group);
@@ -1422,8 +1454,7 @@ public partial class MainViewModel : ObservableObject
             var group = CreateNewGroup(displayName, NextSortOrder(), Now());
             group.ExcludeOnWin = sourceGroup.ExcludeOnWin;
             group.Items = copiedItems;
-            await _groupRepository.AddGroupAsync(group);
-            await _itemRepository.SaveItemsByGroupAsync(group.Id, copiedItems);
+            await _groupRepository.SaveGroupWithItemsAsync(group, copiedItems);
             _savedItemsKeys[group.Id] = ItemsKey(copiedItems);
 
             GroupList.Add(group);
@@ -2238,12 +2269,53 @@ public partial class MainViewModel : ObservableObject
         }
 
         Stamp(group, Now());
-        await _itemRepository.SaveItemsByGroupAsync(group.Id, itemsSnapshot);
-        await _groupRepository.SaveGroupAsync(group);
+        await _groupRepository.SaveGroupWithItemsAsync(group, itemsSnapshot);
         _savedItemsKeys[group.Id] = key;
 
         cancellationToken.ThrowIfCancellationRequested();
         SaveStatusText = CoreStrings.SaveStatus_Saved;
+    }
+
+    /// <summary>
+    /// 保存待ち（デバウンス中）の編集を、待たずに保存します。
+    /// アプリを閉じるときと、起動し直す前に呼びます。
+    /// 保存できなかった場合は、利用者に知らせます。
+    /// </summary>
+    /// <returns>すべて保存できたら <c>true</c>。</returns>
+    public async Task<bool> SavePendingChangesAsync()
+    {
+        var isSaved = true;
+        foreach (var group in GroupList
+            .Where(group => _saveDebounceTokens.ContainsKey(group.Id))
+            .ToList())
+        {
+            try
+            {
+                await SavePendingItemsAsync(group);
+            }
+            catch (Exception ex)
+            {
+                isSaved = false;
+                ReportSaveFailure(
+                    "保存待ちのアイテム保存",
+                    Text.Format(
+                        CoreStrings.Error_SaveItemsFailedFormat,
+                        group.DisplayName),
+                    ex);
+            }
+        }
+
+        return isSaved;
+    }
+
+    /// <summary>
+    /// 指定したグループの保存待ちを取り消し、代わりに今すぐ保存します。
+    /// </summary>
+    /// <param name="group">保存対象のグループ。</param>
+    private async Task SavePendingItemsAsync(RouletteGroup group)
+    {
+        CancelPendingItemSave(group.Id);
+        await SaveItemsAsync(group, CancellationToken.None);
     }
 
     /// <summary>
@@ -2274,7 +2346,6 @@ public partial class MainViewModel : ObservableObject
         SetItemsTextWithoutParsing(value.Items);
         ItemCount = value.Items.Count;
         SelectedItemIndex = -1;
-        _lastWinner = null;
         OnPropertyChanged(nameof(IsExcludeOnWinEnabled));
         OnPropertyChanged(nameof(WheelItems));
         SpinCommand.NotifyCanExecuteChanged();
@@ -2468,14 +2539,100 @@ public partial class MainViewModel : ObservableObject
     /// <summary>
     /// 選択中グループのアイテム一覧をCSV形式のテキストに変換します。
     /// 先頭行には、表示言語の見出し（<see cref="CoreStrings.Csv_Header"/>）を
-    /// 付与します。
+    /// 付与します。読み込むと元のアイテムに戻る形にします。
     /// </summary>
     /// <returns>CSV形式のテキスト。選択中グループがない場合はヘッダーのみを返します。</returns>
     public string ExportItemsToCsv()
     {
         var items = SelectedGroup?.Items ?? new List<RouletteItem>();
-        return CoreStrings.Csv_Header + "\n" + FormatItems(items);
+        return CoreStrings.Csv_Header + "\n"
+            + string.Join('\n', items.Select(FormatCsvLine));
     }
+
+    /// <summary>
+    /// アイテムを CSV の 1 行にします。
+    /// 引用符で始まる名前は、そのまま書くと、読み込むときに
+    /// 名前を囲む引用符と区別できないため、引用符で囲みます。
+    /// 改行のある名前も、1 つの名前として読めるように囲みます。
+    /// </summary>
+    /// <param name="item">アイテム。</param>
+    /// <returns>CSV の行。</returns>
+    private static string FormatCsvLine(RouletteItem item)
+    {
+        var needsQuotes = item.Name.TrimStart().StartsWith('"')
+            || item.Name.IndexOfAny(LINE_BREAKS) >= 0;
+        var name = needsQuotes
+            ? $"\"{item.Name.Replace("\"", "\"\"")}\""
+            : item.Name;
+        return $"{name},{item.Weight}";
+    }
+
+    /// <summary>
+    /// CSV の行のうち、引用符で囲んだ名前の中で改行しているものを、
+    /// 改行を空白にして 1 行にまとめます。
+    /// </summary>
+    /// <param name="lines">前後の空白を除いた CSV の行。</param>
+    /// <returns>1 つのアイテムを 1 行にした CSV の行。</returns>
+    private static List<string> JoinQuotedCsvLines(IReadOnlyList<string> lines)
+    {
+        var joinedLines = new List<string>();
+        var index = 0;
+        while (index < lines.Count)
+        {
+            var (line, lineCount) = JoinQuotedCsvLine(lines, index);
+            joinedLines.Add(line);
+            index += lineCount;
+        }
+
+        return joinedLines;
+    }
+
+    /// <summary>
+    /// 引用符で始まり、その行で閉じていない名前を、閉じる行までつなげます。
+    /// 閉じる行が無いときや、つなげても引用符で囲んだ行の形にならないときは、
+    /// ただの引用符とみなして、つなげません。
+    /// </summary>
+    /// <param name="lines">前後の空白を除いた CSV の行。</param>
+    /// <param name="start">読み始める行の位置。</param>
+    /// <returns>つなげた行と、使った行の数。</returns>
+    private static (string Line, int LineCount) JoinQuotedCsvLine(
+        IReadOnlyList<string> lines,
+        int start)
+    {
+        var text = lines[start];
+        if (!text.StartsWith('"') || HasClosedQuotes(text))
+        {
+            return (text, 1);
+        }
+
+        var end = Math.Min(lines.Count, start + MAX_QUOTED_CSV_LINES);
+        for (var i = start + 1; i < end; i++)
+        {
+            if (lines[i].Length == 0)
+            {
+                continue;
+            }
+
+            text += " " + lines[i];
+            if (HasClosedQuotes(text))
+            {
+                return QuotedCsvLineRegex().IsMatch(text)
+                    ? (text, i - start + 1)
+                    : (lines[start], 1);
+            }
+        }
+
+        return (lines[start], 1);
+    }
+
+    /// <summary>
+    /// 引用符がすべて閉じている（偶数個ある）かどうかを返します。
+    /// 名前の中の引用符は 2 つ重ねて書くので、数を変えません。
+    /// </summary>
+    /// <param name="text">CSV の行。</param>
+    /// <returns>閉じていれば <c>true</c>。</returns>
+    private static bool HasClosedQuotes(string text) =>
+        text.Count(c => c == '"') % 2 == 0;
 
     /// <summary>
     /// CSV の行が、見出しの行かどうかを返します。
@@ -2514,7 +2671,13 @@ public partial class MainViewModel : ObservableObject
             .TrimStart('﻿')
             .Replace("\r\n", "\n")
             .Replace("\r", "\n");
-        var lines = normalized.Split('\n').Select(TrimCsvLine).ToList();
+        var trimmedLines = normalized
+            .Split('\n')
+            .Select(line => line.Trim())
+            .ToList();
+        var lines = JoinQuotedCsvLines(trimmedLines)
+            .Select(TrimCsvLine)
+            .ToList();
         var startIndex = IsCsvHeader(lines[0]) ? 1 : 0;
         var parsedItems = lines
             .Skip(startIndex)

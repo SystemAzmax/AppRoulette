@@ -70,6 +70,7 @@ internal class FakeItemRepository : IItemRepository
 
     /// <summary>
     /// 指定されたグループのアイテムを現在の一覧で置き換えます。
+    /// <see cref="FakeGroupRepository"/> から呼び出します。
     /// </summary>
     public Task<int> SaveItemsByGroupAsync(
         int groupId,

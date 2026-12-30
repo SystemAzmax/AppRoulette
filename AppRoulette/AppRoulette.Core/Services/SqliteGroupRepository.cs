@@ -126,14 +126,25 @@ public class SqliteGroupRepository : IGroupRepository
     }
 
     /// <inheritdoc />
-    public async Task AddGroupAsync(RouletteGroup group)
+    public async Task SaveGroupWithItemsAsync(
+        RouletteGroup group,
+        IReadOnlyList<RouletteItem> items)
     {
         await using var connection = new SqliteConnection(_connectionString);
         await connection.OpenAsync();
+        await using var transaction = connection.BeginTransaction();
 
-        await using var command = connection.CreateCommand();
-        AddGroupCommand.Prepare(command, group);
-        group.Id = Convert.ToInt32(await command.ExecuteScalarAsync());
+        try
+        {
+            await SaveGroupWithItemsAsync(
+                connection, transaction, group, items);
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
+        }
     }
 
     /// <inheritdoc />
@@ -285,7 +296,8 @@ public class SqliteGroupRepository : IGroupRepository
             // 3. 追加・変更したリストとアイテムを保存する
             foreach (var group in changes.SavedGroups)
             {
-                await SaveSyncedGroupAsync(connection, transaction, group);
+                await SaveGroupWithItemsAsync(
+                    connection, transaction, group, group.Items);
             }
 
             await transaction.CommitAsync();
@@ -298,16 +310,18 @@ public class SqliteGroupRepository : IGroupRepository
     }
 
     /// <summary>
-    /// 同期で採ったリストを、アイテムごと保存します。
+    /// トランザクションの中で、リストをアイテムごと保存します。
     /// 番号が 0 のリストは追加し、番号を入れます。
     /// </summary>
     /// <param name="connection">データベースの接続。</param>
     /// <param name="transaction">トランザクション。</param>
     /// <param name="group">保存するリスト。</param>
-    private static async Task SaveSyncedGroupAsync(
+    /// <param name="items">保存するアイテム一覧。</param>
+    private static async Task SaveGroupWithItemsAsync(
         SqliteConnection connection,
         SqliteTransaction transaction,
-        RouletteGroup group)
+        RouletteGroup group,
+        IReadOnlyList<RouletteItem> items)
     {
         if (group.Id == 0)
         {
@@ -343,7 +357,7 @@ public class SqliteGroupRepository : IGroupRepository
                 });
         }
 
-        foreach (var item in group.Items)
+        foreach (var item in items)
         {
             await ExecuteAsync(
                 connection,

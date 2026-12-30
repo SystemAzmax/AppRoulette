@@ -17,7 +17,7 @@
         <!--
         ルート Grid: 左列（ルーレット）/ 中央列（リスト項目タブ）/ 右列（操作パネル）
     -->
-    <Grid Margin="16" Loaded="OnRootGridLoaded" PreviewKeyDown="OnRootGridPreviewKeyDown">
+    <Grid Margin="16" Loaded="OnRootGridLoaded" KeyDown="OnRootGridKeyDown">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
@@ -55,6 +55,7 @@
 
             <!-- Win2D CanvasControl（扇形描画・インジケーター含む） -->
             <canvas:CanvasControl
+                x:Uid="RouletteCanvas"
                 x:Name="RouletteCanvas"
                 Draw="RouletteCanvas_Draw"
                 Tapped="RouletteCanvas_Tapped"
@@ -203,9 +204,11 @@
                                 FontWeight="SemiBold" />
                         </Grid>
 
+                        <!-- 回っている間は、当選を決めたアイテムを変えられないようにする -->
                         <ListView
                             x:Name="ItemsListView"
                             Grid.Row="1"
+                            IsEnabled="{x:Bind ViewModel.IsNotSpinning, Mode=OneWay}"
                             ItemsSource="{x:Bind ViewModel.EditableItems, Mode=OneWay}"
                             SelectedItem="{x:Bind ViewModel.SelectedEditableItem, Mode=TwoWay}"
                             SelectionMode="Single">
@@ -252,7 +255,7 @@
                     Text="{x:Bind ViewModel.ItemEditStatusText, Mode=OneWay}"
                     Margin="0,6,0,0"
                     FontSize="12"
-                    Foreground="DarkOrange"
+                    Foreground="{ThemeResource SystemFillColorCautionBrush}"
                     TextWrapping="Wrap" />
             </Grid>
 
@@ -266,6 +269,7 @@
                 <TextBox
                     x:Uid="ItemsTextBox"
                     x:Name="ItemsTextBox"
+                    IsEnabled="{x:Bind ViewModel.IsNotSpinning, Mode=OneWay}"
                     SelectionHighlightColorWhenNotFocused="{ThemeResource TextControlSelectionHighlightColor}"
                     TextChanged="OnItemsTextBoxTextChanged"
                     AcceptsReturn="True"
@@ -363,11 +367,16 @@
                 </Grid>
             </Grid>
 
-            <!-- スタートボタン：タブ切替に関わらず常に表示 -->
+            <!--
+                スタートボタン：タブ切替に関わらず常に表示。
+                回っている間（無効の間）もフォーカスを保ち、止まったあとに
+                Space や Enter を押せば、もう一度回せるようにする。
+            -->
             <Button
                 x:Uid="SpinButton"
                 x:Name="StartButton"
                 Grid.Row="2"
+                AllowFocusWhenDisabled="True"
                 IsEnabled="{x:Bind ViewModel.CanSpinNow, Mode=OneWay}"
                 Click="OnStartButtonClick"
                 Margin="0,12,0,0"
@@ -380,10 +389,14 @@
         </Grid>
 
 
-        <!-- ===== 右列：操作パネル ===== -->
+        <!--
+            ===== 右列：操作パネル =====
+            回っている間は、リストを変える操作やダイアログを開く操作をできないようにする
+        -->
         <ScrollViewer
             Grid.Row="1"
             Grid.Column="4"
+            IsEnabled="{x:Bind ViewModel.IsNotSpinning, Mode=OneWay}"
             VerticalScrollBarVisibility="Auto">
             <!--
                 スクロールバーは内容の上に重ねて表示されるため、
@@ -398,6 +411,7 @@
                     VerticalAlignment="Center">
 
                     <ComboBox
+                        x:Uid="GroupComboBox"
                         x:Name="GroupComboBox"
                         ItemsSource="{x:Bind ViewModel.GroupList, Mode=OneWay}"
                         SelectedItem="{x:Bind ViewModel.SelectedGroup, Mode=TwoWay}"
@@ -507,19 +521,22 @@
                             <ColumnDefinition Width="8" />
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
+                        <!-- 変えた名前をまだ保存していないときに出す枠 -->
                         <Border
-                            x:Name="GroupNameUnsavedBorder"
                             Grid.Row="0"
                             Grid.Column="0"
                             Grid.ColumnSpan="3"
-                            BorderBrush="Transparent"
+                            BorderBrush="{ThemeResource SystemFillColorCautionBrush}"
                             BorderThickness="2"
                             CornerRadius="6"
-                            Padding="2">
-                            <TextBox
-                                x:Uid="GroupNameTextBox"
-                                Text="{x:Bind ViewModel.GroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                        </Border>
+                            Visibility="{x:Bind ViewModel.IsGroupNameUnsaved, Mode=OneWay}" />
+                        <TextBox
+                            x:Uid="GroupNameTextBox"
+                            Grid.Row="0"
+                            Grid.Column="0"
+                            Grid.ColumnSpan="3"
+                            Margin="4"
+                            Text="{x:Bind ViewModel.GroupNameText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
                         <Button
                             x:Uid="RenameGroupButton"
                             Grid.Row="1"
@@ -540,12 +557,14 @@
                             HorizontalContentAlignment="Center" />
                     </Grid>
 
-                    <TextBlock
-                        x:Uid="GroupNameUnsavedText"
-                        x:Name="GroupNameUnsavedText"
-                        FontSize="12"
-                        Foreground="DarkOrange"
-                        Opacity="0" />
+                    <!-- 出ていないときも 1 行分を空けて、下のボタンが動かないようにする -->
+                    <Grid MinHeight="16">
+                        <TextBlock
+                            x:Uid="GroupNameUnsavedText"
+                            FontSize="12"
+                            Foreground="{ThemeResource SystemFillColorCautionBrush}"
+                            Visibility="{x:Bind ViewModel.IsGroupNameUnsaved, Mode=OneWay}" />
+                    </Grid>
 
                     <!-- グループ操作（2 つ並ぶボタンは、幅を半分ずつ分ける） -->
                     <Grid>

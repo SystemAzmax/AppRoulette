@@ -83,6 +83,10 @@
     <value>{0}&#xA;&#xA;ファイル: {1}&#xA;詳細: {2}</value>
     <comment>{0}：知らせる内容、{1}：ファイルのパス、{2}：例外のメッセージ</comment>
   </data>
+  <data name="Error_FileTooLargeFormat" xml:space="preserve">
+    <value>ファイルが大きすぎるため、読み込めません。読み込めるのは {0} MB までです。&#xA;&#xA;ファイル: {1}</value>
+    <comment>{0}：読み込める大きさの上限（MB）、{1}：ファイルの名前</comment>
+  </data>
   <data name="Error_UrlDetailsFormat" xml:space="preserve">
     <value>{0}&#xA;&#xA;URL: {1}&#xA;詳細: {2}</value>
     <comment>{0}：知らせる内容、{1}：URL、{2}：例外のメッセージ</comment>
@@ -132,7 +136,7 @@
     <value>バックアップファイルを読み込めませんでした。</value>
   </data>
   <data name="Roulette_Placeholder" xml:space="preserve">
-    <value>クリックして回転させる</value>
+    <value>アイテムを追加すると回せます</value>
     <comment>アイテムが無いときの盤面の文字</comment>
   </data>
   <data name="ErrorLogButton.Content" xml:space="preserve">
@@ -182,11 +186,19 @@
   <data name="ItemsWeightHeader.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Weight は 1～5 の範囲で指定します。値が大きいほど選ばれやすくなります。</value>
   </data>
+  <data name="ItemEnabledCheckBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>有効</value>
+    <comment>読み上げの名前</comment>
+  </data>
   <data name="ItemEnabledCheckBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>チェックを外すと抽選対象から一時的に除外されます。</value>
   </data>
   <data name="ItemNameTextBox.PlaceholderText" xml:space="preserve">
     <value>名前</value>
+  </data>
+  <data name="ItemWeightNumberBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>Weight</value>
+    <comment>読み上げの名前</comment>
   </data>
   <data name="ItemWeightNumberBox.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Weight は 1～5 の範囲で指定します。値が大きいほど選ばれやすくなります。</value>
@@ -196,6 +208,14 @@
   </data>
   <data name="SpinButton.Content" xml:space="preserve">
     <value>スタート</value>
+  </data>
+  <data name="GroupComboBox.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>リスト</value>
+    <comment>読み上げの名前</comment>
+  </data>
+  <data name="RouletteCanvas.[using:Microsoft.UI.Xaml.Automation]AutomationProperties.Name" xml:space="preserve">
+    <value>ルーレット</value>
+    <comment>読み上げの名前</comment>
   </data>
   <data name="ListLabel.Text" xml:space="preserve">
     <value>リスト</value>

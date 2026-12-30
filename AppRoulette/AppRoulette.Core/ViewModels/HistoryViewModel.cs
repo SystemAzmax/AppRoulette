@@ -23,7 +23,16 @@ public sealed record HistoryEntry(
     Guid Id,
     string Label,
     string SpunAtText,
-    string DeviceText);
+    string DeviceText)
+{
+    /// <summary>
+    /// 画面の行に出している文字を、出している順に並べて返します。
+    /// 画面の一覧で、行の読み上げの名前に使われます。
+    /// </summary>
+    /// <returns>項目名、端末、日時。</returns>
+    public override string ToString() =>
+        $"{Label}, {DeviceText}, {SpunAtText}";
+}
 
 /// <summary>
 /// 履歴の画面の状態を持つ ViewModel。

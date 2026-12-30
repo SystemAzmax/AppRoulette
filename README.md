@@ -111,7 +111,7 @@ tools/                            # Scripts that create the icon, package images
 
 1. **Choose a list**: Select the list to use in the combo box at the top right
 2. **Register items**: Add items with **アイテム追加** (Add Item) on the "詳細" tab, then enter the name and weight. On the "テキスト" tab, type or paste one item per line as "name,weight" (the weight is 1 if omitted)
-3. **Spin the wheel**: Press **スタート** (Start), click the wheel, or press Space or Enter (except while typing text)
+3. **Spin the wheel**: Press **スタート** (Start), click the wheel, or press Space or Enter while the button is selected
 4. **Exclude picked items**: To leave picked items out of later draws, turn on **当たったら除外**
 5. **Saving**: Changes are saved automatically
 

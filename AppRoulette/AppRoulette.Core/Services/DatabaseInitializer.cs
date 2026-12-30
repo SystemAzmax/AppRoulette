@@ -110,8 +110,13 @@ public class DatabaseInitializer
         using var connection = new SqliteConnection(connectionString);
         connection.Open();
 
-        using var command = connection.CreateCommand();
-        command.CommandText = @"
+        // 列の追加から移行までを 1 つにまとめる。途中で止まっても元のままなので、
+        // 次の起動で、列が無いことを見て移行をやり直せる
+        using var transaction = connection.BeginTransaction();
+        Execute(
+            connection,
+            transaction,
+            @"
             CREATE TABLE IF NOT EXISTS Groups (
                 Id INTEGER PRIMARY KEY,
                 DisplayName TEXT NOT NULL,
@@ -146,33 +151,34 @@ public class DatabaseInitializer
                 ItemUuid TEXT NOT NULL,
                 Label TEXT NOT NULL,
                 SpunAt TEXT NOT NULL
-            );";
+            );");
 
-        _ = command.ExecuteNonQuery();
+        // 足りない列を足す。足したときは true
+        bool EnsureColumn(string table, string column, string definition) =>
+            AddColumnIfMissing(
+                connection, transaction, table, column, definition);
 
-        if (EnsureColumn(
-                connection,
-                "Groups",
-                "SortOrder",
-                "INTEGER NOT NULL DEFAULT 0"))
+        if (EnsureColumn("Groups", "SortOrder", "INTEGER NOT NULL DEFAULT 0"))
         {
             // 並び順を持たない、とても古い版のデータは、番号の順に並べる
-            Execute(connection, null, "UPDATE Groups SET SortOrder = Id;");
+            Execute(
+                connection,
+                transaction,
+                "UPDATE Groups SET SortOrder = Id;");
         }
 
-        EnsureColumn(connection, "Groups", "IsDeleted", "INTEGER NOT NULL DEFAULT 0");
-        EnsureColumn(connection, "Groups", "ExcludeOnWin", "INTEGER NOT NULL DEFAULT 0");
-        EnsureColumn(connection, "Items", "IsEnabled", "INTEGER NOT NULL DEFAULT 1");
+        EnsureColumn("Groups", "IsDeleted", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn("Groups", "ExcludeOnWin", "INTEGER NOT NULL DEFAULT 0");
+        EnsureColumn("Items", "IsEnabled", "INTEGER NOT NULL DEFAULT 1");
 
         // 同期形式 v1 のための列（S3 で追加）
-        var isUpgrading = EnsureColumn(connection, "Groups", "Uuid", "TEXT");
-        EnsureColumn(connection, "Groups", "CreatedAt", "TEXT");
-        EnsureColumn(connection, "Groups", "UpdatedAt", "TEXT");
-        EnsureColumn(connection, "Groups", "UpdatedBy", "TEXT");
-        EnsureColumn(connection, "Groups", "DeletedAt", "TEXT");
-        EnsureColumn(connection, "Items", "Uuid", "TEXT");
+        var isUpgrading = EnsureColumn("Groups", "Uuid", "TEXT");
+        EnsureColumn("Groups", "CreatedAt", "TEXT");
+        EnsureColumn("Groups", "UpdatedAt", "TEXT");
+        EnsureColumn("Groups", "UpdatedBy", "TEXT");
+        EnsureColumn("Groups", "DeletedAt", "TEXT");
+        EnsureColumn("Items", "Uuid", "TEXT");
 
-        using var transaction = connection.BeginTransaction();
         AssignMissingValues(connection, transaction);
         if (isUpgrading)
         {
@@ -306,11 +312,11 @@ public class DatabaseInitializer
     /// 結果を返さない SQL を実行します。
     /// </summary>
     /// <param name="connection">SQLite 接続。</param>
-    /// <param name="transaction">トランザクション。無ければ <c>null</c>。</param>
+    /// <param name="transaction">トランザクション。</param>
     /// <param name="sql">実行する SQL。</param>
     private static void Execute(
         SqliteConnection connection,
-        SqliteTransaction? transaction,
+        SqliteTransaction transaction,
         string sql)
     {
         using var command = connection.CreateCommand();
@@ -323,17 +329,20 @@ public class DatabaseInitializer
     /// 指定されたテーブルに指定された列が存在しない場合に追加します。
     /// </summary>
     /// <param name="connection">SQLite 接続。</param>
+    /// <param name="transaction">トランザクション。</param>
     /// <param name="tableName">対象のテーブル名。</param>
     /// <param name="columnName">追加する列名。</param>
     /// <param name="definition">列定義。</param>
     /// <returns>列を追加した場合は <c>true</c>、もともとあった場合は <c>false</c>。</returns>
-    private static bool EnsureColumn(
+    private static bool AddColumnIfMissing(
         SqliteConnection connection,
+        SqliteTransaction transaction,
         string tableName,
         string columnName,
         string definition)
     {
         using var checkCommand = connection.CreateCommand();
+        checkCommand.Transaction = transaction;
         checkCommand.CommandText = $"PRAGMA table_info({tableName});";
 
         using var reader = checkCommand.ExecuteReader();
@@ -348,10 +357,10 @@ public class DatabaseInitializer
             }
         }
 
-        using var alterCommand = connection.CreateCommand();
-        alterCommand.CommandText =
-            $"ALTER TABLE {tableName} ADD COLUMN {columnName} {definition};";
-        _ = alterCommand.ExecuteNonQuery();
+        Execute(
+            connection,
+            transaction,
+            $"ALTER TABLE {tableName} ADD COLUMN {columnName} {definition};");
         return true;
     }
 }

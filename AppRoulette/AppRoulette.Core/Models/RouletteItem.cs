@@ -76,5 +76,12 @@ public class RouletteItem : ObservableObject, IWeighted
     /// JSON デシリアライズ用のパラメーターなしコンストラクターです。
     /// </summary>
     public RouletteItem() { }
+
+    /// <summary>
+    /// アイテムの表示名を返します。
+    /// 画面の一覧で、行の読み上げの名前に使われます。
+    /// </summary>
+    /// <returns>アイテムの表示名。</returns>
+    public override string ToString() => Name;
 }
 

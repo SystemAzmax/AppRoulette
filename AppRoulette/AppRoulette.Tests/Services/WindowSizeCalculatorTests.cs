@@ -131,4 +131,29 @@ public class WindowSizeCalculatorTests
         Assert.Equal(1920 - BASE_WIDTH, bounds.X);
         Assert.Equal(1040 - BASE_HEIGHT, bounds.Y);
     }
+
+    /// <summary>
+    /// 最小のサイズなどを、表示スケールに合わせて拡大し、
+    /// 作業領域より大きくしないことを検証します。
+    /// </summary>
+    /// <param name="scale">表示スケールの倍率。</param>
+    /// <param name="expectedWidth">期待する幅。</param>
+    /// <param name="expectedHeight">期待する高さ。</param>
+    [Theory]
+    [InlineData(1.0, 960, 500)]
+    [InlineData(1.25, 1200, 625)]
+    [InlineData(1.5, 1366, 720)]
+    [InlineData(0, 960, 500)]
+    public void CalculateSize_表示スケールに合わせて拡大し_作業領域に収める(
+        double scale,
+        int expectedWidth,
+        int expectedHeight)
+    {
+        // Act（1366×768 の画面）
+        var size = WindowSizeCalculator.CalculateSize(
+            960, 500, scale, CreateWorkArea(0, 0, 1366, 720));
+
+        // Assert
+        Assert.Equal((expectedWidth, expectedHeight), size);
+    }
 }

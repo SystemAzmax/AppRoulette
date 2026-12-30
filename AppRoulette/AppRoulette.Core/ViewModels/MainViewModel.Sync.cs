@@ -459,6 +459,9 @@ public partial class MainViewModel
         IReadOnlyList<SyncDeletedRoulette> deleted,
         SyncDeviceState state)
     {
+        // 読み込んでいる間に回し始めていたら、止まってから合わせる
+        await WaitForSpinEndAsync();
+
         SyncStartMode? mode = null;
         if (IsFirstSync(state))
         {
@@ -739,8 +742,7 @@ public partial class MainViewModel
     private async Task ResaveGroupAsync(RouletteGroup group)
     {
         Stamp(group, Now());
-        await _groupRepository.SaveGroupAsync(group);
-        await _itemRepository.SaveItemsByGroupAsync(group.Id, group.Items);
+        await _groupRepository.SaveGroupWithItemsAsync(group, group.Items);
         _savedItemsKeys[group.Id] = ItemsKey(group.Items);
     }
 
@@ -792,16 +794,27 @@ public partial class MainViewModel
     {
         foreach (var groupId in _saveDebounceTokens.Keys.ToList())
         {
-            if (_saveDebounceTokens.TryGetValue(groupId, out var cts))
+            var group = GroupList.FirstOrDefault(g => g.Id == groupId);
+            if (group is null)
             {
-                cts.Cancel();
+                CancelPendingItemSave(groupId);
+                continue;
             }
 
-            var group = GroupList.FirstOrDefault(g => g.Id == groupId);
-            if (group is not null)
-            {
-                await SaveItemsAsync(group, CancellationToken.None);
-            }
+            await SavePendingItemsAsync(group);
+        }
+    }
+
+    /// <summary>
+    /// ルーレットが回っていれば、止まるまで待ちます。
+    /// 回っている間に盤面のリストを変えたり、ダイアログを出したりしないためです。
+    /// </summary>
+    /// <returns>回っていないときに完了するタスク。</returns>
+    private async Task WaitForSpinEndAsync()
+    {
+        while (_spinCompletion is { } completion)
+        {
+            await completion.Task;
         }
     }
 

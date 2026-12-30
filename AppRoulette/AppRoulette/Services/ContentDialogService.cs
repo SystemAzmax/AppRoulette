@@ -1,3 +1,4 @@
+using System.Threading;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
@@ -15,6 +16,12 @@ namespace AppRoulette.Services
         private const double CHOICE_SPACING = 12;
 
         /// <summary>
+        /// ダイアログを 1 つずつ表示するための門。
+        /// WinUI では、ダイアログを 2 つ同時に表示すると例外になります。
+        /// </summary>
+        private readonly SemaphoreSlim _displayGate = new(1, 1);
+
+        /// <summary>
         /// <see cref="ContentDialogService"/> を初期化します。
         /// </summary>
         /// <param name="getXamlRoot">
@@ -24,6 +31,26 @@ namespace AppRoulette.Services
         public ContentDialogService(Func<XamlRoot?> getXamlRoot)
         {
             _getXamlRoot = getXamlRoot;
+        }
+
+        /// <summary>
+        /// ダイアログを表示し、閉じるまで待ちます。
+        /// ほかのダイアログが出ているときは、それが閉じてから表示します。
+        /// </summary>
+        /// <param name="dialog">表示するダイアログ。</param>
+        /// <returns>押したボタン。</returns>
+        public async Task<ContentDialogResult> ShowInTurnAsync(
+            ContentDialog dialog)
+        {
+            await _displayGate.WaitAsync();
+            try
+            {
+                return await dialog.ShowAsync();
+            }
+            finally
+            {
+                _displayGate.Release();
+            }
         }
 
         /// <inheritdoc />
@@ -46,12 +73,12 @@ namespace AppRoulette.Services
 
             try
             {
-                var result = await dialog.ShowAsync();
+                var result = await ShowInTurnAsync(dialog);
                 return result == ContentDialogResult.Primary;
             }
             catch (Exception ex)
             {
-                // 別のダイアログが開いているなどで表示できない場合は、安全のため実行しない
+                // 表示できない場合は、安全のため実行しない
                 ApplicationLogger.LogError("確認ダイアログ表示", ex);
                 return false;
             }
@@ -71,7 +98,7 @@ namespace AppRoulette.Services
 
             try
             {
-                await dialog.ShowAsync();
+                await ShowInTurnAsync(dialog);
             }
             catch (Exception ex)
             {
@@ -107,7 +134,7 @@ namespace AppRoulette.Services
 
             try
             {
-                var result = await dialog.ShowAsync();
+                var result = await ShowInTurnAsync(dialog);
                 return result == ContentDialogResult.Primary
                     && radioButtons.SelectedIndex >= 0
                         ? radioButtons.SelectedIndex
@@ -115,7 +142,7 @@ namespace AppRoulette.Services
             }
             catch (Exception ex)
             {
-                // 別のダイアログが開いているなどで表示できない場合は、選ばなかったこととは分ける
+                // 表示できない場合は、選ばなかったこととは分ける
                 ApplicationLogger.LogError("選択ダイアログ表示", ex);
                 throw new InvalidOperationException(
                     "選択ダイアログを表示できませんでした。", ex);

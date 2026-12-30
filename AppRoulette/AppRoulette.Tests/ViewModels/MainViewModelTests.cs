@@ -785,6 +785,76 @@ public class MainViewModelTests
         Assert.Equal(originalText, sut.ItemsText);
     }
 
+    /// <summary>
+    /// 引用符で始まる名前を、CSV に書き出して読み込んでも
+    /// 変わらないことを確かめます。
+    /// </summary>
+    /// <param name="name">アイテムの名前。</param>
+    [Theory]
+    [InlineData("\"A\"")]
+    [InlineData("\"特\"盛, 大")]
+    [InlineData("\"")]
+    [InlineData("1,000円")]
+    public async Task ExportItemsToCsv_引用符やカンマのある名前_読み込むと元に戻る(
+        string name)
+    {
+        // Arrange
+        var fakeRepo = new FakeItemRepository();
+        fakeRepo.InitializeWithItems(new List<Item>
+        {
+            new(name, weight: 3, groupId: 1),
+        });
+        var sut = CreateSut(
+            customRepository: fakeRepo,
+            dialogService: new FakeDialogService());
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Act
+        await sut.ImportItemsFromCsvAsync(sut.ExportItemsToCsv());
+
+        // Assert
+        var item = Assert.Single(sut.SelectedGroup!.Items);
+        Assert.Equal(name, item.Name);
+        Assert.Equal(3, item.Weight);
+    }
+
+    /// <summary>
+    /// 引用符で囲んだ名前の中の改行は、空白にして 1 つの名前として
+    /// 読むことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task ImportItemsFromCsvAsync_引用符の中に改行がある場合_1つの名前として読む()
+    {
+        // Arrange
+        var sut = CreateSut();
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Act
+        await sut.ImportItemsFromCsvAsync(
+            "アイテム名,Weight\r\n\"りんご\r\n\r\nみかん\",2\r\nバナナ,3\r\n");
+
+        // Assert
+        Assert.Equal("りんご みかん,2\nバナナ,3", sut.ItemsText);
+    }
+
+    /// <summary>
+    /// 閉じる引用符が無い行は、次の行とつながず、
+    /// そのまま名前として読むことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task ImportItemsFromCsvAsync_引用符が閉じていない場合_行ごとに読む()
+    {
+        // Arrange
+        var sut = CreateSut();
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Act
+        await sut.ImportItemsFromCsvAsync("\"A,3\nB\"C,2\nD,1");
+
+        // Assert
+        Assert.Equal("\"A,3\nB\"C,2\nD,1", sut.ItemsText);
+    }
+
     // ---------------------------------------------------------------
     // バックアップ・復元
     // ---------------------------------------------------------------
@@ -2014,6 +2084,91 @@ public class MainViewModelTests
 
         // Assert
         Assert.True(sut.SelectedGroup!.ExcludeOnWin);
+    }
+
+    // ---------------------------------------------------------------
+    // 回転中の操作
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// 回っている間は、編集や履歴の消去をできない状態にし、
+    /// 止まったら元に戻すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task IsSpinning_変えた場合_操作できるかどうかも変えて知らせる()
+    {
+        // Arrange
+        var sut = CreateSut(itemCountInGroup1: 2);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        var changedNames = new List<string?>();
+        sut.PropertyChanged += (_, e) => changedNames.Add(e.PropertyName);
+
+        // Act
+        sut.IsSpinning = true;
+        var isNotSpinningWhileSpinning = sut.IsNotSpinning;
+        var canClearWhileSpinning = sut.ClearHistoryCommand.CanExecute(null);
+        sut.IsSpinning = false;
+
+        // Assert
+        Assert.False(isNotSpinningWhileSpinning);
+        Assert.False(canClearWhileSpinning);
+        Assert.True(sut.IsNotSpinning);
+        Assert.True(sut.ClearHistoryCommand.CanExecute(null));
+        Assert.Equal(
+            2,
+            changedNames.Count(name => name == nameof(sut.IsNotSpinning)));
+    }
+
+    // ---------------------------------------------------------------
+    // 閉じる前の保存
+    // ---------------------------------------------------------------
+
+    /// <summary>
+    /// 編集のすぐあとに呼んでも、自動保存を待たずに保存することを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SavePendingChangesAsync_保存待ちの編集がある場合_待たずに保存する()
+    {
+        // Arrange
+        var fakeRepo = new FakeItemRepository();
+        var sut = CreateSut(customRepository: fakeRepo);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.ItemsText = "アイテムA";
+        var countBefore = fakeRepo.SaveItemsCallCount;
+
+        // Act
+        var isSaved = await sut.SavePendingChangesAsync();
+
+        // Assert
+        Assert.True(isSaved);
+        Assert.Equal(0, countBefore);
+        Assert.Equal(1, fakeRepo.SaveItemsCallCount);
+        Assert.Equal(
+            "アイテムA",
+            Assert.Single(await fakeRepo.GetItemsByGroupAsync(1)).Label);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+    }
+
+    /// <summary>
+    /// 保存できなかったら、利用者に知らせて <c>false</c> を返すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SavePendingChangesAsync_保存に失敗した場合_知らせてfalseを返す()
+    {
+        // Arrange
+        var fakeRepo = new FakeItemRepository();
+        var sut = CreateSut(customRepository: fakeRepo);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.ItemsText = "アイテムA";
+        fakeRepo.ShouldFailOnSave = true;
+
+        // Act
+        var isSaved = await sut.SavePendingChangesAsync();
+
+        // Assert
+        Assert.False(isSaved);
+        Assert.True(sut.IsErrorOpen);
+        Assert.Contains("「Roulette1」のアイテムの変更を保存できませんでした", sut.ErrorMessage);
     }
 
     // ---------------------------------------------------------------

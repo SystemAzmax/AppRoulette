@@ -59,9 +59,12 @@ Use any of the following. You can't spin again while the wheel is spinning.
 
 - Select the **Spin** button
 - Click inside the wheel
-- Press Space or Enter (except while typing text)
+- Press Space or Enter while the **Spin** button is selected (it is selected when the app starts and after each spin)
+
+While another button or check box is selected, Space and Enter work on that button or check box.
 
 Unchecked items don't appear on the wheel and are left out of the draw.
+While the wheel is spinning, you can't edit the items or lists. You can edit them again when it stops.
 
 While the wheel spins, a "click" sounds each time it passes a border between items, and a "ding" sounds when it stops. You can turn the sounds on or off with "Sound Effects" on the "Other" tab.
 
@@ -232,9 +235,9 @@ These are on the "Other" tab.
 
 | Item | Description |
 | --- | --- |
-| About | Shows the app version and other details |
-| Licenses | Shows the licenses of the software the app uses |
-| How to Use | Opens this page (the user guide) in your web browser |
+| About this app | Shows the app version and other details |
+| License information | Shows the licenses of the software the app uses |
+| User guide | Opens this page (the user guide) in your web browser |
 
 ## 3. Troubleshooting
 

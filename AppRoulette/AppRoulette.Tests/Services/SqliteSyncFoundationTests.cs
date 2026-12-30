@@ -121,6 +121,40 @@ public class SqliteSyncFoundationTests : IDisposable
     // ---------------------------------------------------------------
 
     /// <summary>
+    /// 移行の途中で止まったら、列の追加も含めて元のままにし、
+    /// 次の初期化で移行をやり直すことを確かめます。
+    /// 最後の索引の作成を、同じ名前の表を置いて失敗させます。
+    /// </summary>
+    [Fact]
+    public async Task InitializeDatabase_移行の途中で失敗した場合_次の初期化でやり直す()
+    {
+        // Arrange
+        CreateVersion1Database();
+        Execute("CREATE TABLE IX_Groups_Uuid (Id INTEGER);");
+
+        // Act
+        Assert.Throws<SqliteException>(
+            () => DatabaseInitializer.InitializeDatabase(_connectionString));
+        var columnsAfterFailure =
+            Select("SELECT name FROM pragma_table_info('Groups');");
+        Execute("DROP TABLE IX_Groups_Uuid;");
+        DatabaseInitializer.InitializeDatabase(_connectionString);
+
+        // Assert
+        Assert.DoesNotContain("Uuid", columnsAfterFailure);
+        var groups = await new SqliteGroupRepository(_connectionString)
+            .GetGroupsAsync();
+        Assert.Equal(
+            new long[] { 0, 1, 2 },
+            groups.Select(group => group.SortOrder));
+        Assert.Equal(
+            "1",
+            Assert.Single(Select(
+                "SELECT Value FROM AppSettings WHERE Key = "
+                + $"'{DatabaseInitializer.INITIAL_SETUP_DONE_KEY}';")));
+    }
+
+    /// <summary>
     /// 古い版から上げたとき、リストと項目に小文字の UUID が付き、
     /// 表示中のリストの並び順が 0 から振り直され、初回のテンプレートを入れないことを確かめます。
     /// </summary>
@@ -207,7 +241,7 @@ public class SqliteSyncFoundationTests : IDisposable
     /// 追加・保存したリストの値と項目の UUID を、そのまま読めることを確かめます。
     /// </summary>
     [Fact]
-    public async Task AddGroupAsync_追加して保存した場合_同期の値をそのまま読める()
+    public async Task SaveGroupWithItemsAsync_追加して保存した場合_同期の値をそのまま読める()
     {
         // Arrange
         DatabaseInitializer.InitializeDatabase(_connectionString);
@@ -224,8 +258,9 @@ public class SqliteSyncFoundationTests : IDisposable
         var item = new RouletteItem("カレー") { Weight = 3 };
 
         // Act
-        await groupRepository.AddGroupAsync(group);
-        await itemRepository.SaveItemsByGroupAsync(group.Id, new[] { item });
+        await groupRepository.SaveGroupWithItemsAsync(
+            group,
+            new[] { item });
         group.DisplayName = "夕食";
         group.ExcludeOnWin = true;
         group.UpdatedAt = TIME.AddMinutes(1);
@@ -248,6 +283,51 @@ public class SqliteSyncFoundationTests : IDisposable
     }
 
     /// <summary>
+    /// アイテムを保存できないときは、リストの名前と更新日時、
+    /// 前のアイテムも変えないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SaveGroupWithItemsAsync_アイテムの保存に失敗した場合_リストも元のままにする()
+    {
+        // Arrange
+        DatabaseInitializer.InitializeDatabase(_connectionString);
+        var groupRepository = new SqliteGroupRepository(_connectionString);
+        var itemRepository = new SqliteItemRepository(_connectionString);
+        var group = new RouletteGroup
+        {
+            DisplayName = "今日のランチ",
+            CreatedAt = TIME,
+            UpdatedAt = TIME,
+        };
+        await groupRepository.SaveGroupWithItemsAsync(
+            group,
+            new[] { new RouletteItem("カレー") });
+        Execute(@"
+            CREATE TRIGGER RejectItem BEFORE INSERT ON Items
+            WHEN NEW.Label = '保存できない'
+            BEGIN SELECT RAISE(ABORT, 'テスト用の保存失敗'); END;");
+
+        // Act
+        group.UpdatedAt = TIME.AddMinutes(1);
+        await Assert.ThrowsAsync<SqliteException>(
+            () => groupRepository.SaveGroupWithItemsAsync(
+                group,
+                new[]
+                {
+                    new RouletteItem("うどん"),
+                    new RouletteItem("保存できない"),
+                }));
+
+        // Assert
+        var stored = Assert.Single(await groupRepository.GetGroupsAsync());
+        Assert.Equal(TIME, stored.UpdatedAt);
+        Assert.Equal(
+            "カレー",
+            Assert.Single(await itemRepository.GetItemsByGroupAsync(group.Id))
+                .Label);
+    }
+
+    /// <summary>
     /// リストを削除すると、削除の記録になり、その項目が消えることを確かめます。
     /// </summary>
     [Fact]
@@ -263,9 +343,8 @@ public class SqliteSyncFoundationTests : IDisposable
             CreatedAt = TIME,
             UpdatedAt = TIME,
         };
-        await groupRepository.AddGroupAsync(group);
-        await itemRepository.SaveItemsByGroupAsync(
-            group.Id,
+        await groupRepository.SaveGroupWithItemsAsync(
+            group,
             new[] { new RouletteItem("A") });
 
         // Act
@@ -303,8 +382,8 @@ public class SqliteSyncFoundationTests : IDisposable
             CreatedAt = TIME,
             UpdatedAt = TIME,
         };
-        await repository.AddGroupAsync(first);
-        await repository.AddGroupAsync(second);
+        await repository.SaveGroupWithItemsAsync(first, []);
+        await repository.SaveGroupWithItemsAsync(second, []);
 
         // Act
         first.SortOrder = 2;

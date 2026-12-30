@@ -142,6 +142,27 @@ public class MainViewModelSoundAndCopyTests
     }
 
     /// <summary>
+    /// 回したあとにリストやアイテムを変えても、
+    /// 回したときの結果のままにすることを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task CreateResultCopyText_回したあとに編集した場合_回したときの結果にする()
+    {
+        // Arrange
+        var sut = await CreateSutAsync();
+        sut.SpinCommand.Execute(null);
+
+        // Act
+        sut.ItemsText = "そば";
+        sut.SelectedGroup = sut.GroupList[1];
+
+        // Assert
+        Assert.Equal(
+            $"{sut.GroupList[0].DisplayName}：カレー",
+            sut.CreateResultCopyText());
+    }
+
+    /// <summary>
     /// 英語の表示では「リスト名: 項目名」の形にすることを確かめます。
     /// </summary>
     [Fact]

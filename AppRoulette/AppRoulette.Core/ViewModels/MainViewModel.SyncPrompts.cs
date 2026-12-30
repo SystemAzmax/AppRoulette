@@ -57,6 +57,8 @@ public partial class MainViewModel
             return bookkeeping;
         }
 
+        // 同期のファイルを書いている間に回し始めていたら、止まってから聞く
+        await WaitForSpinEndAsync();
         var decisions = await ChoosePendingDecisionsAsync(pending);
 
         // 選んでいる間に求められた同期では、もう一度聞かない
