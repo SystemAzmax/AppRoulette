@@ -335,7 +335,6 @@ namespace AppRoulette
         /// 入力中の重みを確定します。
         /// 重みは、フォーカスがほかの部品に移ったときに確定するので、
         /// 移らないままウィンドウを閉じるときと、行を作り直すときに呼びます。
-        /// 打ち直すために空にしたところなら、打つ前の値に戻します。
         /// </summary>
         private void CommitEditingWeight()
         {
@@ -352,20 +351,11 @@ namespace AppRoulette
                 element = VisualTreeHelper.GetParent(element);
             }
 
-            if (element is not NumberBox weightBox)
+            if (element is NumberBox weightBox)
             {
-                return;
+                // 文字を渡すと、NumberBox が範囲に収めて Value に反映する
+                weightBox.Text = textBox!.Text;
             }
-
-            if (string.IsNullOrWhiteSpace(textBox!.Text))
-            {
-                // 空のまま確定すると、重みが 1 に変わる
-                textBox.Text = weightBox.Text;
-                return;
-            }
-
-            // 文字を渡すと、NumberBox が範囲に収めて Value に反映する
-            weightBox.Text = textBox.Text;
         }
 
         /// <summary>
@@ -1503,14 +1493,26 @@ namespace AppRoulette
 
         /// <summary>
         /// 表形式編集 UI の Weight 入力変更を ViewModel に反映します。
+        /// 空にして確定したときは、数字でない文字のときと同じく、打つ前の値に戻します。
         /// </summary>
         /// <param name="sender">NumberBox。</param>
         /// <param name="e">イベント引数。</param>
         private void OnEditableItemWeightChanged(NumberBox sender, NumberBoxValueChangedEventArgs e)
         {
-            if (sender.DataContext is not RouletteItem item || double.IsNaN(sender.Value))
+            if (sender.DataContext is not RouletteItem item)
             {
                 return;
+            }
+
+            if (double.IsNaN(sender.Value))
+            {
+                if (double.IsNaN(e.OldValue))
+                {
+                    return;
+                }
+
+                // 戻さないと、バインディングが重みを 1 にし、欄は空のまま残る
+                sender.Value = e.OldValue;
             }
 
             ViewModel.SelectedEditableItem = item;
