@@ -8,6 +8,7 @@ using Microsoft.Graphics.Canvas.UI.Xaml;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Windows.Graphics;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
@@ -280,7 +281,8 @@ namespace AppRoulette
         }
 
         /// <summary>
-        /// 閉じるときに、保存を待っている編集とウィンドウの位置を保存し、
+        /// 閉じるときに、入力中の重みを確定してから、
+        /// 保存を待っている編集とウィンドウの位置を保存し、
         /// そのあとで、次の起動を受け入れられるようにします。
         /// 待っている間にアプリが終わらないよう、どの保存も、呼び出しの中で終わります。
         /// </summary>
@@ -292,12 +294,40 @@ namespace AppRoulette
         {
             try
             {
+                CommitEditingWeight();
                 await ViewModel.SavePendingChangesAsync();
                 SaveWindowPosition();
             }
             finally
             {
                 SingleInstance.Release();
+            }
+        }
+
+        /// <summary>
+        /// 入力中の重みを確定します。
+        /// 重みは、フォーカスがほかの部品に移ったときに確定するので、
+        /// 移らないままウィンドウを閉じるときに呼びます。
+        /// </summary>
+        private void CommitEditingWeight()
+        {
+            if (Content?.XamlRoot is not { } xamlRoot)
+            {
+                // 画面を読み込む前に閉じた
+                return;
+            }
+
+            var textBox = FocusManager.GetFocusedElement(xamlRoot) as TextBox;
+            DependencyObject? element = textBox;
+            while (element is not null and not NumberBox)
+            {
+                element = VisualTreeHelper.GetParent(element);
+            }
+
+            if (element is NumberBox weightBox)
+            {
+                // 文字を渡すと、NumberBox が範囲に収めて Value に反映する
+                weightBox.Text = textBox!.Text;
             }
         }
 
