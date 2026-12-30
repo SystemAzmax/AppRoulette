@@ -2,6 +2,20 @@
 
 English | [日本語](ReleaseNotes-iOS_ja.md)
 
+## 2.0.3
+
+New features
+
+- App Information in Settings now has Release Notes, More Apps, and Rate This App.
+
+Improvements
+
+- Names you're typing are now saved even if you go back without pressing Return.
+- If syncing fails after you choose how to start, you can now choose again.
+- The app now tells you when changes can't be uploaded because your iCloud storage is full.
+- Fixed an issue where changes made one after another on Apple Watch might not reach your iPhone.
+- Fixed other minor sync issues.
+
 ## 2.0.2
 
 - Fixed an issue where items with a comma in the name, such as "Tokyo, Japan", could have their name cut off or their weight changed when you used Edit as Text or imported a CSV file.
