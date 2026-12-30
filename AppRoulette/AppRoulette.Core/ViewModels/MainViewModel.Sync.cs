@@ -653,6 +653,9 @@ public partial class MainViewModel
         var selected = SelectedGroup;
         var selectedIndex = selected is null ? -1 : GroupList.IndexOf(selected);
 
+        // 取り込むと今の名前が変わることがあるので、その前に調べる
+        var isTypingName = IsTypingGroupName();
+
         // 足したリストが、消したリストの番号を使い回すことがあるので、
         // 足したリストを覚える前に、消したリストの記録を消す
         foreach (var group in removed)
@@ -689,7 +692,38 @@ public partial class MainViewModel
             GroupList.Remove(group);
         }
 
-        SortGroupList();
+        _keepsGroupNameText = isTypingName && GroupList.Contains(selected!);
+        try
+        {
+            SortGroupList();
+            SelectGroupAfterSync(selected, selectedIndex, isSelectedUpdated);
+        }
+        finally
+        {
+            _keepsGroupNameText = false;
+        }
+
+        UpdateGroupCommandStates();
+        foreach (var group in removed)
+        {
+            await RemoveHistoryOfSafelyAsync(group.Uuid);
+        }
+    }
+
+    /// <summary>
+    /// 合わせた結果を反映したあと、前に選んでいたリストを選び直します。
+    /// そのリストが消えたときは、同じ位置のリストを選びます。
+    /// </summary>
+    /// <param name="selected">反映する前に選んでいたリスト。</param>
+    /// <param name="selectedIndex">反映する前の、選んでいた位置。</param>
+    /// <param name="isSelectedUpdated">
+    /// 選んでいたリストの中身を置き換えたかどうか。
+    /// </param>
+    private void SelectGroupAfterSync(
+        RouletteGroup? selected,
+        int selectedIndex,
+        bool isSelectedUpdated)
+    {
         if (selected is not null && GroupList.Contains(selected))
         {
             // 並べ替えで選択が外れても、同じリストを選び直す
@@ -710,12 +744,6 @@ public partial class MainViewModel
         else
         {
             SelectedGroup = null;
-        }
-
-        UpdateGroupCommandStates();
-        foreach (var group in removed)
-        {
-            await RemoveHistoryOfSafelyAsync(group.Uuid);
         }
     }
 

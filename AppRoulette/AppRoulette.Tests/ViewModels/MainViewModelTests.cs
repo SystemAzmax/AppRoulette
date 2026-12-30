@@ -1,4 +1,3 @@
-using System.Collections.Specialized;
 using AppRoulette.Models;
 using AppRoulette.Services;
 using AppRoulette.Sync;
@@ -1185,15 +1184,7 @@ public class MainViewModelTests
             customGroupRepository: groups);
         await sut.InitializeCommand.ExecuteAsync(null);
         var moved = sut.SelectedGroup;
-
-        // 画面の ComboBox は、選んでいるリストが動くと、選択を外す
-        sut.GroupList.CollectionChanged += (_, e) =>
-        {
-            if (e.Action == NotifyCollectionChangedAction.Move)
-            {
-                sut.SelectedGroup = null;
-            }
-        };
+        FakeGroupComboBox.Attach(sut);
 
         // Act
         await sut.MoveGroupDownCommand.ExecuteAsync(null);
@@ -1207,6 +1198,34 @@ public class MainViewModelTests
         Assert.Equal("2/9", sut.SelectedGroupPositionText);
         Assert.True(sut.MoveGroupUpCommand.CanExecute(null));
         Assert.True(sut.DeleteGroupCommand.CanExecute(null));
+    }
+
+    /// <summary>
+    /// 「変更」を押す前のリスト名があるときに並べ替えても、入力した文字を残し、
+    /// 別のリストを選んだら、そのリストの名前にすることを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task MoveGroupDownCommand_リスト名を入力している場合_入力した文字を残す()
+    {
+        // Arrange
+        var sut = CreateSut();
+        await sut.InitializeCommand.ExecuteAsync(null);
+        FakeGroupComboBox.Attach(sut);
+        sut.GroupNameText = "仕事用";
+
+        // Act
+        await sut.MoveGroupDownCommand.ExecuteAsync(null);
+        var nameAfterMove = sut.GroupNameText;
+        var isUnsaved = sut.IsGroupNameUnsaved;
+        var displayName = sut.SelectedGroup?.DisplayName;
+        sut.SelectedGroup = sut.GroupList[2];
+
+        // Assert
+        Assert.Equal("仕事用", nameAfterMove);
+        Assert.True(isUnsaved);
+        Assert.Equal("Roulette1", displayName);
+        Assert.Equal("Roulette3", sut.GroupNameText);
+        Assert.False(sut.IsGroupNameUnsaved);
     }
 
     // ---------------------------------------------------------------
@@ -2113,6 +2132,49 @@ public class MainViewModelTests
         // Assert
         Assert.All(sut.SelectedGroup!.Items, item => Assert.True(item.IsEnabled));
         Assert.All(sut.EditableItems, item => Assert.True(item.IsEnabled));
+    }
+
+    /// <summary>
+    /// 名前と重みが今と同じ CSV でも、除外したアイテムを有効に戻して保存すること、
+    /// 変わるものが無ければ、更新日時を進めないことを確かめます。
+    /// </summary>
+    /// <param name="hasExcludedItem">除外したアイテムがあるかどうか。</param>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ImportItemsFromCsvAsync_書き出したCSVをそのまま読み込んだ場合_すべて有効にする(
+        bool hasExcludedItem)
+    {
+        // Arrange
+        var fakeRepo = new FakeItemRepository();
+        fakeRepo.InitializeWithItems(new List<Item>
+        {
+            new("アイテムA", weight: 1, groupId: 1),
+            new("アイテムB", weight: 2, groupId: 1)
+            {
+                IsEnabled = !hasExcludedItem,
+            },
+        });
+        var sut = CreateSut(
+            customRepository: fakeRepo,
+            dialogService: new FakeDialogService(confirmResult: true));
+        await sut.InitializeCommand.ExecuteAsync(null);
+        var updatedAt = sut.SelectedGroup!.UpdatedAt;
+
+        // Act
+        await sut.ImportItemsFromCsvAsync(sut.ExportItemsToCsv());
+        await WaitForAutoSaveAsync(sut);
+
+        // Assert
+        Assert.All(sut.EditableItems, item => Assert.True(item.IsEnabled));
+        Assert.All(sut.WheelItems, item => Assert.True(item.IsEnabled));
+        Assert.Equal(2, sut.WheelItems.Count);
+        Assert.All(
+            await fakeRepo.GetItemsByGroupAsync(1),
+            item => Assert.True(item.IsEnabled));
+        Assert.Equal(
+            hasExcludedItem,
+            sut.SelectedGroup.UpdatedAt > updatedAt);
     }
 
     [Fact]

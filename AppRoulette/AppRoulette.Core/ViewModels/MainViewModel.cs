@@ -117,6 +117,12 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private bool _carriesOverEnabledState = true;
 
+    /// <summary>
+    /// 選んでいるリストが変わっても、リスト名の入力欄を変えないかどうか。
+    /// 同じリストを選び直す間だけ、「変更」を押す前の文字を残すために使います。
+    /// </summary>
+    private bool _keepsGroupNameText;
+
     private bool _isSyncingEditableItems;
 
     private string _syncStatusText = CoreStrings.SyncStatus_Ready;
@@ -1422,9 +1428,17 @@ public partial class MainViewModel : ObservableObject
     private void UpdateGroupNameUnsavedState()
     {
         IsGroupNameUnsaved = SelectedGroup is not null
-            && (GroupNameText.Trim() != SelectedGroup.DisplayName
+            && (IsTypingGroupName()
                 || _unsavedNameIds.Contains(SelectedGroup.Id));
     }
+
+    /// <summary>
+    /// リスト名の入力欄に、「変更」を押す前の文字があるかどうかを返します。
+    /// </summary>
+    /// <returns>今の名前と違う文字がある場合は <c>true</c>。</returns>
+    private bool IsTypingGroupName() =>
+        SelectedGroup is not null
+        && GroupNameText.Trim() != SelectedGroup.DisplayName;
 
     /// <summary>
     /// 新しいグループを追加して選択します。
@@ -1644,12 +1658,22 @@ public partial class MainViewModel : ObservableObject
             var selectedGroup = SelectedGroup;
             var oldIndex = GroupList.IndexOf(selectedGroup);
             var newIndex = oldIndex + direction;
-            GroupList.Move(oldIndex, newIndex);
-            changedGroups = RenumberGroups();
+            _keepsGroupNameText = IsTypingGroupName();
+            try
+            {
+                GroupList.Move(oldIndex, newIndex);
+                changedGroups = RenumberGroups();
 
-            // 順番を入れ替えると、画面のリストの選択が外れる。保存できなくても
-            // 同じリストを選んだままにするため、保存の前に選び直す
-            SelectedGroup = selectedGroup;
+                // 順番を入れ替えると、画面のリストの選択が外れる。
+                // 保存できなくても同じリストを選んだままにするため、
+                // 保存の前に選び直す
+                SelectedGroup = selectedGroup;
+            }
+            finally
+            {
+                _keepsGroupNameText = false;
+            }
+
             UpdateGroupCommandStates();
 
             // 並び順と一緒に更新日時も書くので、アイテムを保存できていない
@@ -2455,19 +2479,22 @@ public partial class MainViewModel : ObservableObject
     /// <param name="value">変更後のグループ。</param>
     private void OnSelectedGroupChanged(RouletteGroup? value)
     {
+        if (!_keepsGroupNameText)
+        {
+            GroupNameText = value?.DisplayName ?? string.Empty;
+        }
+
         if (value is null)
         {
             _previousItemsText = string.Empty;
             ItemsText = string.Empty;
             ReplaceEditableItems(Array.Empty<RouletteItem>());
-            GroupNameText = string.Empty;
             UpdateGroupNameUnsavedState();
             ItemCount = 0;
             RefreshHistory();
             return;
         }
 
-        GroupNameText = value.DisplayName;
         UpdateGroupNameUnsavedState();
         ReplaceEditableItems(value.Items);
 
@@ -2870,10 +2897,20 @@ public partial class MainViewModel : ObservableObject
         }
 
         // 置き換えなので、元のアイテムの有効・無効は引き継がず、すべて有効で読み込む
+        var text = FormatItems(items);
         _carriesOverEnabledState = false;
         try
         {
-            ItemsText = FormatItems(items);
+            if (ItemsText == text)
+            {
+                // 名前と重みが今と同じでも、除外したアイテムを有効に戻す
+                OnItemsTextChanged(text);
+                ScheduleItemsSave(group);
+            }
+            else
+            {
+                ItemsText = text;
+            }
         }
         finally
         {
