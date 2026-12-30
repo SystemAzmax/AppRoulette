@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using AppRoulette.Models;
 using AppRoulette.Services;
 using AppRoulette.Sync;
@@ -1161,6 +1162,51 @@ public class MainViewModelTests
         Assert.Equal(1, sut.GroupList[1].Id);
         Assert.Equal(2, restartedSut.GroupList[0].Id);
         Assert.Equal(1, restartedSut.GroupList[1].Id);
+    }
+
+    /// <summary>
+    /// 並べ替えで画面のリストの選択が外れても、並び順を保存できたかどうかに
+    /// 関わらず、同じリストを選んだままにすることを確かめます。
+    /// </summary>
+    /// <param name="failsToSave">並び順の保存に失敗するかどうか。</param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MoveGroupDownCommand_画面の選択が外れる場合_同じリストを選んだままにする(
+        bool failsToSave)
+    {
+        // Arrange
+        var groups = new FakeGroupRepository
+        {
+            ShouldFailOnSaveOrder = failsToSave,
+        };
+        var sut = CreateSut(
+            itemCountInGroup1: 3,
+            customGroupRepository: groups);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        var moved = sut.SelectedGroup;
+
+        // 画面の ComboBox は、選んでいるリストが動くと、選択を外す
+        sut.GroupList.CollectionChanged += (_, e) =>
+        {
+            if (e.Action == NotifyCollectionChangedAction.Move)
+            {
+                sut.SelectedGroup = null;
+            }
+        };
+
+        // Act
+        await sut.MoveGroupDownCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal(failsToSave, sut.IsErrorOpen);
+        Assert.NotNull(moved);
+        Assert.Same(moved, sut.SelectedGroup);
+        Assert.Equal("Roulette1", sut.GroupNameText);
+        Assert.Equal(3, sut.EditableItems.Count);
+        Assert.Equal("2/9", sut.SelectedGroupPositionText);
+        Assert.True(sut.MoveGroupUpCommand.CanExecute(null));
+        Assert.True(sut.DeleteGroupCommand.CanExecute(null));
     }
 
     // ---------------------------------------------------------------
@@ -2348,6 +2394,51 @@ public class MainViewModelTests
         Assert.Equal("保存失敗", statusWhileFailing);
         Assert.Equal("保存済み", sut.SaveStatusText);
         Assert.False(sut.IsGroupNameUnsaved);
+    }
+
+    /// <summary>
+    /// 保存できていないリストが残っている間は、ほかのリストの追加、複製、
+    /// 削除、並べ替えができても、「保存済み」と出さないことを確かめます。
+    /// </summary>
+    /// <param name="commandName">ほかのリストに行う操作のコマンドの名前。</param>
+    [Theory]
+    [InlineData(nameof(MainViewModel.AddGroupCommand))]
+    [InlineData(nameof(MainViewModel.DuplicateGroupCommand))]
+    [InlineData(nameof(MainViewModel.DeleteGroupCommand))]
+    [InlineData(nameof(MainViewModel.MoveGroupDownCommand))]
+    public async Task SaveStatusText_失敗したリストが残っている場合_ほかのリストの操作では保存済みにしない(
+        string commandName)
+    {
+        // Arrange
+        var items = new FakeItemRepository { ShouldFailOnSave = true };
+        var sut = CreateSut(customRepository: items);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.GroupNameText = "仕事用";
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+        items.ShouldFailOnSave = false;
+        sut.IsErrorOpen = false;
+        sut.SelectedGroup = sut.GroupList[4];
+        var before = sut.GroupList.ToList();
+        var command = commandName switch
+        {
+            nameof(MainViewModel.AddGroupCommand) => sut.AddGroupCommand,
+            nameof(MainViewModel.DuplicateGroupCommand) =>
+                sut.DuplicateGroupCommand,
+            nameof(MainViewModel.DeleteGroupCommand) =>
+                sut.DeleteGroupCommand,
+            _ => sut.MoveGroupDownCommand,
+        };
+
+        // Act
+        await command.ExecuteAsync(null);
+        var statusAfterCommand = sut.SaveStatusText;
+        await sut.SavePendingChangesAsync();
+
+        // Assert
+        Assert.NotEqual(before, sut.GroupList); // 操作はできている
+        Assert.False(sut.IsErrorOpen);
+        Assert.Equal("保存失敗", statusAfterCommand);
+        Assert.Equal("保存済み", sut.SaveStatusText);
     }
 
     /// <summary>

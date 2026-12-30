@@ -1647,6 +1647,11 @@ public partial class MainViewModel : ObservableObject
             GroupList.Move(oldIndex, newIndex);
             changedGroups = RenumberGroups();
 
+            // 順番を入れ替えると、画面のリストの選択が外れる。保存できなくても
+            // 同じリストを選んだままにするため、保存の前に選び直す
+            SelectedGroup = selectedGroup;
+            UpdateGroupCommandStates();
+
             // 並び順と一緒に更新日時も書くので、アイテムを保存できていない
             // リストは先に保存し、古いアイテムに新しい日時が付かないようにする
             foreach (var group in GetUnsavedGroups()
@@ -1656,10 +1661,7 @@ public partial class MainViewModel : ObservableObject
             }
 
             await _groupRepository.SaveGroupOrderAsync(changedGroups);
-            SelectedGroup = selectedGroup;
-            OnPropertyChanged(nameof(SelectedGroupPositionText));
             ShowSavedStatus();
-            UpdateGroupCommandStates();
         }
         catch (Exception ex)
         {

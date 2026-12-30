@@ -1,3 +1,4 @@
+using AppRoulette.Models;
 using AppRoulette.Services;
 using AppRoulette.Sync;
 using AppRoulette.Tests.Fakes;
@@ -18,8 +19,12 @@ public sealed partial class MainViewModelSyncTests
     /// <summary>
     /// 一時フォルダーの SQLite のデータベースを使う SUT を作り、初期化します。
     /// </summary>
+    /// <param name="applying">
+    /// 同期の結果を保存する直前に行う操作。行わないときは <c>null</c>。
+    /// </param>
     /// <returns>初期化した SUT。</returns>
-    private async Task<MainViewModel> CreateSqliteSutAsync()
+    private async Task<MainViewModel> CreateSqliteSutAsync(
+        Action<MainViewModel>? applying = null)
     {
         var root = Path.GetDirectoryName(_folderPath)!;
         Directory.CreateDirectory(root);
@@ -28,10 +33,12 @@ public sealed partial class MainViewModelSyncTests
         // テストのあとにファイルを消せるよう、接続をプールしない
         var connection = $"Data Source={path};Pooling=False";
         DatabaseInitializer.InitializeDatabase(connection);
+        var groups = new ApplyingGroupRepository(
+            new SqliteGroupRepository(connection));
         var sut = new MainViewModel(
             new FakeRandomService(0),
             new SqliteItemRepository(connection),
-            new SqliteGroupRepository(connection),
+            groups,
             _settings,
             new SyncFolder(_folderPath, _fileSystem),
             _dialog,
@@ -39,6 +46,7 @@ public sealed partial class MainViewModelSyncTests
             _state,
             _time,
             historyRepository: _history);
+        groups.Applying = () => applying?.Invoke(sut);
         await sut.InitializeCommand.ExecuteAsync(null);
         return sut;
     }
@@ -96,5 +104,80 @@ public sealed partial class MainViewModelSyncTests
         Assert.Equal(
             other.UpdatedAt,
             Assert.IsType<SyncRoulette>(records[other.Id]).UpdatedAt);
+    }
+
+    /// <summary>
+    /// 同期で消えるリストに、保存を待っている編集があっても、同じ番号を
+    /// 使い回した、足したリストに書き込まないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SyncAllCommand_消えるリストに保存待ちの編集がある場合_足したリストに書き込まない()
+    {
+        // Arrange
+        var remote = await PutRemoteRouletteAsync("じゃんけん");
+        _time.Advance(TimeSpan.FromMinutes(2));
+        var sut = await CreateSqliteSutAsync(
+            s => s.EditableItems[0].Name = "消えるリストの編集");
+        var oldId = sut.SelectedGroup!.Id;
+        _dialog.ChooseResults.Enqueue(USE_REMOTE);
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+        await Task.Delay(SETTLE_DELAY);
+        var restartedSut = await CreateSqliteSutAsync();
+
+        // Assert
+        var stored = Assert.Single(restartedSut.GroupList);
+        Assert.Equal(oldId, stored.Id); // 番号を使い回している
+        Assert.Equal(remote.Id, stored.Uuid);
+        Assert.Equal("じゃんけん", stored.DisplayName);
+        Assert.Equal(
+            new[] { "グー", "パー" },
+            stored.Items.Select(item => item.Name));
+    }
+
+    /// <summary>
+    /// 同期の結果を保存する直前に、決めた操作を行うリポジトリです。
+    /// 保存と取り出しは、包んだリポジトリに任せます。
+    /// </summary>
+    /// <param name="inner">包むリポジトリ。</param>
+    private sealed class ApplyingGroupRepository(IGroupRepository inner)
+        : IGroupRepository
+    {
+        /// <summary>同期の結果を保存する直前に行う操作。</summary>
+        public Action? Applying { get; set; }
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<RouletteGroup>> GetGroupsAsync() =>
+            inner.GetGroupsAsync();
+
+        /// <inheritdoc />
+        public Task<IReadOnlyList<SyncDeletedRoulette>>
+            GetDeletedGroupsAsync() => inner.GetDeletedGroupsAsync();
+
+        /// <inheritdoc />
+        public Task SaveGroupWithItemsAsync(
+            RouletteGroup group,
+            IReadOnlyList<RouletteItem> items) =>
+            inner.SaveGroupWithItemsAsync(group, items);
+
+        /// <inheritdoc />
+        public Task DeleteGroupAsync(
+            int groupId,
+            DateTimeOffset deletedAt,
+            Guid deletedBy) =>
+            inner.DeleteGroupAsync(groupId, deletedAt, deletedBy);
+
+        /// <inheritdoc />
+        public Task SaveGroupOrderAsync(
+            IReadOnlyList<RouletteGroup> groups) =>
+            inner.SaveGroupOrderAsync(groups);
+
+        /// <inheritdoc />
+        public Task ApplySyncChangesAsync(SyncLocalChanges changes)
+        {
+            Applying?.Invoke();
+            return inner.ApplySyncChangesAsync(changes);
+        }
     }
 }
