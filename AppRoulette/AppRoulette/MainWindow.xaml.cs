@@ -1023,34 +1023,15 @@ namespace AppRoulette
         /// <summary>
         /// アニメーション状態を初期化してタイマーを開始します。
         /// </summary>
-
         private void StartSpinAnimation()
         {
             ViewModel.IsSpinning = true;
-
-            var spinAnimation = ViewModel.SpinAnimation;
-            spinAnimation.SpinStartAngle = spinAnimation.RotationAngle;
-            spinAnimation.SpinElapsedSec = 0f;
 
             // 目的角度：選択されたアイテムがインジケーター位置に来るように調整
             var targetAngle = MainViewModel.CalcTargetAngle(
                 ViewModel.SelectedItemIndex,
                 ViewModel.WheelItems);
-
-            // 最低 MIN_SPIN_RADIANS 以上の回転を加える
-            var rawDelta = targetAngle - spinAnimation.SpinStartAngle;
-            while (rawDelta < SpinAnimationViewModel.MIN_SPIN_RADIANS)
-            {
-                rawDelta += MathF.PI * 2f;
-            }
-
-            // 最大を MAX_SPIN_RADIANS に収める（超えた分は 2π で切り捨て）
-            while (rawDelta > SpinAnimationViewModel.MAX_SPIN_RADIANS)
-            {
-                rawDelta -= MathF.PI * 2f;
-            }
-
-            spinAnimation.SpinTotalRadians = rawDelta;
+            ViewModel.SpinAnimation.StartSpin(targetAngle);
             _spinTimer.Start();
         }
 

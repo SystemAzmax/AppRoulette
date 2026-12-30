@@ -46,7 +46,7 @@ public class MainViewModelTests
     /// SUT を生成します。
     /// </summary>
     private static MainViewModel CreateSut(
-        FakeRandomService? fakeRandom = null,
+        IRandomService? fakeRandom = null,
         int itemCountInGroup1 = 0,
         FakeItemRepository? customRepository = null,
         FakeGroupRepository? customGroupRepository = null,
@@ -954,6 +954,68 @@ public class MainViewModelTests
     }
 
     [Fact]
+    public async Task RestoreBackupAsync_リストがnullだけの場合_確認せずに理由を表示してデータを変更しない()
+    {
+        // Arrange
+        var groupRepo = new FakeGroupRepository();
+        var itemRepo = new FakeItemRepository();
+        itemRepo.InitializeWithItems(new List<Item> { new("元のアイテム", groupId: 1) });
+        var dialog = new FakeDialogService(confirmResult: true);
+        var backupRepo = new FakeBackupRepository(groupRepo, itemRepo);
+        var sut = CreateSut(
+            customRepository: itemRepo,
+            customGroupRepository: groupRepo,
+            dialogService: dialog,
+            backupRepository: backupRepo);
+        await sut.InitializeCommand.ExecuteAsync(null);
+
+        // Act
+        await sut.RestoreBackupAsync(
+            "{ \"App\": \"AppRoulette\", \"FormatVersion\": 1, \"Groups\": [ null ] }");
+
+        // Assert
+        Assert.Equal(0, dialog.ConfirmCallCount);
+        Assert.Equal(0, backupRepo.ReplaceAllCallCount);
+        Assert.Contains("リストがありません", Assert.Single(dialog.ShownMessages));
+        Assert.Equal(9, sut.GroupList.Count);
+        Assert.Equal("元のアイテム,1", sut.ItemsText);
+    }
+
+    [Fact]
+    public async Task RestoreBackupAsync_置き換えたあとの表示に失敗した場合_変更されていないとは表示しない()
+    {
+        // Arrange
+        var groupRepo = new FakeGroupRepository();
+        var itemRepo = new FakeItemRepository();
+        var dialog = new FakeDialogService(confirmResult: true);
+        var backupRepo = new FakeBackupRepository(groupRepo, itemRepo);
+        var sut = CreateSut(
+            customRepository: itemRepo,
+            customGroupRepository: groupRepo,
+            dialogService: dialog,
+            backupRepository: backupRepo);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(MainViewModel.GroupList))
+            {
+                throw new InvalidOperationException("テスト用の表示の失敗");
+            }
+        };
+
+        // Act
+        await sut.RestoreBackupAsync(CreateBackupJsonForRestore());
+
+        // Assert
+        var message = Assert.Single(dialog.ShownMessages);
+        Assert.Equal(1, backupRepo.ReplaceAllCallCount);
+        Assert.DoesNotContain("変更されていません", message);
+        Assert.Contains("アプリを起動し直してください", message);
+        Assert.Contains("テスト用の表示の失敗", message);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+    }
+
+    [Fact]
     public async Task RestoreBackupAsync_保存待ちの編集がある場合_復元後に古い内容を書き込まない()
     {
         // Arrange
@@ -1517,6 +1579,61 @@ public class MainViewModelTests
         Assert.Equal("A", sut.SelectedGroup!.Items[0].Name);
         Assert.Equal("B", sut.SelectedGroup.Items[1].Name);
         Assert.Equal("C", sut.SelectedGroup.Items[2].Name);
+    }
+
+    [Fact]
+    public async Task ShuffleItemsCommand_すべての乱数の出方を試した場合_どの並びも同じ回数だけ出る()
+    {
+        // Arrange
+        const int permutationCount = 24;
+        var orders = new List<string>();
+
+        // 4 件のシャッフルは、上限が 4・3・2 の乱数を 1 つずつ使う
+        for (var first = 0; first < 4; first++)
+        {
+            for (var second = 0; second < 3; second++)
+            {
+                for (var third = 0; third < 2; third++)
+                {
+                    var sut = CreateSut(
+                        new SequenceRandomService(first, second, third));
+                    await sut.InitializeCommand.ExecuteAsync(null);
+                    sut.ItemsText = "A,1\nB,1\nC,1\nD,1";
+
+                    // Act
+                    sut.ShuffleItemsCommand.Execute(null);
+
+                    orders.Add(string.Concat(
+                        sut.SelectedGroup!.Items.Select(item => item.Name)));
+                }
+            }
+        }
+
+        // Assert
+        Assert.Equal(permutationCount, orders.Count);
+        Assert.Equal(permutationCount, orders.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task ShuffleItemsCommand_実行した場合_重みと有効と選択中の行を保つ()
+    {
+        // Arrange
+        var sut = CreateSut(new SequenceRandomService(0, 0));
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.ItemsText = "A,1\nB,2\nC,3";
+        sut.EditableItems[1].IsEnabled = false;
+        var selected = sut.EditableItems[1];
+        sut.SelectedEditableItem = selected;
+
+        // Act
+        sut.ShuffleItemsCommand.Execute(null);
+
+        // Assert
+        Assert.Equal("C,3\nB,2\nA,1", sut.ItemsText);
+        Assert.Equal(
+            new[] { true, false, true },
+            sut.SelectedGroup!.Items.Select(item => item.IsEnabled));
+        Assert.Same(selected, sut.SelectedEditableItem);
     }
 
     // ---------------------------------------------------------------

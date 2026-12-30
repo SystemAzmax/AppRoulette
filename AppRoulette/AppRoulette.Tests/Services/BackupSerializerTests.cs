@@ -119,12 +119,19 @@ public class BackupSerializerTests
 
     /// <summary>
     /// リストが 1 件も無い場合は例外を投げることを検証します。
+    /// 中身が <c>null</c> だけの場合も、リストが無いものとして扱います。
     /// </summary>
-    [Fact]
-    public void Deserialize_リストが無い場合_例外を投げる()
+    /// <param name="groupsJson">リスト一覧の JSON。</param>
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("[ null ]")]
+    [InlineData("[ null, null ]")]
+    public void Deserialize_リストが無い場合_例外を投げる(string groupsJson)
     {
         // Arrange
-        var json = "{ \"App\": \"AppRoulette\", \"FormatVersion\": 1, \"Groups\": [] }";
+        var json = "{ \"App\": \"AppRoulette\", \"FormatVersion\": 1, "
+            + $"\"Groups\": {groupsJson} }}";
 
         // Act
         var ex = Assert.Throws<BackupFormatException>(() => BackupSerializer.Deserialize(json));
@@ -154,6 +161,26 @@ public class BackupSerializerTests
         Assert.Equal("Roulette1", group.DisplayName);
         Assert.Equal(new[] { "Aさん", "Bさん" }, group.Items.Select(i => i.Name));
         Assert.Equal(new[] { 5, 1 }, group.Items.Select(i => i.Weight));
+    }
+
+    /// <summary>
+    /// 一覧に <c>null</c> が混ざっている場合は、それを除いて読み込み、
+    /// 識別子を 1 から続けて振ることを検証します。
+    /// </summary>
+    [Fact]
+    public void Deserialize_一覧にnullが混ざる場合_除いて読み込む()
+    {
+        // Arrange
+        var json = "{ \"App\": \"AppRoulette\", \"FormatVersion\": 1, "
+            + "\"Groups\": [ null, { \"DisplayName\": \"朝会\" }, null, "
+            + "{ \"DisplayName\": \"昼食\" } ] }";
+
+        // Act
+        var groups = BackupSerializer.Deserialize(json);
+
+        // Assert
+        Assert.Equal(new[] { 1, 2 }, groups.Select(g => g.Id));
+        Assert.Equal(new[] { "朝会", "昼食" }, groups.Select(g => g.DisplayName));
     }
 
     /// <summary>

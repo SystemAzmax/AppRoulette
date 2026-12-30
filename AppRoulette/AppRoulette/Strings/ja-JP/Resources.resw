@@ -176,6 +176,9 @@
     <value>名前</value>
     <comment>表の見出し</comment>
   </data>
+  <data name="ItemsWeightHeader.Text" xml:space="preserve">
+    <value>Weight</value>
+  </data>
   <data name="ItemsWeightHeader.[using:Microsoft.UI.Xaml.Controls]ToolTipService.ToolTip" xml:space="preserve">
     <value>Weight は 1～5 の範囲で指定します。値が大きいほど選ばれやすくなります。</value>
   </data>

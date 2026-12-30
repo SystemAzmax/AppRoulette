@@ -316,6 +316,9 @@
   <data name="BackupRestore_Failed" xml:space="preserve">
     <value>復元できませんでした。データは変更されていません。</value>
   </data>
+  <data name="BackupRestore_ShowFailed" xml:space="preserve">
+    <value>復元しましたが、画面に表示できませんでした。アプリを起動し直してください。</value>
+  </data>
   <data name="BackupRestore_DoneFormat" xml:space="preserve">
     <value>バックアップから復元しました（リスト {0} 件、アイテム {1} 件）。</value>
     <comment>{0}：リストの数、{1}：アイテムの数</comment>

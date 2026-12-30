@@ -86,14 +86,17 @@ public static class BackupSerializer
             throw new BackupFormatException(CoreStrings.Backup_InvalidFormat);
         }
 
-        if (backup.Groups is null || backup.Groups.Count == 0)
+        // 中身が null だけの一覧も、リストが無いものとして扱う。
+        // 0 件のまま復元に進むと、今のリストがすべて消えるため
+        var groups = backup.Groups?
+            .Where(group => group is not null)
+            .Select((group, index) => group.ToGroup(index + 1))
+            .ToList();
+        if (groups is null || groups.Count == 0)
         {
             throw new BackupFormatException(CoreStrings.Backup_NoLists);
         }
 
-        return backup.Groups
-            .Where(group => group is not null)
-            .Select((group, index) => group.ToGroup(index + 1))
-            .ToList();
+        return groups;
     }
 }

@@ -16,7 +16,7 @@ A Windows desktop app that spins a roulette wheel to pick one item from the item
 - **Automatic Saving**: Changes are saved automatically to a SQLite database
 - **CSV Import and Export**: Read and write the items of the selected list as a CSV file
 - **Backup and Restore**: Save all lists and items to one file, and restore them from it
-- **OneDrive Sync**: On PCs that use OneDrive, sync lists and history with your other PCs automatically through the OneDrive folder
+- **Sync**: Sync lists and history with your other PCs automatically through the OneDrive or iCloud Drive folder (to use iCloud Drive, turn on sync in the iPhone and iPad version first)
 - **Window**: Opens with the previous size and position, and can stay on top of other windows
 - **Appearance and Display Language**: Choose the theme (Use Windows setting, Light, or Dark) and the display language (Use Windows setting, 日本語, or English)
 - **Error Notifications**: Save failures and unexpected errors are shown at the top of the window and recorded in a log file
@@ -47,7 +47,7 @@ AppRoulette/
 ├── AppRoulette.Core/             # Code that does not depend on WinUI
 │   ├── Models/                   # Lists, items, and data for backup
 │   ├── Services/                 # SQLite storage, backup, CSV, logging
-│   ├── Sync/                     # OneDrive sync (file format, reading and writing, merging)
+│   ├── Sync/                     # Sync (file format, reading and writing, merging)
 │   └── ViewModels/               # Screen state and logic, spin animation calculations
 ├── AppRoulette.Tests/            # Unit tests
 └── AppRoulette (Package)/        # MSIX package for the Store (manifest, package images, and display names per language)
@@ -72,7 +72,7 @@ tools/                            # Scripts that create the icon, package images
 - **WheelBoundaries / TickThrottle**: Count the borders for sound effects and thin out the clicks
 - **AppAppearance**: Theme and display language values, and how the display language is decided
 - **DatabaseInitializer**: Creates the database and its tables
-- **OneDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: Sync through the OneDrive folder (`Sync/`)
+- **OneDriveSyncLocation / ICloudDriveSyncLocation / SyncFolder / SyncFormat / SyncMerge / SyncDeviceStateStore**: Sync through the OneDrive or iCloud Drive folder (`Sync/`)
 - **BackupSerializer / SqliteBackupRepository**: Create and restore backups
 - **CsvFileEncoding**: Detects and converts the text encoding of CSV files
 - **ApplicationLogger / ErrorLogFile**: Error log
@@ -161,13 +161,14 @@ GitHub Actions (`.github/workflows/build.yml`) also runs the tests, for example 
 | Data (SQLite) | `%LOCALAPPDATA%\Packages\<package name>\LocalCache\Local\AppRoulette\roulette.db` |
 | Error log | `%LOCALAPPDATA%\Packages\<package name>\LocalState\logs\error.log` |
 | OneDrive sync | `%OneDrive%\Apps\AppRoulette\sync\` (the name of `Apps` may differ depending on the language; `roulettes\<list ID>.json`, `history\<device ID>.json`, and so on) |
+| iCloud Drive sync | `%USERPROFILE%\iCloudDrive\iCloud~com~systemazmax~AppRoulette\sync\` (shown as "AppRoulette" in File Explorer; the files are the same as for OneDrive sync) |
 
 On a PC that used the earlier exe version (the version without a package), the data stays in `%LOCALAPPDATA%\AppRoulette\roulette.db` (see the [build guide](docs/BuildGuide.md), in Japanese).
 
 ### File Formats
 - **CSV**: The first line is a header (`Item,Weight` or `アイテム名,Weight`, depending on the display language; either can be read), followed by one item per line. Files are written in UTF-8 with a BOM; UTF-8, UTF-16, and Shift_JIS files can be read
 - **Backup**: A JSON file that contains all lists and items
-- **OneDrive sync**: One JSON file per list and one history file per device (see [how OneDrive folder sync works](docs/OneDriveSyncSetup.md), in Japanese). The `groups\` folder of older versions is neither read nor written
+- **Sync**: One JSON file per list and one history file per device (see [how OneDrive folder sync works](docs/OneDriveSyncSetup.md), in Japanese). The `groups\` folder of older versions is neither read nor written
 
 ### Icons
 - Executable and window icon: `AppRoulette/AppRoulette/Copilot_20260614_202528.ico` (ICO with sizes from 16 to 256 px)
@@ -182,7 +183,7 @@ On a PC that used the earlier exe version (the version without a package), the d
 
 ## Security Considerations
 
-- **Network**: The app does not communicate over the network. OneDrive sync only reads and writes files in the OneDrive folder on the PC; the OneDrive client syncs them with the cloud
+- **Network**: The app does not communicate over the network. Sync only reads and writes files in the OneDrive or iCloud Drive folder on the PC; the OneDrive client or iCloud for Windows syncs them with the cloud
 - **Data Location**: Data is stored in a per-user folder (`%LOCALAPPDATA%`)
 - **Database**: Values entered by the user are passed to SQLite through parameterized queries
 
@@ -204,11 +205,11 @@ For issues, questions, or suggestions, please visit the [GitHub Issues](https://
 
 ## Roadmap
 
-- [ ] Multi-language support (i18n)
+- [x] Multi-language support (i18n)
 - [ ] Custom color themes for lists
 - [x] Import/Export functionality (CSV, backup)
 - [ ] Animation customization options
-- [ ] Sound effects during spin
+- [x] Sound effects during spin
 
 ---
 

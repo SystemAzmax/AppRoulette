@@ -12,11 +12,11 @@ public class SpinAnimationViewModel : ObservableObject
     /// <summary>1フレームのインターバル（ミリ秒）。60fps。</summary>
     public const int TIMER_INTERVAL_MS = 16;
 
-    /// <summary>アニメーションの総回転量（ラジアン）の最小値。</summary>
-    public const float MIN_SPIN_RADIANS = MathF.PI * 8f;   // 4周
+    /// <summary>1 周の角度（ラジアン）。</summary>
+    private const float FULL_TURN_RADIANS = MathF.PI * 2f;
 
-    /// <summary>アニメーションの総回転量（ラジアン）の最大値。</summary>
-    public const float MAX_SPIN_RADIANS = MathF.PI * 14f;  // 7周
+    /// <summary>アニメーションの総回転量（ラジアン）の最小値（4 周）。</summary>
+    public const float MIN_SPIN_RADIANS = FULL_TURN_RADIANS * 4f;
 
     /// <summary>アニメーション総時間（秒）。</summary>
     public const float SPIN_DURATION_SEC = 3.5f;
@@ -126,6 +126,34 @@ public class SpinAnimationViewModel : ObservableObject
         SpinStartAngle = 0f;
         SpinTotalRadians = 0f;
         SpinElapsedSec = 0f;
+    }
+
+    /// <summary>
+    /// 目標の角度で止まるように、スピンを始めます。
+    /// 角度を足し続けると <c>float</c> の精度が落ちて止まる位置がずれるので、
+    /// 始めるときに 1 周の範囲へ戻します（盤面の見た目は変わりません）。
+    /// </summary>
+    /// <param name="targetAngle">止まる角度（ラジアン）。</param>
+    public void StartSpin(float targetAngle)
+    {
+        RotationAngle = NormalizeAngle(RotationAngle);
+        SpinStartAngle = RotationAngle;
+        SpinElapsedSec = 0f;
+
+        // 決まった周回のあと、目標の角度まで進める（4 周以上、5 周以下）
+        SpinTotalRadians = MIN_SPIN_RADIANS
+            + NormalizeAngle(targetAngle - SpinStartAngle);
+    }
+
+    /// <summary>
+    /// 角度を、同じ向きを表す 0 から 1 周までの値に直します。
+    /// </summary>
+    /// <param name="angle">角度（ラジアン）。</param>
+    /// <returns>0 から 1 周までの角度（ラジアン）。</returns>
+    private static float NormalizeAngle(float angle)
+    {
+        var remainder = angle % FULL_TURN_RADIANS;
+        return remainder < 0f ? remainder + FULL_TURN_RADIANS : remainder;
     }
 
     /// <summary>

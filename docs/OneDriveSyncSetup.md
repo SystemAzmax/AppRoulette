@@ -10,11 +10,15 @@ Windows 版では、Microsoft Entra ID へのアプリ登録やサインイン�
 同期の形式は、Apple 版（iPhone・iPad・Mac）と共通の「同期形式 v1」です。
 Apple 版は Microsoft Graph で同じフォルダーを読み書きします。
 
+同期先には iCloud Drive も選べます（`ICloudDriveSyncLocation`）。フォルダーの場所が違うだけで、
+ファイルの形式と合わせ方は OneDrive と同じです。iCloud Drive のアプリのフォルダーは Apple 版が作り、
+Windows 版からは作りません。
+
 ## 前提条件
 
 - ユーザーの PC で OneDrive クライアントがセットアップ済みであること
   （環境変数 `%OneDrive%` が設定され、フォルダーが存在すること）
-- OneDrive が見つからないときは、同期の欄を出さず、同期もしません
+- OneDrive が見つからないときは、同期の状態にそのことを出し、同期はしません
 
 ## 保存場所
 

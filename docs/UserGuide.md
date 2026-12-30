@@ -102,7 +102,7 @@ Shows the results of your spins for the selected list, newest first. Dates and t
 - Up to 100 recent results are kept across all lists.
 - Select **Clear History** to clear the history of all lists after you confirm. You can't undo this.
 - When you delete a list, its history is also deleted.
-- If you use OneDrive Sync, results spun on your other PCs also appear.
+- If you sync, results spun on your other PCs also appear.
 
 ### Items
 
@@ -138,7 +138,7 @@ The following are on the "Edit" tab below the combo box and the save status (**C
 
 You can delete the last list too. When there are no lists, "No Lists" appears. Make a list with **Add List** or **From Template**.
 
-### Data: CSV, Backup, and OneDrive Sync
+### Data: CSV, Backup, and Sync
 
 These are on the "Data" tab on the right.
 
@@ -157,32 +157,40 @@ Files in UTF-8, UTF-16, and Shift_JIS can be read.
 | Button | Description |
 | --- | --- |
 | Save Backup | Saves all lists and items to one file. The history isn't included |
-| Restore Backup | Restores all lists and items from a backup file. Your current data is replaced and the history is cleared (you confirm first; you can't undo this). If you use OneDrive Sync, the lists on your other PCs are replaced too |
+| Restore Backup | Restores all lists and items from a backup file. Your current data is replaced and the history is cleared (you confirm first; you can't undo this). If you sync, the lists on your other PCs are replaced too |
 
 Before you replace your PC or reinstall the app, save a backup file with **Save Backup**.
 
-**OneDrive Sync**
+**Sync**
 
-This appears only if you use OneDrive on the PC. It syncs your lists and history with your other PCs that use the same OneDrive, through your OneDrive folder. No setup is needed.
+This syncs your lists and history with your other PCs that use the same OneDrive or iCloud Drive, through your OneDrive or iCloud Drive folder.
+Choose which one to use in **Sync to**. It is OneDrive at first.
+
+| Sync to | What you need |
+| --- | --- |
+| OneDrive | Sign in to the OneDrive app in Windows. If you already use it on the PC, no setup is needed |
+| iCloud Drive | First, turn on iCloud Drive sync in AppRoulette on your iPhone or iPad. Then install iCloud for Windows on the PC and turn on iCloud Drive |
+
+When you change where to sync, the app starts syncing from the beginning with the new place (see "When you sync for the first time" below). Changing it doesn't delete the lists and history on this PC, and the files in the previous place are kept.
 
 - The app syncs automatically when it starts, when its window comes to the front, and every minute while the window is in front. It also syncs shortly after you change a list or spin the wheel.
 - Select **Sync Now** to sync right away.
 - Lists (name, items, weights, whether each item is on, the "Remove Winners" setting, and the order) and the history of spin results are synced. Lists added or deleted on another PC are also reflected.
 - If the same list is changed on two PCs, the later change is used.
 - Settings such as sound effects, appearance, and display language are not synced.
-- The status shows "Waiting to sync", "Syncing", "Synced", or "Sync failed".
+- The status shows "Waiting to sync", "Syncing", "Synced", or "Sync failed". If the place to sync isn't found, the reason is shown.
 
-Changes made on another PC are reflected in the next sync after the OneDrive app brings them to this PC. To reflect them right away, select **Sync Now**.
+Changes made on another PC are reflected in the next sync after the OneDrive app or iCloud for Windows brings them to this PC. To reflect them right away, select **Sync Now**.
 
 **When you sync for the first time**
 
-If both this PC and OneDrive have lists, you choose how to start syncing.
+If both this PC and the place you sync to have lists, you choose how to start syncing.
 
 | Choice | Description |
 | --- | --- |
 | Merge | Keeps the lists of both |
-| Use Sync Folder's Data | Replaces this PC's lists and history with the ones in OneDrive (can't be undone) |
-| Use This PC's Data | Deletes the lists in OneDrive on all your PCs and uses this PC's lists (can't be undone) |
+| Use Sync Folder's Data | Replaces this PC's lists and history with the ones in the sync folder (can't be undone) |
+| Use This PC's Data | Deletes the lists in the sync folder on all your PCs and uses this PC's lists (can't be undone) |
 
 If you select **Later**, the app doesn't sync until you select **Sync Now**.
 
@@ -200,7 +208,7 @@ If you select **Later**, you can keep using them on this PC. You are asked again
 
 **After updating from an older version**
 
-Starting with this version, the app syncs through a different folder in OneDrive (`Apps\AppRoulette\sync`). PCs with an older version of AppRoulette no longer sync with this PC, so please update AppRoulette on all your PCs. The old folder (`Apps\AppRoulette\groups`) isn't used. After updating all your PCs, you can delete it.
+Starting with version 1.2.0, the app syncs through a different folder in OneDrive (`Apps\AppRoulette\sync`). PCs with an older version of AppRoulette no longer sync with this PC, so please update AppRoulette on all your PCs. The old folder (`Apps\AppRoulette\groups`) isn't used. After updating all your PCs, you can delete it.
 
 ### Other
 
@@ -260,14 +268,23 @@ A red bar appears at the top of the window and shows what couldn't be saved.
 Restart the app and try again.
 If it keeps happening, open the log with **Open Log** on the bar, and let us know through [Contact](#contact) with its contents.
 
-### "OneDrive Sync" doesn't appear
+### "OneDrive was not found on this PC" appears
 
-It appears only if OneDrive is set up on the PC.
 Sign in to the OneDrive app in Windows, and then restart AppRoulette.
+
+### "iCloud Drive was not found on this PC" appears
+
+Install iCloud for Windows on the PC, sign in, and turn on iCloud Drive. Then select **Sync Now**.
+
+### "AppRoulette's folder isn't in iCloud Drive yet" appears
+
+AppRoulette on your iPhone or iPad creates the folder in iCloud Drive.
+Turn on iCloud Drive sync on your iPhone or iPad first. After the folder reaches this PC, select **Sync Now**.
 
 ### My lists don't sync to my other PC
 
-- Check that the OneDrive app has finished syncing, using the OneDrive icon on the taskbar. If you are offline, changes are synced after you connect.
+- Check that the same place is selected in **Sync to** on all your PCs.
+- Check that the OneDrive app or iCloud for Windows has finished syncing, using its icon on the taskbar. If you are offline, changes are synced after you connect.
 - After the files are synced, select **Sync Now** in AppRoulette.
 - PCs with an older version of AppRoulette don't sync with this PC. Update AppRoulette on all your PCs.
 - If "Sync failed" appears, wait a moment and select **Sync Now** again.
@@ -285,6 +302,7 @@ In the Start menu, right-click "AppRoulette" and choose "Uninstall".
 
 - Uninstalling deletes the lists and items, history, settings, and error logs saved on your PC.
 - Files in your OneDrive folder (`Apps\AppRoulette`; the name of `Apps` may differ depending on your language) are not deleted. If you don't need them, delete them in File Explorer. Don't delete them if you keep syncing on your other PCs.
+- Files in iCloud Drive (the "AppRoulette" folder in iCloud Drive) are not deleted either. AppRoulette on your iPhone or iPad uses the same folder, so don't delete it if you keep syncing.
 - CSV files and backup files that you saved are not deleted.
 
 ## Contact

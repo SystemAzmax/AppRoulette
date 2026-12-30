@@ -1735,10 +1735,12 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private void ShuffleItems()
     {
+        // 残り（0～i）から 1 つ選んで i に置くことを、後ろから順にくり返す。
+        // Move(i, j) にすると、出ない並びができる
         for (var i = EditableItems.Count - 1; i > 0; i--)
         {
             var j = _randomService.Next(i + 1);
-            EditableItems.Move(i, j);
+            EditableItems.Move(j, i);
         }
 
         ApplyEditableItemsToSelectedGroup();
@@ -2643,16 +2645,6 @@ public partial class MainViewModel : ObservableObject
             }
 
             await _backupRepository.ReplaceAllAsync(groups, now, _deviceId);
-
-            _savedItemsKeys.Clear();
-            foreach (var group in groups)
-            {
-                _savedItemsKeys[group.Id] = ItemsKey(group.Items);
-            }
-
-            GroupList = new ObservableCollection<RouletteGroup>(groups);
-            SelectedGroup = GroupList[0];
-            UpdateGroupCommandStates();
             SaveStatusText = CoreStrings.SaveStatus_Saved;
         }
         catch (Exception ex)
@@ -2664,6 +2656,31 @@ public partial class MainViewModel : ObservableObject
                 Text.Format(
                     CoreStrings.Error_DetailsFormat,
                     CoreStrings.BackupRestore_Failed,
+                    ex.Message));
+            return;
+        }
+
+        try
+        {
+            _savedItemsKeys.Clear();
+            foreach (var group in groups)
+            {
+                _savedItemsKeys[group.Id] = ItemsKey(group.Items);
+            }
+
+            GroupList = new ObservableCollection<RouletteGroup>(groups);
+            SelectedGroup = GroupList[0];
+            UpdateGroupCommandStates();
+        }
+        catch (Exception ex)
+        {
+            // 置き換えは済んでいるので、「変更されていません」とは出さない
+            ApplicationLogger.LogError("復元したリストの表示", ex);
+            await ShowMessageAsync(
+                CoreStrings.BackupRestore_Title,
+                Text.Format(
+                    CoreStrings.Error_DetailsFormat,
+                    CoreStrings.BackupRestore_ShowFailed,
                     ex.Message));
             return;
         }

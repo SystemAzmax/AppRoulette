@@ -68,8 +68,7 @@ public class WeightedStopAngleTests
     }
 
     /// <summary>
-    /// MainWindow.StartSpinAnimation と同じ手順で、目標角度に向けたスピンを
-    /// 開始し、アニメーションが完了するまで進めます。
+    /// 目標角度に向けたスピンを開始し、アニメーションが完了するまで進めます。
     /// </summary>
     /// <param name="spinAnimation">アニメーション状態。</param>
     /// <param name="targetAngle">目標回転角度（ラジアン）。</param>
@@ -77,22 +76,7 @@ public class WeightedStopAngleTests
         SpinAnimationViewModel spinAnimation,
         float targetAngle)
     {
-        spinAnimation.SpinStartAngle = spinAnimation.RotationAngle;
-        spinAnimation.SpinElapsedSec = 0f;
-
-        var rawDelta = targetAngle - spinAnimation.SpinStartAngle;
-        while (rawDelta < SpinAnimationViewModel.MIN_SPIN_RADIANS)
-        {
-            rawDelta += MathF.PI * 2f;
-        }
-
-        while (rawDelta > SpinAnimationViewModel.MAX_SPIN_RADIANS)
-        {
-            rawDelta -= MathF.PI * 2f;
-        }
-
-        spinAnimation.SpinTotalRadians = rawDelta;
-
+        spinAnimation.StartSpin(targetAngle);
         while (!spinAnimation.IsAnimationComplete)
         {
             spinAnimation.AdvanceAnimation(SpinAnimationViewModel.TIMER_INTERVAL_MS);
@@ -293,6 +277,80 @@ public class WeightedStopAngleTests
 
             // Assert
             Assert.Equal(selectedIndex, index);
+            Assert.Equal(0.5, positionInSector, CENTER_TOLERANCE);
+        }
+    }
+
+    /// <summary>
+    /// 回し始めるときに角度を 1 周の範囲へ戻しても、盤面の見た目が
+    /// 変わらず、回る量が 4 周から 5 周の間に収まることを検証します。
+    /// </summary>
+    /// <param name="rotationAngle">回し始める前の角度（ラジアン）。</param>
+    /// <param name="targetAngle">止まる角度（ラジアン）。</param>
+    [Theory]
+    [InlineData(0f, 0f)]
+    [InlineData(0f, -4.5f)]
+    [InlineData(1f, 1.5f)]
+    [InlineData(30f, -3f)]
+    [InlineData(-10f, 1.5f)]
+    public void StartSpin_回し始めたとき_見た目を変えずに1周の範囲へ戻す(
+        float rotationAngle,
+        float targetAngle)
+    {
+        // Arrange
+        const float fullTurn = MathF.PI * 2f;
+        const double angleTolerance = 0.0001;
+        var items = CreateItems(2, 5, 1, 3, 4);
+        var spinAnimation = new SpinAnimationViewModel
+        {
+            RotationAngle = rotationAngle,
+        };
+        var before = GetIndicatorPosition(items, rotationAngle);
+
+        // Act
+        spinAnimation.StartSpin(targetAngle);
+
+        // Assert
+        var after = GetIndicatorPosition(items, spinAnimation.RotationAngle);
+        Assert.InRange(spinAnimation.RotationAngle, 0f, fullTurn);
+        Assert.Equal(before.Index, after.Index);
+        Assert.Equal(before.PositionInSector, after.PositionInSector, angleTolerance);
+        Assert.InRange(
+            spinAnimation.SpinTotalRadians,
+            SpinAnimationViewModel.MIN_SPIN_RADIANS,
+            SpinAnimationViewModel.MIN_SPIN_RADIANS + fullTurn);
+    }
+
+    /// <summary>
+    /// 起動したまま何千回も回しても、止まる位置が選ばれた扇形の中央から
+    /// ずれないことを検証します。
+    /// 細い扇形ほどずれに弱いので、重みに差がある 30 件で確かめます。
+    /// </summary>
+    [Fact]
+    public void SpinAnimation_何千回も続けてスピンした場合_毎回選ばれた扇形の中央で止まる()
+    {
+        // Arrange
+        const int spinCount = 5000;
+        const int heavyItemCount = 29;
+        var items = CreateItems(
+            [.. Enumerable.Repeat(5, heavyItemCount), 1]);
+        var spinAnimation = new SpinAnimationViewModel();
+
+        for (var spin = 0; spin < spinCount; spin++)
+        {
+            // 30 と互いに素な 7 ずつ進め、すべてのアイテムを順に選ぶ
+            var selectedIndex = spin * 7 % items.Count;
+            var targetAngle = MainViewModel.CalcTargetAngle(selectedIndex, items);
+
+            // Act
+            SpinToCompletion(spinAnimation, targetAngle);
+            var (index, positionInSector) =
+                GetIndicatorPosition(items, spinAnimation.RotationAngle);
+
+            // Assert
+            Assert.True(
+                index == selectedIndex,
+                $"{spin + 1} 回目に、別のアイテムの扇形で止まりました。");
             Assert.Equal(0.5, positionInSector, CENTER_TOLERANCE);
         }
     }

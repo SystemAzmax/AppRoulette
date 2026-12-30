@@ -316,6 +316,9 @@
   <data name="BackupRestore_Failed" xml:space="preserve">
     <value>Couldn't restore. Your data hasn't been changed.</value>
   </data>
+  <data name="BackupRestore_ShowFailed" xml:space="preserve">
+    <value>Your backup was restored, but the app couldn't show it. Please restart the app.</value>
+  </data>
   <data name="BackupRestore_DoneFormat" xml:space="preserve">
     <value>Restored from the backup ({0} lists, {1} items).</value>
     <comment>{0}：リストの数、{1}：アイテムの数</comment>

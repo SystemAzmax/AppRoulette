@@ -32,6 +32,15 @@ public class LocalizationResourceTests
     private static readonly Regex XAML_COMMENT =
         new("<!--.*?-->", RegexOptions.Singleline);
 
+    /// <summary>
+    /// XAML の、画面に文字を出すプロパティに直接書かれた英字を見つける式。
+    /// 値が <c>{</c> で始まるもの（バインドなど）は除きます。
+    /// </summary>
+    private static readonly Regex XAML_LITERAL_TEXT = new(
+        "\\b(?:Text|Content|Header|Title|PlaceholderText|ToolTip|Label"
+        + "|Description|OnContent|OffContent|AutomationProperties\\.Name)"
+        + "=\"(?!\\{)[^\"]*[A-Za-z][^\"]*\"");
+
     /// <summary>ひらがな・カタカナ・漢字を見つける式。</summary>
     private static readonly Regex JAPANESE = new(@"[぀-ヿ一-鿿]");
 
@@ -131,6 +140,23 @@ public class LocalizationResourceTests
 
         // Assert
         Assert.Empty(filesWithJapanese);
+    }
+
+    /// <summary>
+    /// 画面の XAML に、リソースに移していない英語の文字が
+    /// 残っていないことを確かめます。
+    /// </summary>
+    [Fact]
+    public void Xaml_画面に出す文字を直接書いていない()
+    {
+        // Act
+        var literals = SourceFiles("*.xaml")
+            .SelectMany(path => XAML_LITERAL_TEXT.Matches(
+                XAML_COMMENT.Replace(File.ReadAllText(path), string.Empty)))
+            .Select(match => match.Value);
+
+        // Assert
+        Assert.Empty(literals);
     }
 
     /// <summary>
