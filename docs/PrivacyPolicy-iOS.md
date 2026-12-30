@@ -6,7 +6,7 @@ Windows 版のプライバシーポリシーは [PrivacyPolicy.md](PrivacyPolicy
 
 ## 日本語
 
-制定日: 2026 年 12 月 21 日
+制定日: 2026 年 12 月 30 日
 
 SystemAzmax（以下「開発者」）は、iPhone・iPad・Apple Watch・Apple TV 用アプリ「かんたんルーレット」（英語名: AppRoulette、以下「本アプリ」）における利用者の情報の取り扱いについて、次のとおり定めます。
 
@@ -59,6 +59,15 @@ Apple TV で本アプリを使う場合、iPhone・iPad は、Apple TV に表示
 
 バックアップファイルや共有した結果は、利用者が選んだ場所や相手にだけ渡されます。開発者に送信されることはありません。
 
+### ボタンで開くページ
+
+設定の「アプリの情報」にある次のボタンを押すと、Web ブラウザーや App Store でページを開きます。ボタンを押さないかぎり、本アプリがこれらのページを開くことはありません。
+- 「リリースノート」: GitHub のページ
+- 「ほかのアプリ」: 開発者の Web サイト（systemazmax.com）。アプリの表示が日本語以外のときは、App Store の開発者のページ
+- 「アプリを評価する」: App Store のレビューを書く画面
+
+本アプリが、ルーレットや履歴などの利用者の情報をこれらのページに渡すことはありません。開いたページでの情報の取り扱いは、それぞれのサイトやサービスの方針に従います。開発者の Web サイトでは、Google アナリティクスなどのアクセス解析を使っています。
+
 ### Apple の製品が扱う情報
 
 iCloud バックアップや App Store など、Apple の製品やサービスが扱う情報は、Apple のプライバシーポリシーに従って取り扱われます。
@@ -75,7 +84,7 @@ iCloud バックアップや App Store など、Apple の製品やサービス�
 
 ## English
 
-Effective date: December 21, 2026
+Effective date: December 30, 2026
 
 SystemAzmax ("the developer") handles your information in AppRoulette ("the app") as follows.
 
@@ -127,6 +136,15 @@ While Shake to Spin is on, the app reads the movement of your iPhone, iPad, or A
 ### Files You Export and Results You Share
 
 Backup files and shared results go only to the places and people you choose. They aren't sent to the developer.
+
+### Pages Opened from the App
+
+The following buttons under App Information in Settings open a page in your web browser or the App Store. The app never opens these pages unless you tap a button.
+- Release Notes: a page on GitHub
+- More Apps: the developer's page in the App Store, or the developer's website (systemazmax.com) if the app is shown in Japanese
+- Rate This App: the page for writing a review in the App Store
+
+The app doesn't pass your information, such as your roulettes or history, to these pages. Information on the pages you open is handled under the policies of each site or service. The developer's website uses analytics services such as Google Analytics.
 
 ### Information Handled by Apple
 
