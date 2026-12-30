@@ -134,6 +134,11 @@ namespace AppRoulette
         /// </summary>
         private bool _isSpinRequested;
 
+        /// <summary>
+        /// 結果を出していて、「当たったら除外」をまだ行っていないかどうか。
+        /// </summary>
+        private bool _isExclusionPending;
+
         /// <summary>ウィンドウ位置情報を管理するサービス。</summary>
         private IWindowPositionService? _positionService;
 
@@ -256,7 +261,8 @@ namespace AppRoulette
                 _positionService = new WindowPositionService();
                 var savedPosition = _positionService.GetWindowPosition();
 
-                if (savedPosition != null)
+                if (savedPosition != null
+                    && IsTitleBarReachable(savedPosition))
                 {
                     // 保存された位置・サイズがある場合は、初回の Activated イベント時にのみ適用
                     void OnActivatedForRestore(object sender, WindowActivatedEventArgs args)
@@ -281,7 +287,7 @@ namespace AppRoulette
         }
 
         /// <summary>
-        /// 閉じるときに、入力中の重みを確定してから、
+        /// 閉じるときに、入力中の重みと、出している結果の除外を確定してから、
         /// 保存を待っている編集とウィンドウの位置を保存し、
         /// そのあとで、次の起動を受け入れられるようにします。
         /// 待っている間にアプリが終わらないよう、どの保存も、呼び出しの中で終わります。
@@ -295,6 +301,7 @@ namespace AppRoulette
             try
             {
                 CommitEditingWeight();
+                ExcludeShownWinner();
                 await ViewModel.SavePendingChangesAsync();
                 SaveWindowPosition();
             }
@@ -333,6 +340,8 @@ namespace AppRoulette
 
         /// <summary>
         /// ウィンドウの位置と大きさを保存します。
+        /// 最小化しているときなど、画面の外にある位置は保存せず、
+        /// 前に保存した位置を残します。
         /// 保存できない場合はログに記録します。
         /// </summary>
         private void SaveWindowPosition()
@@ -353,7 +362,10 @@ namespace AppRoulette
                     Width = AppWindow.Size.Width,
                     Height = AppWindow.Size.Height,
                 };
-                positionService.SaveWindowPosition(currentPosition);
+                if (IsTitleBarReachable(currentPosition))
+                {
+                    positionService.SaveWindowPosition(currentPosition);
+                }
             }
             catch (Exception ex)
             {
@@ -463,19 +475,43 @@ namespace AppRoulette
         /// ウィンドウがあるモニターの作業領域（タスクバーを除いた領域）を返します。
         /// </summary>
         /// <returns>作業領域の位置とサイズ。</returns>
-        private WindowPositionInfo GetWorkArea()
-        {
-            var workArea = DisplayArea
+        private WindowPositionInfo GetWorkArea() =>
+            ToPositionInfo(DisplayArea
                 .GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary)
-                .WorkArea;
-            return new WindowPositionInfo
-            {
-                X = workArea.X,
-                Y = workArea.Y,
-                Width = workArea.Width,
-                Height = workArea.Height,
-            };
+                .WorkArea);
+
+        /// <summary>
+        /// 指定した位置のウィンドウのタイトル バーが、
+        /// どれかのモニターの中に出るかどうかを返します。
+        /// </summary>
+        /// <param name="position">ウィンドウの位置と大きさ。</param>
+        /// <returns>つかんで動かせるだけ出る場合は <c>true</c>。</returns>
+        private bool IsTitleBarReachable(WindowPositionInfo position)
+        {
+            var scale = GetDisplayScale();
+            var titleBar =
+                WindowSizeCalculator.CalculateTitleBar(position, scale);
+            var displayArea = DisplayArea.GetFromRect(
+                new RectInt32(
+                    titleBar.X, titleBar.Y, titleBar.Width, titleBar.Height),
+                DisplayAreaFallback.Nearest);
+            return WindowSizeCalculator.IsTitleBarReachable(
+                titleBar, scale, ToPositionInfo(displayArea.WorkArea));
         }
+
+        /// <summary>
+        /// 四角形を、ウィンドウの計算に使う形にします。
+        /// </summary>
+        /// <param name="rect">四角形。</param>
+        /// <returns>位置とサイズ。</returns>
+        private static WindowPositionInfo ToPositionInfo(RectInt32 rect) =>
+            new()
+            {
+                X = rect.X,
+                Y = rect.Y,
+                Width = rect.Width,
+                Height = rect.Height,
+            };
 
         /// <summary>
         /// 「常に最前面表示」トグルボタンのクリックイベントを処理します。
@@ -1338,6 +1374,7 @@ namespace AppRoulette
                 dialog.Hide();
             };
 
+            _isExclusionPending = true;
             try
             {
                 await _dialogService.ShowInTurnAsync(dialog);
@@ -1348,9 +1385,25 @@ namespace AppRoulette
                 ApplicationLogger.LogError("結果のダイアログ表示", ex);
             }
 
-            // 「当たったら除外」モードの場合は当選アイテムを除外して再描画
-            ViewModel.ExcludeWinnerIfNeeded();
+            ExcludeShownWinner();
             RouletteCanvas.Invalidate();
+        }
+
+        /// <summary>
+        /// 出した結果について、「当たったら除外」モードの場合は
+        /// 当選アイテムを除外します。
+        /// 結果を閉じたときと、結果を出したままウィンドウを閉じるときに呼びます。
+        /// 2 回目からは何もしません。
+        /// </summary>
+        private void ExcludeShownWinner()
+        {
+            if (!_isExclusionPending)
+            {
+                return;
+            }
+
+            _isExclusionPending = false;
+            ViewModel.ExcludeWinnerIfNeeded();
         }
 
         /// <summary>

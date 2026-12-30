@@ -7,6 +7,15 @@ namespace AppRoulette.Services
     /// </summary>
     public static class WindowSizeCalculator
     {
+        /// <summary>表示スケール 100% のときの、タイトル バーの高さ。</summary>
+        private const int TITLE_BAR_HEIGHT = 32;
+
+        /// <summary>
+        /// 表示スケール 100% のときに、画面の中に出ていてほしい
+        /// タイトル バーの幅。マウスでつかんで動かせる広さです。
+        /// </summary>
+        private const int MIN_REACHABLE_WIDTH = 100;
+
         /// <summary>
         /// ウィンドウの既定の位置とサイズを計算します。
         /// サイズは表示スケールに合わせて拡大し、作業領域より大きい場合は作業領域に収めます。
@@ -68,6 +77,52 @@ namespace AppRoulette.Services
                 Math.Min(ScaleSize(baseWidth, effectiveScale), workArea.Width),
                 Math.Min(
                     ScaleSize(baseHeight, effectiveScale), workArea.Height));
+        }
+
+        /// <summary>
+        /// ウィンドウのタイトル バーの位置とサイズを計算します。
+        /// </summary>
+        /// <param name="window">ウィンドウの位置とサイズ。</param>
+        /// <param name="scale">表示スケールの倍率。0 以下の場合は 1 とみなします。</param>
+        /// <returns>タイトル バーの位置とサイズ。</returns>
+        public static WindowPositionInfo CalculateTitleBar(
+            WindowPositionInfo window,
+            double scale) =>
+            new()
+            {
+                X = window.X,
+                Y = window.Y,
+                Width = window.Width,
+                Height = ScaleSize(
+                    TITLE_BAR_HEIGHT, scale > 0 ? scale : 1.0),
+            };
+
+        /// <summary>
+        /// タイトル バーが、つかんで動かせるだけ画面の中に出ているかどうかを
+        /// 返します。最小化しているウィンドウや、外したモニターにあった
+        /// ウィンドウの位置を、使わないようにするためのものです。
+        /// </summary>
+        /// <param name="titleBar">
+        /// タイトル バー（<see cref="CalculateTitleBar"/>）。
+        /// </param>
+        /// <param name="scale">表示スケールの倍率。0 以下の場合は 1 とみなします。</param>
+        /// <param name="workArea">タイトル バーに一番近い画面の作業領域。</param>
+        /// <returns>画面の中に出ている場合は <c>true</c>。</returns>
+        public static bool IsTitleBarReachable(
+            WindowPositionInfo titleBar,
+            double scale,
+            WindowPositionInfo workArea)
+        {
+            var visibleWidth =
+                Math.Min(
+                    titleBar.X + titleBar.Width,
+                    workArea.X + workArea.Width)
+                - Math.Max(titleBar.X, workArea.X);
+            var centerY = titleBar.Y + titleBar.Height / 2;
+            return visibleWidth >= ScaleSize(
+                    MIN_REACHABLE_WIDTH, scale > 0 ? scale : 1.0)
+                && centerY >= workArea.Y
+                && centerY < workArea.Y + workArea.Height;
         }
 
         /// <summary>

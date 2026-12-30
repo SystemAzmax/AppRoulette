@@ -2264,6 +2264,93 @@ public class MainViewModelTests
     }
 
     /// <summary>
+    /// 名前の変更の保存に失敗したままなら、別のリストを選んで戻っても、
+    /// 別のリストを保存できても、「未保存」の印と失敗の表示を残し、
+    /// 保存できたら消すことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task IsGroupNameUnsaved_保存に失敗したあとに選び直した場合_保存できるまで残す()
+    {
+        // Arrange
+        var groups = new FakeGroupRepository
+        {
+            ItemRepository = new FakeItemRepository { ShouldFailOnSave = true },
+        };
+        var sut = CreateSut(
+            customRepository: groups.ItemRepository,
+            customGroupRepository: groups);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        var renamed = sut.SelectedGroup!;
+        sut.GroupNameText = "仕事用";
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+        groups.ItemRepository.ShouldFailOnSave = false;
+
+        // Act
+        sut.SelectedGroup = sut.GroupList[1];
+        var isOtherUnsaved = sut.IsGroupNameUnsaved;
+        sut.GroupNameText = "休日用";
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+        var statusAfterOther = sut.SaveStatusText;
+        sut.SelectedGroup = renamed;
+        var isUnsaved = sut.IsGroupNameUnsaved;
+        await sut.SavePendingChangesAsync();
+
+        // Assert
+        Assert.False(isOtherUnsaved);
+        Assert.Equal("保存失敗", statusAfterOther);
+        Assert.True(isUnsaved);
+        Assert.Equal("仕事用", groups.StoredGroups[0].DisplayName);
+        Assert.False(sut.IsGroupNameUnsaved);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+    }
+
+    /// <summary>
+    /// 保存に失敗したままのリストを、削除するか、バックアップの復元で
+    /// 置き換えたら、そのあとの保存で失敗の表示を残さないことを確かめます。
+    /// </summary>
+    /// <param name="restores">
+    /// 復元で置き換える場合は <c>true</c>。削除する場合は <c>false</c>。
+    /// </param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveStatusText_失敗したリストが無くなった場合_保存済みに戻す(
+        bool restores)
+    {
+        // Arrange
+        var items = new FakeItemRepository { ShouldFailOnSave = true };
+        var groups = new FakeGroupRepository { ItemRepository = items };
+        var sut = CreateSut(
+            customRepository: items,
+            customGroupRepository: groups,
+            dialogService: new FakeDialogService(confirmResult: true),
+            backupRepository: new FakeBackupRepository(groups, items));
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.GroupNameText = "仕事用";
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+        var statusWhileFailing = sut.SaveStatusText;
+        items.ShouldFailOnSave = false;
+
+        // Act
+        if (restores)
+        {
+            await sut.RestoreBackupAsync(CreateBackupJsonForRestore());
+        }
+        else
+        {
+            await sut.DeleteGroupCommand.ExecuteAsync(null);
+        }
+
+        sut.GroupNameText = "休日用";
+        await sut.RenameGroupCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("保存失敗", statusWhileFailing);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+        Assert.False(sut.IsGroupNameUnsaved);
+    }
+
+    /// <summary>
     /// 「当たったら除外」の保存に失敗したままなら、閉じる前に保存し直すことを
     /// 確かめます。
     /// </summary>

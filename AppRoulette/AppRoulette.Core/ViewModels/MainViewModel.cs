@@ -64,6 +64,12 @@ public partial class MainViewModel : ObservableObject
     private readonly Dictionary<int, string> _unsavedItemsKeys = new();
 
     /// <summary>
+    /// 表示名を変えたあと、まだ保存できていないグループの識別子。
+    /// リスト名の「未保存」の印を、保存できるまで出しておくために使います。
+    /// </summary>
+    private readonly HashSet<int> _unsavedNameIds = new();
+
+    /// <summary>
     /// この端末の ID。<see cref="InitializeAsync"/> で覚えている ID に置き換えます。
     /// </summary>
     private Guid _deviceId = Guid.NewGuid();
@@ -931,6 +937,7 @@ public partial class MainViewModel : ObservableObject
     {
         _savedItemsKeys[groupId] = itemsKey;
         _unsavedItemsKeys.Remove(groupId);
+        _unsavedNameIds.Remove(groupId);
     }
 
     /// <summary>
@@ -941,7 +948,17 @@ public partial class MainViewModel : ObservableObject
     {
         _savedItemsKeys.Remove(groupId);
         _unsavedItemsKeys.Remove(groupId);
+        _unsavedNameIds.Remove(groupId);
     }
+
+    /// <summary>
+    /// 保存できたことを表示します。
+    /// 保存できていないグループがほかに残っている間は、失敗の表示のままにします。
+    /// </summary>
+    private void ShowSavedStatus() =>
+        SaveStatusText = _unsavedItemsKeys.Count == 0
+            ? CoreStrings.SaveStatus_Saved
+            : CoreStrings.SaveStatus_Failed;
 
     /// <summary>
     /// エラーを利用者に知らせます。
@@ -1350,6 +1367,7 @@ public partial class MainViewModel : ObservableObject
                 group.DisplayName = displayName;
                 Stamp(group, Now());
                 MarkUnsaved(group);
+                _unsavedNameIds.Add(group.Id);
                 OnPropertyChanged(nameof(GroupList));
             }
 
@@ -1399,11 +1417,13 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// グループ名入力欄の未保存状態を更新します。
+    /// 変更を保存できていない間は、入力欄が今の名前と同じでも未保存とします。
     /// </summary>
     private void UpdateGroupNameUnsavedState()
     {
         IsGroupNameUnsaved = SelectedGroup is not null
-            && GroupNameText.Trim() != SelectedGroup.DisplayName;
+            && (GroupNameText.Trim() != SelectedGroup.DisplayName
+                || _unsavedNameIds.Contains(SelectedGroup.Id));
     }
 
     /// <summary>
@@ -1458,7 +1478,7 @@ public partial class MainViewModel : ObservableObject
 
             GroupList.Add(group);
             SelectedGroup = group;
-            SaveStatusText = CoreStrings.SaveStatus_Saved;
+            ShowSavedStatus();
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
@@ -1506,7 +1526,7 @@ public partial class MainViewModel : ObservableObject
 
             GroupList.Add(group);
             SelectedGroup = group;
-            SaveStatusText = CoreStrings.SaveStatus_Saved;
+            ShowSavedStatus();
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
@@ -1565,7 +1585,7 @@ public partial class MainViewModel : ObservableObject
             SelectedGroup = GroupList.Count == 0
                 ? null
                 : GroupList[Math.Min(currentIndex, GroupList.Count - 1)];
-            SaveStatusText = CoreStrings.SaveStatus_Saved;
+            ShowSavedStatus();
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
@@ -1626,10 +1646,19 @@ public partial class MainViewModel : ObservableObject
             var newIndex = oldIndex + direction;
             GroupList.Move(oldIndex, newIndex);
             changedGroups = RenumberGroups();
+
+            // 並び順と一緒に更新日時も書くので、アイテムを保存できていない
+            // リストは先に保存し、古いアイテムに新しい日時が付かないようにする
+            foreach (var group in GetUnsavedGroups()
+                .Intersect(changedGroups))
+            {
+                await SavePendingItemsAsync(group);
+            }
+
             await _groupRepository.SaveGroupOrderAsync(changedGroups);
             SelectedGroup = selectedGroup;
             OnPropertyChanged(nameof(SelectedGroupPositionText));
-            SaveStatusText = CoreStrings.SaveStatus_Saved;
+            ShowSavedStatus();
             UpdateGroupCommandStates();
         }
         catch (Exception ex)
@@ -2337,7 +2366,7 @@ public partial class MainViewModel : ObservableObject
         }
         else if (!isUnsaved)
         {
-            SaveStatusText = CoreStrings.SaveStatus_Saved;
+            ShowSavedStatus();
             return;
         }
 
@@ -2350,7 +2379,7 @@ public partial class MainViewModel : ObservableObject
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        SaveStatusText = CoreStrings.SaveStatus_Saved;
+        ShowSavedStatus();
     }
 
     /// <summary>
@@ -2944,6 +2973,7 @@ public partial class MainViewModel : ObservableObject
         {
             _savedItemsKeys.Clear();
             _unsavedItemsKeys.Clear();
+            _unsavedNameIds.Clear();
             foreach (var group in groups)
             {
                 MarkSaved(group.Id, ItemsKey(group.Items));

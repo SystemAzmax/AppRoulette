@@ -652,6 +652,15 @@ public partial class MainViewModel
     {
         var selected = SelectedGroup;
         var selectedIndex = selected is null ? -1 : GroupList.IndexOf(selected);
+
+        // 足したリストが、消したリストの番号を使い回すことがあるので、
+        // 足したリストを覚える前に、消したリストの記録を消す
+        foreach (var group in removed)
+        {
+            CancelPendingItemSave(group.Id);
+            ForgetSaveState(group.Id);
+        }
+
         var isSelectedUpdated = false;
         foreach (var (group, roulette) in updates)
         {
@@ -677,8 +686,6 @@ public partial class MainViewModel
 
         foreach (var group in removed)
         {
-            CancelPendingItemSave(group.Id);
-            ForgetSaveState(group.Id);
             GroupList.Remove(group);
         }
 

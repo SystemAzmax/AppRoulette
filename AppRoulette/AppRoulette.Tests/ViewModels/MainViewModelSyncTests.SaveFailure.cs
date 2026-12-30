@@ -101,6 +101,104 @@ public sealed partial class MainViewModelSyncTests
     }
 
     /// <summary>
+    /// ほかの端末の変更を取り込んだあと、何も変えていなければ、次の同期でも
+    /// 更新日時を進めないことを確かめます
+    /// （進めると、そのあとに届いた、ほかの端末の編集が負けて消えるため）。
+    /// </summary>
+    /// <param name="hasFailedSave">
+    /// 取り込む前に、この端末で保存に失敗した編集があるかどうか。
+    /// </param>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SyncAllCommand_取り込んだあとに変えていない場合_更新日時を進めない(
+        bool hasFailedSave)
+    {
+        // Arrange
+        var sut = hasFailedSave
+            ? await CreateSutWithFailedSaveAsync()
+            : await CreateSyncedSutAsync();
+        var id = sut.SelectedGroup!.Uuid;
+        var remote = Assert.IsType<SyncRoulette>(
+            (await ReadRemoteAsync()).Records[id]);
+        var changedAt = _time.GetUtcNow().AddMinutes(1);
+        await OtherDevice().WriteRouletteAsync(remote with
+        {
+            Items = new[] { remote.Items[0] with { Label = "カレーうどん" } },
+            UpdatedAt = changedAt,
+            UpdatedBy = OTHER_DEVICE_ID,
+        });
+        _time.Advance(TimeSpan.FromMinutes(2));
+        _items.ShouldFailOnSave = false;
+        await sut.SyncAllCommand.ExecuteAsync(null);
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("カレーうどん", Assert.Single(sut.EditableItems).Name);
+        Assert.Equal(changedAt, sut.SelectedGroup!.UpdatedAt);
+        var synced = Assert.IsType<SyncRoulette>(
+            (await ReadRemoteAsync()).Records[id]);
+        Assert.Equal(changedAt, synced.UpdatedAt);
+        Assert.Equal(OTHER_DEVICE_ID, synced.UpdatedBy);
+    }
+
+    /// <summary>
+    /// 並べ替えを保存できなかったら、次の同期で保存し直すこと、
+    /// そのときに、並べ替えた日時を進めないことを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task SyncAllCommand_並べ替えの保存に失敗したあとの場合_日時を進めずに保存し直す()
+    {
+        // Arrange
+        var sut = await CreateSyncedSutAsync();
+        var moved = sut.SelectedGroup!;
+        var movedAt = _time.GetUtcNow();
+        _groups.ShouldFailOnSaveOrder = true;
+        await sut.MoveGroupDownCommand.ExecuteAsync(null);
+        var saveStatus = sut.SaveStatusText;
+        _time.Advance(TimeSpan.FromMinutes(1));
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("保存失敗", saveStatus);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+        var stored = _groups.StoredGroups.Single(g => g.Uuid == moved.Uuid);
+        Assert.Equal(1, stored.SortOrder);
+        Assert.Equal(movedAt, stored.UpdatedAt);
+    }
+
+    /// <summary>
+    /// アイテムを保存できていないリストを並べ替えたら、アイテムも一緒に
+    /// 保存することを確かめます（並び順と更新日時だけを保存すると、
+    /// 起動し直したときに、古いアイテムが新しい変更として勝つため）。
+    /// </summary>
+    [Fact]
+    public async Task MoveGroupDownCommand_アイテムを保存できていない場合_アイテムも保存する()
+    {
+        // Arrange
+        var sut = await CreateSutWithFailedSaveAsync();
+        var moved = sut.SelectedGroup!;
+        _items.ShouldFailOnSave = false;
+
+        // Act
+        await sut.MoveGroupDownCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal(
+            "カツカレー",
+            Assert.Single(await _items.GetItemsByGroupAsync(moved.Id)).Label);
+        Assert.Equal(
+            1,
+            _groups.StoredGroups.Single(g => g.Id == moved.Id).SortOrder);
+        Assert.Equal("保存済み", sut.SaveStatusText);
+    }
+
+    /// <summary>
     /// 自動保存を待っている編集を、同期の前に保存できなかったら知らせること、
     /// 同じ失敗を、次の同期でもう一度は知らせないことを確かめます。
     /// </summary>
@@ -116,12 +214,16 @@ public sealed partial class MainViewModelSyncTests
         await sut.SyncAllCommand.ExecuteAsync(null);
         var isNotified = sut.IsErrorOpen;
         var saveStatus = sut.SaveStatusText;
+        var syncStatus = sut.SyncStatusText;
+        var labels = await ReadRemoteLabelsAsync(sut);
         sut.IsErrorOpen = false;
         await sut.SyncAllCommand.ExecuteAsync(null);
 
         // Assert
         Assert.True(isNotified);
         Assert.Equal("保存失敗", saveStatus);
+        Assert.Equal("同期済み", syncStatus);
+        Assert.Equal("カツカレー", Assert.Single(labels));
         Assert.False(sut.IsErrorOpen);
         Assert.Equal("同期済み", sut.SyncStatusText);
     }

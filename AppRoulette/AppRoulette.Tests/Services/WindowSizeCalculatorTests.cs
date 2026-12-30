@@ -156,4 +156,47 @@ public class WindowSizeCalculatorTests
         // Assert
         Assert.Equal((expectedWidth, expectedHeight), size);
     }
+
+    /// <summary>
+    /// タイトル バーが、つかんで動かせるだけ作業領域の中にあるかどうかを
+    /// 判断できることを検証します（1920×1040 の作業領域）。
+    /// </summary>
+    /// <param name="x">ウィンドウの X 座標。</param>
+    /// <param name="y">ウィンドウの Y 座標。</param>
+    /// <param name="width">ウィンドウの幅。</param>
+    /// <param name="scale">表示スケールの倍率。</param>
+    /// <param name="expected">画面の中にあると判断するかどうか。</param>
+    [Theory]
+    [InlineData(100, 50, 980, 1.0, true)]
+    [InlineData(-32000, -32000, 160, 1.0, false)] // 最小化
+    [InlineData(-8, -8, 1936, 1.0, true)] // 最大化
+    [InlineData(-24, -24, 1968, 3.0, true)] // 最大化（300%）
+    [InlineData(1920, 50, 980, 1.0, false)] // 右の、外したモニター
+    [InlineData(1820, 50, 980, 1.0, true)] // 右に 100 px だけ見える
+    [InlineData(1821, 50, 980, 1.0, false)]
+    [InlineData(1820, 50, 980, 1.5, false)] // 150% では 150 px 要る
+    [InlineData(-880, 50, 980, 1.0, true)] // 左に 100 px だけ見える
+    [InlineData(-881, 50, 980, 1.0, false)]
+    [InlineData(100, 1023, 980, 1.0, true)] // 下に、バーの半分が見える
+    [InlineData(100, 1024, 980, 1.0, false)]
+    [InlineData(100, -700, 980, 1.0, false)] // 上の、外したモニター
+    [InlineData(100, 50, 980, 0, true)] // 表示スケールが分からない
+    public void IsTitleBarReachable_作業領域の中に出ているかを判断する(
+        int x,
+        int y,
+        int width,
+        double scale,
+        bool expected)
+    {
+        // Arrange
+        var titleBar = WindowSizeCalculator.CalculateTitleBar(
+            CreateWorkArea(x, y, width, 700), scale);
+
+        // Act
+        var isReachable = WindowSizeCalculator.IsTitleBarReachable(
+            titleBar, scale, CreateWorkArea(0, 0, 1920, 1040));
+
+        // Assert
+        Assert.Equal(expected, isReachable);
+    }
 }
