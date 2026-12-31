@@ -87,7 +87,7 @@ public sealed partial class MainViewModelSyncTests
         // Assert
         Assert.Equal(1, _dialog.ChooseCallCount);
         Assert.Equal("同期済み", sut.SyncStatusText);
-        Assert.Null(await folder.ReadHistoryClearedAsync());
+        Assert.Null((await folder.ReadHistoryClearedAsync()).ClearedAt);
         Assert.Null(_history.StoredClearedAt);
         Assert.Equal(sharedId, sut.SelectedGroup!.Uuid);
         Assert.Equal(
@@ -115,7 +115,7 @@ public sealed partial class MainViewModelSyncTests
 
         // Assert
         Assert.Equal(0, _dialog.ChooseCallCount);
-        Assert.Equal(REMOTE_CLEARED_AT, await folder.ReadHistoryClearedAsync());
+        Assert.Equal(REMOTE_CLEARED_AT, (await folder.ReadHistoryClearedAsync()).ClearedAt);
         Assert.Equal(REMOTE_CLEARED_AT, _history.StoredClearedAt);
         Assert.Equal(
             ["iPhone のカレー"],
@@ -149,7 +149,7 @@ public sealed partial class MainViewModelSyncTests
         await sut.SyncAllCommand.ExecuteAsync(null);
 
         // Assert
-        Assert.Equal(REMOTE_CLEARED_AT, await folder.ReadHistoryClearedAsync());
+        Assert.Equal(REMOTE_CLEARED_AT, (await folder.ReadHistoryClearedAsync()).ClearedAt);
         Assert.Equal(REMOTE_CLEARED_AT, _history.StoredClearedAt);
     }
 
@@ -177,7 +177,7 @@ public sealed partial class MainViewModelSyncTests
 
         // Assert
         Assert.Null(_fileSystem.Writing);
-        Assert.Equal(NOW, await OtherDevice().ReadHistoryClearedAsync());
+        Assert.Equal(NOW, (await OtherDevice().ReadHistoryClearedAsync()).ClearedAt);
     }
 
     /// <summary>
@@ -206,10 +206,10 @@ public sealed partial class MainViewModelSyncTests
 
         // Assert：前の同期先のファイルは変えない
         Assert.Equal("同期済み", sut.SyncStatusText);
-        Assert.Null(await icloud.ReadHistoryClearedAsync());
+        Assert.Null((await icloud.ReadHistoryClearedAsync()).ClearedAt);
         Assert.Equal(
             ["iPhone のカレー"],
             sut.History.Entries.Select(e => e.Label));
-        Assert.Equal(NOW, await OtherDevice().ReadHistoryClearedAsync());
+        Assert.Equal(NOW, (await OtherDevice().ReadHistoryClearedAsync()).ClearedAt);
     }
 }

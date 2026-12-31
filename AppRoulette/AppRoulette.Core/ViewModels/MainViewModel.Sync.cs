@@ -366,8 +366,8 @@ public partial class MainViewModel
 
             await folder.PrepareAsync();
             var remote = await folder.ReadRoulettesAsync();
-            var historyFiles = await folder.ReadHistoryFilesAsync();
-            var remoteClearedAt = await folder.ReadHistoryClearedAsync();
+            var remoteHistory = await folder.ReadHistoryFilesAsync();
+            var remoteCleared = await folder.ReadHistoryClearedAsync();
             var deleted = await _groupRepository.GetDeletedGroupsAsync();
             var state = _syncState ??= new SyncDeviceState
             {
@@ -416,7 +416,7 @@ public partial class MainViewModel
                     state.LastSyncedAt);
             }
 
-            await SyncHistoryAsync(folder, historyFiles, remoteClearedAt);
+            await SyncHistoryAsync(folder, remoteHistory, remoteCleared);
 
             state.Bookkeeping = bookkeeping;
             state.LastSyncedAt = Now();
@@ -797,17 +797,20 @@ public partial class MainViewModel
     /// 中身が変わったときだけ書きます。
     /// </summary>
     /// <param name="folder">同期フォルダー。</param>
-    /// <param name="historyFiles">同期フォルダーの履歴ファイル。</param>
-    /// <param name="remoteClearedAt">同期フォルダーの、履歴を消した日時。</param>
+    /// <param name="remoteHistory">同期フォルダーの履歴ファイル。</param>
+    /// <param name="remoteCleared">同期フォルダーの、履歴を消した日時。</param>
     private async Task SyncHistoryAsync(
         SyncFolder folder,
-        IReadOnlyList<SyncHistoryFile> historyFiles,
-        DateTimeOffset? remoteClearedAt)
+        SyncRemoteHistory remoteHistory,
+        SyncHistoryCleared remoteCleared)
     {
         var liveIds = LiveRouletteIds();
-        await History.ApplyClearedAtAsync(remoteClearedAt, liveIds);
-        if (History.ClearedAt is { } clearedAt
-            && (remoteClearedAt is not { } remoteValue
+        await History.ApplyClearedAtAsync(remoteCleared.ClearedAt, liveIds);
+
+        // 開けなかったら、同期フォルダーの日時のほうが新しいかもしれないので、今回は書かない
+        if (remoteCleared.IsReadable
+            && History.ClearedAt is { } clearedAt
+            && (remoteCleared.ClearedAt is not { } remoteValue
                 || SyncTimestamp.ToMilliseconds(clearedAt)
                     > SyncTimestamp.ToMilliseconds(remoteValue)))
         {
@@ -815,7 +818,7 @@ public partial class MainViewModel
         }
 
         var ownFile = History.CreateOwnFile(_deviceId, liveIds);
-        var remoteOwnFile = historyFiles
+        var remoteOwnFile = remoteHistory.Files
             .FirstOrDefault(file => file.DeviceId == _deviceId);
         var shouldWrite = remoteOwnFile is null
             ? ownFile.Results.Count > 0
@@ -826,7 +829,8 @@ public partial class MainViewModel
             await folder.WriteHistoryAsync(ownFile);
         }
 
-        History.SetOtherDeviceFiles(historyFiles);
+        History.SetOtherDeviceFiles(
+            remoteHistory.Files, remoteHistory.UnreadableIds);
         RefreshHistory();
     }
 

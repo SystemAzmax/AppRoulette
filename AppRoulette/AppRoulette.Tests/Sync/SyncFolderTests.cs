@@ -171,10 +171,11 @@ public sealed class SyncFolderTests : IDisposable
                 SyncFormat.FileName(OTHER_DEVICE_ID)));
 
         // Act
-        var files = await folder.ReadHistoryFilesAsync();
+        var history = await folder.ReadHistoryFilesAsync();
 
         // Assert
-        var file = Assert.Single(files);
+        var file = Assert.Single(history.Files);
+        Assert.Empty(history.UnreadableIds);
         Assert.Equal(DEVICE_ID, file.DeviceId);
         Assert.Equal(SyncDeviceKind.Windows, file.DeviceKind);
         Assert.Equal(new[] { result }, file.Results);
@@ -194,9 +195,82 @@ public sealed class SyncFolderTests : IDisposable
         await folder.WriteHistoryClearedAsync(UPDATED_AT);
 
         // Assert
-        Assert.Null(before);
-        Assert.Equal(UPDATED_AT, await folder.ReadHistoryClearedAsync());
+        Assert.Equal(new SyncHistoryCleared(null, IsReadable: true), before);
+        Assert.Equal(
+            new SyncHistoryCleared(UPDATED_AT, IsReadable: true),
+            await folder.ReadHistoryClearedAsync());
     }
+
+    /// <summary>
+    /// ほかのアプリが使っていて開けない履歴のファイルを、
+    /// 「無い」ではなく「開けない」と知らせることを検証します。
+    /// </summary>
+    [Fact]
+    public async Task ReadHistory_ほかのアプリが使っている_開けないと知らせる()
+    {
+        // Arrange
+        var folder = new SyncFolder(_folderPath);
+        await folder.WriteHistoryAsync(
+            new SyncHistoryFile(DEVICE_ID, SyncDeviceKind.Windows, []));
+        await folder.WriteHistoryAsync(
+            new SyncHistoryFile(OTHER_DEVICE_ID, SyncDeviceKind.Phone, []));
+        await folder.WriteHistoryClearedAsync(UPDATED_AT);
+        using var lockedHistory = OpenExclusively(
+            SyncFormat.HISTORY_DIRECTORY_NAME,
+            SyncFormat.FileName(OTHER_DEVICE_ID));
+        using var lockedCleared = OpenExclusively(
+            SyncFormat.HISTORY_CLEARED_FILE_NAME);
+
+        // Act
+        var history = await folder.ReadHistoryFilesAsync();
+        var cleared = await folder.ReadHistoryClearedAsync();
+
+        // Assert
+        Assert.Equal(DEVICE_ID, Assert.Single(history.Files).DeviceId);
+        Assert.Equal(OTHER_DEVICE_ID, Assert.Single(history.UnreadableIds));
+        Assert.Equal(new SyncHistoryCleared(null, IsReadable: false), cleared);
+    }
+
+    /// <summary>
+    /// 中身が壊れている履歴のファイルは、開けないものとは扱わず、
+    /// 飛ばすことを検証します。
+    /// </summary>
+    [Fact]
+    public async Task ReadHistory_中身が壊れている_開けないとは扱わない()
+    {
+        // Arrange
+        var historyDirectory = Path.Combine(
+            _folderPath, SyncFormat.HISTORY_DIRECTORY_NAME);
+        Directory.CreateDirectory(historyDirectory);
+        await File.WriteAllTextAsync(
+            Path.Combine(historyDirectory, SyncFormat.FileName(OTHER_DEVICE_ID)),
+            "{");
+        await File.WriteAllTextAsync(
+            Path.Combine(_folderPath, SyncFormat.HISTORY_CLEARED_FILE_NAME),
+            "{");
+        var folder = new SyncFolder(_folderPath);
+
+        // Act
+        var history = await folder.ReadHistoryFilesAsync();
+        var cleared = await folder.ReadHistoryClearedAsync();
+
+        // Assert
+        Assert.Empty(history.Files);
+        Assert.Empty(history.UnreadableIds);
+        Assert.Equal(new SyncHistoryCleared(null, IsReadable: true), cleared);
+    }
+
+    /// <summary>
+    /// 同期フォルダーのファイルを、ほかから開けないように開きます。
+    /// </summary>
+    /// <param name="names">同期フォルダーからの、フォルダーとファイルの名前。</param>
+    /// <returns>開いたファイル。閉じると、ほかから開けるようになります。</returns>
+    private FileStream OpenExclusively(params string[] names) =>
+        new(
+            Path.Combine([_folderPath, .. names]),
+            FileMode.Open,
+            FileAccess.Read,
+            FileShare.None);
 
     /// <summary>
     /// 90 日たった削除の記録のファイルを消せることを検証します。

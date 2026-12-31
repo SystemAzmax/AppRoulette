@@ -52,3 +52,25 @@ public sealed record SyncHistoryFile(
     Guid DeviceId,
     SyncDeviceKind DeviceKind,
     IReadOnlyList<SyncSpinResult> Results);
+
+/// <summary>
+/// 同期フォルダーの履歴ファイルを読んだ結果。
+/// </summary>
+/// <param name="Files">読めた履歴ファイル。</param>
+/// <param name="UnreadableIds">
+/// 今回だけ開けなかったファイルの、端末の ID。中身が壊れているファイルは入りません。
+/// </param>
+public sealed record SyncRemoteHistory(
+    IReadOnlyList<SyncHistoryFile> Files,
+    IReadOnlySet<Guid> UnreadableIds);
+
+/// <summary>
+/// 同期フォルダーの、履歴を消した日時を読んだ結果。
+/// </summary>
+/// <param name="ClearedAt">消した日時。無いか、中身が壊れていれば <c>null</c>。</param>
+/// <param name="IsReadable">
+/// ファイルを開けたか（無いときも <c>true</c>）。<c>false</c> なら、消した日時があるかどうかは分かりません。
+/// </param>
+public sealed record SyncHistoryCleared(
+    DateTimeOffset? ClearedAt,
+    bool IsReadable);

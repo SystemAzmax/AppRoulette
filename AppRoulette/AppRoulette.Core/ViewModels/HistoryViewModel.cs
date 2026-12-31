@@ -223,9 +223,20 @@ public class HistoryViewModel : ObservableObject
     /// （画面に出す履歴は <see cref="Refresh"/> で作り直します）。
     /// </summary>
     /// <param name="files">履歴ファイル（自分の ID のファイルが混じっていてもよい）。</param>
-    public void SetOtherDeviceFiles(IReadOnlyList<SyncHistoryFile> files)
+    /// <param name="unreadableIds">
+    /// 今回だけ開けなかったファイルの、端末の ID。その端末の結果が画面から消えないように、
+    /// 前に読んだものを残します。
+    /// </param>
+    public void SetOtherDeviceFiles(
+        IReadOnlyList<SyncHistoryFile> files,
+        IReadOnlySet<Guid>? unreadableIds = null)
     {
-        _otherDeviceFiles = files;
+        _otherDeviceFiles = unreadableIds is null
+            ? files
+            : files
+                .Concat(_otherDeviceFiles
+                    .Where(file => unreadableIds.Contains(file.DeviceId)))
+                .ToList();
     }
 
     /// <summary>

@@ -625,7 +625,7 @@ public sealed partial class MainViewModelSyncTests : IDisposable
         await sut.SyncAllCommand.ExecuteAsync(null);
 
         // Assert
-        var files = await OtherDevice().ReadHistoryFilesAsync();
+        var files = (await OtherDevice().ReadHistoryFilesAsync()).Files;
         var own = Assert.Single(files, f => f.DeviceId == DEVICE_ID);
         Assert.Equal(SyncDeviceKind.Windows, own.DeviceKind);
         Assert.Equal("カレー", Assert.Single(own.Results).Label);
@@ -675,7 +675,7 @@ public sealed partial class MainViewModelSyncTests : IDisposable
         await sut.SyncAllCommand.ExecuteAsync(null);
 
         // Assert
-        Assert.Equal(NOW, await OtherDevice().ReadHistoryClearedAsync());
+        Assert.Equal(NOW, (await OtherDevice().ReadHistoryClearedAsync()).ClearedAt);
     }
 
     /// <summary>

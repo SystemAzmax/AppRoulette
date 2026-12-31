@@ -148,13 +148,14 @@ public sealed class SyncFolder
 
     /// <summary>
     /// <c>history/</c> の履歴ファイルを読みます。
-    /// 読めないファイルと、ファイル名と中の端末の ID が違うファイルは飛ばします。
+    /// 壊れているファイルと、ファイル名と中の端末の ID が違うファイルは飛ばします。
     /// </summary>
-    /// <returns>読めた履歴ファイル。</returns>
+    /// <returns>読めた履歴ファイルと、開けなかったファイルの端末の ID。</returns>
     /// <exception cref="IOException">フォルダーの中を一覧できない場合。</exception>
-    public async Task<IReadOnlyList<SyncHistoryFile>> ReadHistoryFilesAsync()
+    public async Task<SyncRemoteHistory> ReadHistoryFilesAsync()
     {
         var files = new List<SyncHistoryFile>();
+        var unreadable = new HashSet<Guid>();
         var names = (await _fileSystem.GetFileNamesAsync(HistoryDirectory)
             .ConfigureAwait(false)).ToList();
         names.Sort(StringComparer.Ordinal);
@@ -165,8 +166,13 @@ public sealed class SyncFolder
                 continue;
             }
 
-            var data = await TryReadAsync(
+            var (data, isFailed) = await TryReadAsync(
                 Path.Combine(HistoryDirectory, name)).ConfigureAwait(false);
+            if (isFailed)
+            {
+                unreadable.Add(id);
+            }
+
             if (data is null)
             {
                 continue;
@@ -182,11 +188,11 @@ public sealed class SyncFolder
             }
             catch (SyncFormatException)
             {
-                // 読めない履歴ファイルは飛ばす
+                // 壊れている履歴ファイルは飛ばす
             }
         }
 
-        return files;
+        return new SyncRemoteHistory(files, unreadable);
     }
 
     /// <summary>
@@ -204,24 +210,25 @@ public sealed class SyncFolder
     /// <summary>
     /// 履歴を消した日時を読みます。
     /// </summary>
-    /// <returns>履歴を消した日時。無ければ・読めなければ <c>null</c>。</returns>
-    public async Task<DateTimeOffset?> ReadHistoryClearedAsync()
+    /// <returns>履歴を消した日時と、ファイルを開けたか。</returns>
+    public async Task<SyncHistoryCleared> ReadHistoryClearedAsync()
     {
-        var data = await TryReadAsync(
+        var (data, isFailed) = await TryReadAsync(
             Path.Combine(FolderPath, SyncFormat.HISTORY_CLEARED_FILE_NAME))
             .ConfigureAwait(false);
         if (data is null)
         {
-            return null;
+            return new SyncHistoryCleared(null, IsReadable: !isFailed);
         }
 
         try
         {
-            return SyncFormat.DecodeHistoryCleared(data);
+            return new SyncHistoryCleared(
+                SyncFormat.DecodeHistoryCleared(data), IsReadable: true);
         }
         catch (SyncFormatException)
         {
-            return null;
+            return new SyncHistoryCleared(null, IsReadable: true);
         }
     }
 
@@ -256,7 +263,7 @@ public sealed class SyncFolder
     /// <returns>読めたもの。読めなければ <c>null</c>。</returns>
     private async Task<SyncRouletteRecord?> TryReadRouletteAsync(string name)
     {
-        var data = await TryReadAsync(
+        var (data, _) = await TryReadAsync(
             Path.Combine(RoulettesDirectory, name)).ConfigureAwait(false);
         if (data is null)
         {
@@ -274,23 +281,27 @@ public sealed class SyncFolder
     }
 
     /// <summary>
-    /// ファイルを読みます。開けない（同期中など）ときは読めないものとします。
+    /// ファイルを読みます。開けない（同期中など）ときも、例外にせずに知らせます。
     /// </summary>
     /// <param name="path">ファイルのパス。</param>
-    /// <returns>ファイルの中身。無い・開けなければ <c>null</c>。</returns>
-    private async Task<byte[]?> TryReadAsync(string path)
+    /// <returns>
+    /// ファイルの中身（無い・開けなければ <c>null</c>）と、開けなかったか。
+    /// </returns>
+    private async Task<(byte[]? Data, bool IsFailed)> TryReadAsync(string path)
     {
         try
         {
-            return await _fileSystem.ReadAsync(path).ConfigureAwait(false);
+            return (
+                await _fileSystem.ReadAsync(path).ConfigureAwait(false),
+                false);
         }
         catch (IOException)
         {
-            return null;
+            return (null, true);
         }
         catch (UnauthorizedAccessException)
         {
-            return null;
+            return (null, true);
         }
     }
 }
