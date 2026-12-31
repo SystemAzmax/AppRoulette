@@ -1865,12 +1865,13 @@ public partial class MainViewModel : ObservableObject
     /// <param name="direction">移動方向。上へは -1、下へは 1。</param>
     private void MoveSelectedItemRow(int direction)
     {
-        if (SelectedEditableItem is null)
+        var selectedRow = SelectedEditableItem;
+        if (selectedRow is null)
         {
             return;
         }
 
-        var oldIndex = EditableItems.IndexOf(SelectedEditableItem);
+        var oldIndex = EditableItems.IndexOf(selectedRow);
         var newIndex = oldIndex + direction;
         if (oldIndex < 0 || newIndex < 0 || newIndex >= EditableItems.Count)
         {
@@ -1878,6 +1879,9 @@ public partial class MainViewModel : ObservableObject
         }
 
         EditableItems.Move(oldIndex, newIndex);
+
+        // 行を動かすと、画面の一覧の選択が外れる
+        SelectedEditableItem = selectedRow;
         ApplyEditableItemsToSelectedGroup();
     }
 
@@ -1914,6 +1918,8 @@ public partial class MainViewModel : ObservableObject
     /// </summary>
     private void ShuffleItems()
     {
+        var selectedRow = SelectedEditableItem;
+
         // 残り（0～i）から 1 つ選んで i に置くことを、後ろから順にくり返す。
         // Move(i, j) にすると、出ない並びができる
         for (var i = EditableItems.Count - 1; i > 0; i--)
@@ -1922,6 +1928,8 @@ public partial class MainViewModel : ObservableObject
             EditableItems.Move(j, i);
         }
 
+        // 行を動かすと、画面の一覧の選択が外れる
+        SelectedEditableItem = selectedRow;
         ApplyEditableItemsToSelectedGroup();
     }
 
@@ -2144,6 +2152,9 @@ public partial class MainViewModel : ObservableObject
 
     /// <summary>
     /// 表形式編集 UI の行プロパティ変更を処理します。
+    /// 名前か重みが変わったら、「選択削除」などが今変えた行に効くように、
+    /// その行を選びます。画面の入力欄の変更で選ぶと、行を作り直すたびに、
+    /// 最初の値が入っただけの行を選んでしまうので、ここで選びます。
     /// </summary>
     private void EditableItem_PropertyChanged(object? sender, PropertyChangedEventArgs e)
        {
@@ -2159,6 +2170,10 @@ public partial class MainViewModel : ObservableObject
            {
                // 有効状態が変わった場合、すべてのアイテムのCanUncheckedを更新
                UpdateCanUncheckedForAllItems();
+           }
+           else
+           {
+               SelectedEditableItem = sender as RouletteItem;
            }
 
            ApplyEditableItemsToSelectedGroup();

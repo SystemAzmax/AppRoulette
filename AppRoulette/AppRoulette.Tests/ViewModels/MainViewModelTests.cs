@@ -1814,6 +1814,7 @@ public class MainViewModelTests
         sut.EditableItems[1].IsEnabled = false;
         var selected = sut.EditableItems[1];
         sut.SelectedEditableItem = selected;
+        FakeItemsListView.Attach(sut);
 
         // Act
         sut.ShuffleItemsCommand.Execute(null);
@@ -1824,6 +1825,124 @@ public class MainViewModelTests
             new[] { true, false, true },
             sut.SelectedGroup!.Items.Select(item => item.IsEnabled));
         Assert.Same(selected, sut.SelectedEditableItem);
+    }
+
+    /// <summary>
+    /// 行を上や下へ動かしたら、動かした行を選んだままにすることを確かめます。
+    /// 続けて押したときに、同じ行が動くようにするためです。
+    /// </summary>
+    /// <param name="isUp">上へ動かす場合は <c>true</c>。</param>
+    /// <param name="expected">動かしたあとのテキスト。</param>
+    [Theory]
+    [InlineData(true, "C,1\nA,1\nB,1\nD,1")]
+    [InlineData(false, "A,1\nB,1\nD,1\nC,1")]
+    public async Task MoveItemRowCommands_行を動かした場合_同じ行を選んだままにする(
+        bool isUp,
+        string expected)
+    {
+        // Arrange
+        var sut = CreateSut();
+        await sut.InitializeCommand.ExecuteAsync(null);
+        sut.ItemsText = "A,1\nB,1\nC,1\nD,1";
+        var row = sut.EditableItems[2];
+        sut.SelectedEditableItem = row;
+        FakeItemsListView.Attach(sut);
+        var command = isUp
+            ? sut.MoveItemRowUpCommand
+            : sut.MoveItemRowDownCommand;
+
+        // Act（下へは 1 回で端に着くので、押せるだけ押す）
+        for (var i = 0; i < 2 && command.CanExecute(null); i++)
+        {
+            command.Execute(null);
+        }
+
+        // Assert
+        Assert.Same(row, sut.SelectedEditableItem);
+        Assert.Equal(expected, sut.ItemsText);
+        Assert.False(command.CanExecute(null));
+    }
+
+    /// <summary>
+    /// 「詳細」タブで名前か重みを変えたら、その行を選ぶことを確かめます。
+    /// 「選択削除」などが、今変えた行に効くようにするためです。
+    /// 有効・無効を切り替えただけのときは、選んでいる行を変えません。
+    /// </summary>
+    /// <param name="change">2 行目の変え方。</param>
+    /// <param name="expectedIndex">変えたあとに選ばれている行の番号。</param>
+    [Theory]
+    [InlineData("名前", 1)]
+    [InlineData("重み", 1)]
+    [InlineData("有効・無効", 0)]
+    public async Task EditableItems_名前か重みを変えた場合_その行を選ぶ(
+        string change,
+        int expectedIndex)
+    {
+        // Arrange
+        var sut = CreateSut(itemCountInGroup1: 3);
+        await sut.InitializeCommand.ExecuteAsync(null);
+        var row = sut.EditableItems[1];
+
+        // Act
+        switch (change)
+        {
+            case "名前":
+                row.Name = "変えた名前";
+                break;
+            case "重み":
+                row.Weight = 5;
+                break;
+            default:
+                row.IsEnabled = false;
+                break;
+        }
+
+        // Assert
+        Assert.Same(
+            sut.EditableItems[expectedIndex],
+            sut.SelectedEditableItem);
+    }
+
+    /// <summary>
+    /// 行を作り直したら、先頭の行を選ぶことを確かめます。
+    /// </summary>
+    /// <param name="action">行を作り直す操作。</param>
+    [Theory]
+    [InlineData("起動")]
+    [InlineData("リストの切り替え")]
+    [InlineData("テキストの変更")]
+    [InlineData("並べ替え")]
+    public async Task EditableItems_作り直した場合_先頭の行を選ぶ(string action)
+    {
+        // Arrange
+        var sut = CreateSut(itemCountInGroup1: 3);
+        if (action != "起動")
+        {
+            await sut.InitializeCommand.ExecuteAsync(null);
+            sut.SelectedEditableItem = sut.EditableItems[^1];
+        }
+
+        // Act
+        switch (action)
+        {
+            case "起動":
+                await sut.InitializeCommand.ExecuteAsync(null);
+                break;
+            case "リストの切り替え":
+                sut.SelectedGroup = sut.GroupList[1];
+                sut.SelectedGroup = sut.GroupList[0];
+                break;
+            case "テキストの変更":
+                sut.ItemsText = "c\nb\na";
+                break;
+            default:
+                sut.SortItemsCommand.Execute(null);
+                break;
+        }
+
+        // Assert
+        Assert.Equal(3, sut.EditableItems.Count);
+        Assert.Same(sut.EditableItems[0], sut.SelectedEditableItem);
     }
 
     // ---------------------------------------------------------------

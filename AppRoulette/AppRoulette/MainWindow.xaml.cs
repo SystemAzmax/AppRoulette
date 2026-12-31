@@ -1484,7 +1484,6 @@ namespace AppRoulette
                 return;
             }
 
-            ViewModel.SelectedEditableItem = item;
             if (item.Name != textBox.Text)
             {
                 item.Name = textBox.Text;
@@ -1515,7 +1514,6 @@ namespace AppRoulette
                 sender.Value = e.OldValue;
             }
 
-            ViewModel.SelectedEditableItem = item;
             var weight = (int)Math.Round(sender.Value);
             if (item.Weight != weight)
             {

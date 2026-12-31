@@ -44,17 +44,49 @@ public sealed partial class MainViewModelSyncTests
     /// アイテムの名前と重みを、比べやすい文字にします。
     /// </summary>
     /// <param name="items">アイテム。</param>
-    /// <returns>「a=1 b=1」の形の文字。</returns>
+    /// <returns>「a=1 b=1」の形の文字。無効なアイテムには x を付けます。</returns>
     private static string Describe(IEnumerable<RouletteItem> items) =>
-        string.Join(' ', items.Select(item => $"{item.Name}={item.Weight}"));
+        string.Join(' ', items.Select(item =>
+            $"{item.Name}={item.Weight}{(item.IsEnabled ? "" : "x")}"));
+
+    /// <summary>
+    /// ほかの端末でアイテムを変えたあとの、アイテムの一覧を作ります。
+    /// </summary>
+    /// <param name="items">変える前のアイテム（a、b、c）。</param>
+    /// <param name="change">変え方。</param>
+    /// <returns>変えたあとのアイテム。</returns>
+    private static SyncRouletteItem[] ChangeItems(
+        IReadOnlyList<SyncRouletteItem> items,
+        string change)
+    {
+        var (a, b, c) = (items[0], items[1], items[2]);
+        return change switch
+        {
+            "x を足す" => [new(Guid.NewGuid(), "x", 1, true), a, b, c],
+            "a の重み" => [a with { Weight = 4 }, b, c],
+            "a の無効" => [a with { IsEnabled = false }, b, c],
+            "a の ID" => [a with { Id = Guid.NewGuid() }, b, c],
+            "b の名前" => [a, b with { Label = "b2" }, c],
+            _ => throw new ArgumentOutOfRangeException(nameof(change)),
+        };
+    }
 
     /// <summary>
     /// 重みを打っている間に、ほかの端末で同じリストのアイテムが変わったら、
     /// 届いた内容を残したまま、打った重みを同じアイテムに入れて、
     /// 次の同期でほかの端末にも伝えることを確かめます。
     /// </summary>
-    [Fact]
-    public async Task SyncAllCommand_重みを打っている間にアイテムが足された場合_同じアイテムに入れる()
+    /// <param name="change">ほかの端末での変え方。</param>
+    /// <param name="expected">両方の変更が入ったアイテム。</param>
+    [Theory]
+    [InlineData("x を足す", "x=1 a=1 b=5 c=1")]
+    [InlineData("a の重み", "a=4 b=5 c=1")]
+    [InlineData("a の無効", "a=1x b=5 c=1")]
+    [InlineData("a の ID", "a=1 b=5 c=1")]
+    [InlineData("b の名前", "a=1 b2=5 c=1")]
+    public async Task SyncAllCommand_重みを打っている間にアイテムが変わった場合_同じアイテムに入れる(
+        string change,
+        string expected)
     {
         // Arrange
         var sut = await CreateSyncedSutWithThreeItemsAsync();
@@ -63,35 +95,43 @@ public sealed partial class MainViewModelSyncTests
             sut,
             remote => remote with
             {
-                Items = remote.Items
-                    .Prepend(new SyncRouletteItem(Guid.NewGuid(), "x", 1, true))
-                    .ToArray(),
+                Items = ChangeItems(remote.Items, change),
             });
+        var changed = Assert.IsType<SyncRoulette>(
+            (await ReadRemoteAsync()).Records[id]);
         TypeWeightOfB(sut);
 
         // Act
         await sut.SyncAllCommand.ExecuteAsync(null);
         var rows = Describe(sut.EditableItems);
+        var rowIds = sut.EditableItems.Select(row => row.Uuid).ToList();
         var text = sut.ItemsText;
         await sut.SavePendingChangesAsync();
         await sut.SyncAllCommand.ExecuteAsync(null);
 
         // Assert
-        const string EXPECTED = "x=1 a=1 b=5 c=1";
-        Assert.Equal(EXPECTED, rows);
-        Assert.Equal("x,1\na,1\nb,5\nc,1", text);
-        Assert.Equal(EXPECTED, Describe(sut.SelectedGroup!.Items));
+        Assert.Equal(expected, rows);
+        Assert.Equal(changed.Items.Select(item => item.Id), rowIds);
+        Assert.Equal(
+            expected.Replace("x ", " ").Replace('=', ',').Replace(' ', '\n'),
+            text);
+        Assert.Equal(expected, Describe(sut.SelectedGroup!.Items));
         var stored = await _items.GetItemsByGroupAsync(sut.SelectedGroup.Id);
         Assert.Equal(
-            EXPECTED,
-            string.Join(' ', stored.Select(i => $"{i.Label}={i.Weight}")));
+            expected,
+            Describe(stored.Select(item => new RouletteItem(item.Label)
+            {
+                Weight = item.Weight,
+                IsEnabled = item.IsEnabled,
+            })));
         var remote = Assert.IsType<SyncRoulette>(
             (await ReadRemoteAsync()).Records[id]);
         Assert.Equal(
-            EXPECTED,
-            string.Join(
-                ' ',
-                remote.Items.Select(item => $"{item.Label}={item.Weight}")));
+            changed.Items.Select(item =>
+                item.Label.StartsWith('b')
+                    ? item with { Weight = TYPED_WEIGHT }
+                    : item),
+            remote.Items);
     }
 
     /// <summary>
@@ -196,5 +236,32 @@ public sealed partial class MainViewModelSyncTests
         Assert.Same(rows[1], sut.SelectedEditableItem);
         Assert.Equal("a\nb\nc\n", sut.ItemsText);
         Assert.Equal(3, sut.ItemCount);
+    }
+
+    /// <summary>
+    /// 名前を打ち直そうとして空にした行と、後ろに空白を打った行は、
+    /// リストのアイテムとは違って見えるが、変わったものとして扱わないことを
+    /// 確かめます。扱うと、別のリストが増えただけで、打っている行が消えます。
+    /// </summary>
+    [Fact]
+    public async Task SyncAllCommand_名前を打ち直している場合_行に触らない()
+    {
+        // Arrange
+        var sut = await CreateSyncedSutWithThreeItemsAsync();
+        FakeGroupComboBox.Attach(sut);
+        await AddListAtTopOnOtherDeviceAsync();
+        sut.EditableItems[1].Name = string.Empty;
+        sut.EditableItems[2].Name = "c ";
+        await sut.SavePendingChangesAsync();
+        var rows = sut.EditableItems.ToList();
+
+        // Act
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Assert
+        Assert.Equal("2/10", sut.SelectedGroupPositionText);
+        Assert.Equal(rows, sut.EditableItems);
+        Assert.Equal("a=1 =1 c =1", Describe(sut.EditableItems));
+        Assert.Equal("a=1 c=1", Describe(sut.SelectedGroup!.Items));
     }
 }
