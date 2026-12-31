@@ -1581,11 +1581,15 @@ public partial class MainViewModel : ObservableObject
         var group = SelectedGroup;
         var message = group.Items.Count > 0
             ? Text.Format(
-                CoreStrings.DeleteGroup_WithItemsMessageFormat,
+                DeletesOnAllDevices
+                    ? CoreStrings.DeleteGroup_WithItemsSyncedMessageFormat
+                    : CoreStrings.DeleteGroup_WithItemsMessageFormat,
                 group.DisplayName,
                 group.Items.Count)
             : Text.Format(
-                CoreStrings.DeleteGroup_MessageFormat,
+                DeletesOnAllDevices
+                    ? CoreStrings.DeleteGroup_SyncedMessageFormat
+                    : CoreStrings.DeleteGroup_MessageFormat,
                 group.DisplayName);
         if (!await ConfirmDeleteAsync(CoreStrings.DeleteGroup_Title, message))
         {

@@ -511,8 +511,9 @@ public partial class MainViewModel
 
     /// <summary>
     /// この PC で履歴やリストを消すと、同期しているほかの端末からも消えるかどうかを取得します
-    /// （消す前の確認の文に使います）。同期を始める前（3.3）に消した履歴は、
-    /// ほかの端末に伝わらない（2.4）ので <c>false</c> です。
+    /// （消す前の確認の文に使います）。同期を始める前（3.3）は <c>false</c> です。
+    /// 始める前に消した履歴は、ほかの端末に伝わりません（2.4）。始める前に消したリストが伝わるのは、
+    /// 「合わせる」で始めた同期先に同じリストがあるときだけで、消すときには分かりません。
     /// </summary>
     private bool DeletesOnAllDevices =>
         IsSyncAvailable && _syncState is { } state && !IsFirstSync(state);

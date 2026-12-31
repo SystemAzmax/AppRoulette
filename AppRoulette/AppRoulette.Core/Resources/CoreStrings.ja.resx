@@ -253,9 +253,17 @@
     <value>「{0}」を削除します。この操作は元に戻せません。</value>
     <comment>{0}：リスト名</comment>
   </data>
+  <data name="DeleteGroup_SyncedMessageFormat" xml:space="preserve">
+    <value>「{0}」を、同期しているすべての端末から削除します。この操作は元に戻せません。</value>
+    <comment>同期を始めたあとの、DeleteGroup_MessageFormat の代わり。{0}：リスト名</comment>
+  </data>
   <data name="DeleteGroup_WithItemsMessageFormat" xml:space="preserve">
     <value>「{0}」と、そのアイテム {1} 件を削除します。この操作は元に戻せません。</value>
     <comment>{0}：リスト名、{1}：アイテムの数</comment>
+  </data>
+  <data name="DeleteGroup_WithItemsSyncedMessageFormat" xml:space="preserve">
+    <value>「{0}」と、そのアイテム {1} 件を、同期しているすべての端末から削除します。この操作は元に戻せません。</value>
+    <comment>同期を始めたあとの、DeleteGroup_WithItemsMessageFormat の代わり。{0}：リスト名、{1}：アイテムの数</comment>
   </data>
   <data name="ClearItems_Title" xml:space="preserve">
     <value>アイテムをすべて削除しますか？</value>

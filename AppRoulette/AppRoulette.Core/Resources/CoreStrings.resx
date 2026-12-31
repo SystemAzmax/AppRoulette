@@ -253,9 +253,17 @@
     <value>“{0}” will be deleted. This can't be undone.</value>
     <comment>{0}：リスト名</comment>
   </data>
+  <data name="DeleteGroup_SyncedMessageFormat" xml:space="preserve">
+    <value>“{0}” will be deleted from all your synced devices. This can't be undone.</value>
+    <comment>同期を始めたあとの、DeleteGroup_MessageFormat の代わり。{0}：リスト名</comment>
+  </data>
   <data name="DeleteGroup_WithItemsMessageFormat" xml:space="preserve">
     <value>“{0}” and its {1} items will be deleted. This can't be undone.</value>
     <comment>{0}：リスト名、{1}：アイテムの数</comment>
+  </data>
+  <data name="DeleteGroup_WithItemsSyncedMessageFormat" xml:space="preserve">
+    <value>“{0}” and its {1} items will be deleted from all your synced devices. This can't be undone.</value>
+    <comment>同期を始めたあとの、DeleteGroup_WithItemsMessageFormat の代わり。{0}：リスト名、{1}：アイテムの数</comment>
   </data>
   <data name="ClearItems_Title" xml:space="preserve">
     <value>Delete All Items?</value>

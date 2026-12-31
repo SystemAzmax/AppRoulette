@@ -7,10 +7,10 @@ using AppRoulette.ViewModels;
 namespace AppRoulette.Tests.ViewModels;
 
 /// <summary>
-/// 履歴の消去とバックアップからの復元の、確認の文について、
+/// リストの削除、履歴の消去、バックアップからの復元の、確認の文について、
 /// <see cref="MainViewModel"/> を確かめるテスト。
-/// ほかの端末からも消えるのは、同期を始めたあと（<c>shared/sync-format.md</c> 2.4・3.3）だけなので、
-/// そのときだけ「すべての端末」と知らせることを見ます。
+/// 同期を始めたあと（<c>shared/sync-format.md</c> 2.4・3.3）だけ、
+/// 「すべての端末」から消えると知らせることを見ます。
 /// </summary>
 public sealed partial class MainViewModelSyncTests
 {
@@ -187,6 +187,92 @@ public sealed partial class MainViewModelSyncTests
             "今のリスト 9 件とそのアイテム、履歴を、同期しているすべての端末から削除し、"
             + "バックアップのリスト 1 件（アイテム 2 件）に置き換えます。この操作は元に戻せません。",
             message);
+    }
+
+    /// <summary>
+    /// リストを選んで削除し、確認に出た文を返します。
+    /// </summary>
+    /// <param name="sut">操作する SUT。</param>
+    /// <param name="index">削除するリストの位置（0：アイテムが 1 つある Roulette1、1：空の Roulette2）。</param>
+    /// <returns>確認の文。</returns>
+    private async Task<string?> ReadDeleteGroupMessageAsync(
+        MainViewModel sut,
+        int index)
+    {
+        sut.SelectedGroup = sut.GroupList[index];
+        await sut.DeleteGroupCommand.ExecuteAsync(null);
+        return _dialog.LastConfirmMessage;
+    }
+
+    /// <summary>
+    /// 同期を始める前は、リストの削除の確認が、今までの文のままなことを確かめます。
+    /// </summary>
+    /// <param name="index">削除するリストの位置。</param>
+    /// <param name="expected">確認の文。</param>
+    [Theory]
+    [InlineData(0, "「Roulette1」と、そのアイテム 1 件を削除します。この操作は元に戻せません。")]
+    [InlineData(1, "「Roulette2」を削除します。この操作は元に戻せません。")]
+    public async Task DeleteGroupCommand_同期を始める前の場合_すべての端末から消えるとは知らせない(
+        int index,
+        string expected)
+    {
+        // Arrange
+        var sut = await CreateSutAsync();
+
+        // Act
+        var message = await ReadDeleteGroupMessageAsync(sut, index);
+
+        // Assert
+        Assert.Equal(expected, message);
+    }
+
+    /// <summary>
+    /// 同期を始めたあとは、リストの削除の確認で、
+    /// 同期しているすべての端末から消えることを知らせることを確かめます。
+    /// </summary>
+    /// <param name="index">削除するリストの位置。</param>
+    /// <param name="expected">確認の文。</param>
+    [Theory]
+    [InlineData(0, "「Roulette1」と、そのアイテム 1 件を、同期しているすべての端末から削除します。この操作は元に戻せません。")]
+    [InlineData(1, "「Roulette2」を、同期しているすべての端末から削除します。この操作は元に戻せません。")]
+    public async Task DeleteGroupCommand_同期を始めたあとの場合_すべての端末から消えると知らせる(
+        int index,
+        string expected)
+    {
+        // Arrange
+        var sut = await CreateSutAsync();
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Act
+        var message = await ReadDeleteGroupMessageAsync(sut, index);
+
+        // Assert
+        Assert.Equal(expected, message);
+    }
+
+    /// <summary>
+    /// 英語の表示でも、同期を始めたあとは、リストの削除の確認で、
+    /// すべての端末から消えることを知らせることを確かめます。
+    /// </summary>
+    /// <param name="index">削除するリストの位置。</param>
+    /// <param name="expected">確認の文。</param>
+    [Theory]
+    [InlineData(0, "“Roulette1” and its 1 items will be deleted from all your synced devices. This can't be undone.")]
+    [InlineData(1, "“Roulette2” will be deleted from all your synced devices. This can't be undone.")]
+    public async Task DeleteGroupCommand_英語で同期を始めたあとの場合_すべての端末から消えると知らせる(
+        int index,
+        string expected)
+    {
+        // Arrange
+        using var culture = TestCulture.Use(TestCulture.ENGLISH_CULTURE);
+        var sut = await CreateSutAsync();
+        await sut.SyncAllCommand.ExecuteAsync(null);
+
+        // Act
+        var message = await ReadDeleteGroupMessageAsync(sut, index);
+
+        // Assert
+        Assert.Equal(expected, message);
     }
 
     /// <summary>
