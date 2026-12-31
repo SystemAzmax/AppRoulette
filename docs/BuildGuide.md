@@ -180,6 +180,45 @@ Windows App SDK は、メタパッケージ（`Microsoft.WindowsAppSDK`）では
    最後に出る「Windows アプリ認定キット」も実行しておくと、
    提出前に問題を見つけられます。
 
+### 提出オプションに入れる文
+
+Partner Center の **提出オプション** の 2 つの欄に入れる文です。
+入力した文が消えていたら、ここからそのまま貼り付けます。
+審査をする人が読むため、どちらも英語で書きます。
+
+#### 認定の注意事項
+
+```text
+AppRoulette is a desktop app (WinUI 3 / .NET 10) that spins a wheel to pick one item at random from a list the user makes. No account or sign-in is required, and there are no in-app purchases or ads. The app works offline. Only sync and the links below need an internet connection.
+
+HOW TO TEST
+1. Start the app. On the first start, it has three sample lists: "Today's Lunch", "Rock Paper Scissors", and "Dice (1-6)".
+2. Select "Spin" in the center. The wheel spins, and the result appears when it stops. Select "OK" to close it.
+3. To make your own list, select "Add List" on the right, open the "Text" tab in the center, type one item per line, and select "Spin".
+
+SYNC (OPTIONAL)
+- Sync ("Data" tab > "Sync to") saves the lists and spin history as files in the app's own folder in the user's OneDrive or iCloud Drive. The OneDrive app or iCloud for Windows uploads them. The app itself does not sign in or connect to any web service, and nothing is sent to the developer.
+- OneDrive is selected by default. If OneDrive is set up on the PC, sync starts automatically. If not, the status shows "OneDrive was not found on this PC. Sign in to OneDrive." This is expected, and the rest of the app works normally.
+- "iCloud Drive" also needs iCloud for Windows and AppRoulette on an iPhone or iPad, which creates the folder first. Without them, the app shows what to set up. This is also expected.
+
+LINKS
+"User guide", "Release notes", and "More apps" ("Other" tab > "App Info") open web pages in the default browser. "Rate this app" opens the Microsoft Store.
+```
+
+- 2,000 文字以内に収めます。上の文は 1,557 文字です。
+- ボタンやタブの英語の名前、最初に入っているリスト、同期の動きを変えたときは、この文も直します。
+
+#### 制限付き機能（runFullTrust）の理由
+
+パッケージに `runFullTrust` の権限があるため、**制限付き機能** の欄で、使う理由の入力を求められます。
+
+```text
+This is a desktop app (WinUI 3 / .NET 10), not a UWP app. runFullTrust is required to run its desktop executable in the MSIX package. It is a roulette app that picks an item at random from lists the user makes. The only files it reads and writes are its own app data, CSV and backup files the user chooses, and, for sync, its own folder in the user's OneDrive or iCloud Drive. It does not require administrator privileges.
+```
+
+- 入力欄は 500 文字までです（改行も 1 文字と数えます）。上の文は 422 文字です。
+- ファイルを読み書きする場所や、`Package.appxmanifest` の権限（`Capabilities`）を変えたときは、この文も直します。
+
 ## CI（GitHub Actions）
 
 `.github/workflows/build.yml` で、次のときに Windows 上でビルドとテストを行います。
