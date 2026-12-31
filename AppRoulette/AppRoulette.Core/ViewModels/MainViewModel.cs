@@ -1141,7 +1141,9 @@ public partial class MainViewModel : ObservableObject
 
         if (!await ConfirmAsync(
                 CoreStrings.ClearHistory_Title,
-                CoreStrings.ClearHistory_Message,
+                DeletesOnAllDevices
+                    ? CoreStrings.ClearHistory_SyncedMessage
+                    : CoreStrings.ClearHistory_Message,
                 CoreStrings.ClearHistory_ConfirmButton))
         {
             return;
@@ -3080,7 +3082,9 @@ public partial class MainViewModel : ObservableObject
         if (!await ConfirmAsync(
                 CoreStrings.BackupRestore_ConfirmTitle,
                 Text.Format(
-                    CoreStrings.BackupRestore_ConfirmMessageFormat,
+                    DeletesOnAllDevices
+                        ? CoreStrings.BackupRestore_ConfirmSyncedMessageFormat
+                        : CoreStrings.BackupRestore_ConfirmMessageFormat,
                     GroupList.Count,
                     groups.Count,
                     itemCount),

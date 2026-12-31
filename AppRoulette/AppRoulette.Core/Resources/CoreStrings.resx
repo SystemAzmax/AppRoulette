@@ -313,6 +313,10 @@
     <value>Your {0} current lists and their items will be deleted and replaced with the {1} lists ({2} items) in the backup. This can't be undone.</value>
     <comment>{0}：今のリストの数、{1}：バックアップのリストの数、{2}：バックアップのアイテムの数</comment>
   </data>
+  <data name="BackupRestore_ConfirmSyncedMessageFormat" xml:space="preserve">
+    <value>Your {0} current lists, their items, and your history will be deleted on all your synced devices and replaced with the {1} lists ({2} items) in the backup. This can't be undone.</value>
+    <comment>同期を始めたあとの、BackupRestore_ConfirmMessageFormat の代わり。{0}：今のリストの数、{1}：バックアップのリストの数、{2}：バックアップのアイテムの数</comment>
+  </data>
   <data name="BackupRestore_Failed" xml:space="preserve">
     <value>Couldn't restore. Your data hasn't been changed.</value>
   </data>
@@ -382,6 +386,10 @@
   </data>
   <data name="ClearHistory_Message" xml:space="preserve">
     <value>The history of all lists will be cleared. This can't be undone.</value>
+  </data>
+  <data name="ClearHistory_SyncedMessage" xml:space="preserve">
+    <value>The history of all lists will be cleared on all your synced devices. This can't be undone.</value>
+    <comment>同期を始めたあとの、ClearHistory_Message の代わり</comment>
   </data>
   <data name="ClearHistory_ConfirmButton" xml:space="preserve">
     <value>Clear</value>

@@ -313,6 +313,10 @@
     <value>今のリスト {0} 件とそのアイテムをすべて削除し、バックアップのリスト {1} 件（アイテム {2} 件）に置き換えます。この操作は元に戻せません。</value>
     <comment>{0}：今のリストの数、{1}：バックアップのリストの数、{2}：バックアップのアイテムの数</comment>
   </data>
+  <data name="BackupRestore_ConfirmSyncedMessageFormat" xml:space="preserve">
+    <value>今のリスト {0} 件とそのアイテム、履歴を、同期しているすべての端末から削除し、バックアップのリスト {1} 件（アイテム {2} 件）に置き換えます。この操作は元に戻せません。</value>
+    <comment>同期を始めたあとの、BackupRestore_ConfirmMessageFormat の代わり。{0}：今のリストの数、{1}：バックアップのリストの数、{2}：バックアップのアイテムの数</comment>
+  </data>
   <data name="BackupRestore_Failed" xml:space="preserve">
     <value>復元できませんでした。データは変更されていません。</value>
   </data>
@@ -382,6 +386,10 @@
   </data>
   <data name="ClearHistory_Message" xml:space="preserve">
     <value>すべてのリストの履歴を消去します。この操作は元に戻せません。</value>
+  </data>
+  <data name="ClearHistory_SyncedMessage" xml:space="preserve">
+    <value>すべてのリストの履歴を、同期しているすべての端末から消去します。この操作は元に戻せません。</value>
+    <comment>同期を始めたあとの、ClearHistory_Message の代わり</comment>
   </data>
   <data name="ClearHistory_ConfirmButton" xml:space="preserve">
     <value>消去</value>

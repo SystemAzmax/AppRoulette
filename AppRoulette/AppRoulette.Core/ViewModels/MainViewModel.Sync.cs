@@ -510,6 +510,14 @@ public partial class MainViewModel
         && state.Bookkeeping.PendingIds.Count == 0;
 
     /// <summary>
+    /// この PC で履歴やリストを消すと、同期しているほかの端末からも消えるかどうかを取得します
+    /// （消す前の確認の文に使います）。同期を始める前（3.3）に消した履歴は、
+    /// ほかの端末に伝わらない（2.4）ので <c>false</c> です。
+    /// </summary>
+    private bool DeletesOnAllDevices =>
+        IsSyncAvailable && _syncState is { } state && !IsFirstSync(state);
+
+    /// <summary>
     /// 初めての同期の合わせ方を、利用者に選んでもらいます（3.3）。
     /// どちらかのデータが消える合わせ方は、もう一度確かめます。
     /// やめたら、合わせ方を選ぶところに戻ります。
