@@ -382,6 +382,13 @@ public partial class MainViewModel
             }
 
             var (result, snapshot, mode) = merged.Value;
+            if (mode is not null)
+            {
+                // 3.3：始める前に消した日時は引き継がない。このあとに消したものは、
+                // 始めたあとに消したものとして、ほかの端末にも伝える
+                await History.ForgetClearedAtAsync();
+            }
+
             await ApplyMergeResultAsync(result, deleted, snapshot);
             if (mode == SyncStartMode.UseRemote)
             {
@@ -785,7 +792,7 @@ public partial class MainViewModel
 
     /// <summary>
     /// 履歴を同期フォルダーと合わせます（3.2、2.4）。
-    /// ほかの端末で履歴を消していれば取り込み、この端末で消していれば
+    /// ほかの端末で履歴を消していれば取り込み、同期を始めたあとにこの端末で消していれば
     /// <c>history-cleared.json</c> を書きます。自分の履歴ファイルは、
     /// 中身が変わったときだけ書きます。
     /// </summary>

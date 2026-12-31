@@ -159,6 +159,27 @@ public class SqliteHistoryRepositoryTests : IDisposable
     }
 
     /// <summary>
+    /// 消した日時を忘れると、結果は残り、前より古い日時も覚えられることを確かめます。
+    /// </summary>
+    [Fact]
+    public async Task ForgetClearedAtAsync_日時だけを忘れる()
+    {
+        // Arrange
+        await _sut.ClearAsync(TIME.AddHours(1));
+        var result = Result(0);
+        await _sut.AddResultAsync(result);
+
+        // Act
+        await _sut.ForgetClearedAtAsync();
+
+        // Assert
+        Assert.Null(await _sut.GetClearedAtAsync());
+        Assert.Equal(new[] { result }, await _sut.GetResultsAsync());
+        await _sut.SaveClearedAtAsync(TIME);
+        Assert.Equal(TIME, await _sut.GetClearedAtAsync());
+    }
+
+    /// <summary>
     /// 履歴のテーブルが無い、今の版より前のデータベースにも、
     /// 初期化でテーブルを足すことを確かめます。
     /// </summary>

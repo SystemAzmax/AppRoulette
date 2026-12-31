@@ -267,6 +267,22 @@ public class HistoryViewModel : ObservableObject
     }
 
     /// <summary>
+    /// 履歴を消した日時を忘れます（3.3 の、同期を始めるとき）。
+    /// 同期していない間や、前の同期先で消した日時を引き継ぐと、
+    /// ほかの端末の履歴まで消してしまうためです。
+    /// このあと <see cref="ApplyClearedAtAsync"/> で、同期フォルダーの日時を取り込みます。
+    /// </summary>
+    public async Task ForgetClearedAtAsync()
+    {
+        if (_repository is not null)
+        {
+            await _repository.ForgetClearedAtAsync();
+        }
+
+        _clearedAt = null;
+    }
+
+    /// <summary>
     /// この端末の結果をすべて捨てます（3.3 の「同期先のデータを使う」）。
     /// 履歴を消した日時は変えません（ほかの端末の履歴は消さないため）。
     /// </summary>

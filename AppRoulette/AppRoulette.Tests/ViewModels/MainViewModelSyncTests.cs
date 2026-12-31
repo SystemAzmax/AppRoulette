@@ -658,13 +658,15 @@ public sealed partial class MainViewModelSyncTests : IDisposable
     }
 
     /// <summary>
-    /// この端末で履歴を消したら、消した日時を同期フォルダーに書くことを確かめます。
+    /// 同期を始めたあとにこの端末で履歴を消したら、
+    /// 消した日時を同期フォルダーに書くことを確かめます。
     /// </summary>
     [Fact]
-    public async Task SyncAllCommand_この端末で履歴を消した場合_消した日時を書く()
+    public async Task SyncAllCommand_同期を始めたあとに履歴を消した場合_消した日時を書く()
     {
         // Arrange
         var sut = await CreateSutAsync();
+        await sut.SyncAllCommand.ExecuteAsync(null);
         sut.SpinCommand.Execute(null);
         await sut.RecordSpinResultAsync();
         await sut.ClearHistoryCommand.ExecuteAsync(null);

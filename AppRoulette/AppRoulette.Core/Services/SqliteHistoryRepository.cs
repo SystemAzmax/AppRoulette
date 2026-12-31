@@ -157,6 +157,17 @@ public class SqliteHistoryRepository : IHistoryRepository
         await transaction.CommitAsync();
     }
 
+    /// <inheritdoc />
+    public async Task ForgetClearedAtAsync()
+    {
+        await using var connection = new SqliteConnection(_connectionString);
+        await connection.OpenAsync();
+        await using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM AppSettings WHERE Key = @key";
+        command.Parameters.AddWithValue("@key", CLEARED_AT_KEY);
+        await command.ExecuteNonQueryAsync();
+    }
+
     /// <summary>
     /// 履歴を消した日時を保存します。保存している日時のほうが新しければ残します。
     /// </summary>
