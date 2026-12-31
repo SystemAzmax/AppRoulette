@@ -2,6 +2,25 @@
 
 English | [日本語](ReleaseNotes_ja.md)
 
+## 1.4.3
+
+New features
+
+- App Info on the Other tab now has "Release notes", "More apps", and "Rate this app". Open them to see what changed in each version, find other apps by the developer, or rate this app in the Microsoft Store.
+
+Improvements
+
+- You can now use the Space and Enter keys to operate the selected button or check box.
+- Items and lists can no longer be edited while the wheel is spinning.
+- Long names no longer overlap the center of the wheel or the items next to them.
+- Starting the app again now brings the open window to the front.
+- "Shuffle" now gives every order an equal chance.
+- The message shown when you have no lists is now easier to read in the Dark appearance.
+- Fixed an issue where changes made during a sync could be undone.
+- Fixed an issue where "Remove Winners" could remove an item other than the winner.
+- Fixed an issue where the wheel could stop at a position that didn't match the result after hundreds of spins in a row.
+- Fixed other minor issues.
+
 ## 1.4.2
 
 Fixes
