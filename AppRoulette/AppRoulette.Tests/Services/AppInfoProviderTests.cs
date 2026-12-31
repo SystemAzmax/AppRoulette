@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Xml.Linq;
 using AppRoulette.Services;
 
 namespace AppRoulette.Tests.Services;
@@ -84,5 +85,106 @@ public class AppInfoProviderTests
         // Assert
         Assert.StartsWith("https://github.com/SystemAzmax/AppRoulette/blob/", url);
         Assert.Matches(@"/docs/UserGuide(_ja)?\.md$", url);
+    }
+
+    /// <summary>
+    /// リリースノートの URL が、このアプリのリポジトリの docs フォルダーの、
+    /// 表示言語に合ったファイルを指すことを検証します。
+    /// </summary>
+    /// <param name="cultureName">表示言語。</param>
+    /// <param name="expected">期待する URL。</param>
+    [Theory]
+    [InlineData("ja-JP", "https://github.com/SystemAzmax/AppRoulette/blob/main/docs/ReleaseNotes_ja.md")]
+    [InlineData("en-US", "https://github.com/SystemAzmax/AppRoulette/blob/main/docs/ReleaseNotes.md")]
+    public void ReleaseNotesUrl_表示言語_リポジトリのリリースノートを指す(
+        string cultureName,
+        string expected)
+    {
+        // Arrange
+        using var culture = TestCulture.Use(cultureName);
+
+        // Act
+        var url = AppInfoProvider.ReleaseNotesUrl;
+
+        // Assert
+        Assert.Equal(expected, url);
+    }
+
+    /// <summary>
+    /// ほかのアプリの URL が、日本語なら開発者のサイト、
+    /// それ以外ならストアの発行元の一覧になることを検証します。
+    /// </summary>
+    /// <param name="cultureName">表示言語。</param>
+    /// <param name="expected">期待する URL。</param>
+    [Theory]
+    [InlineData("ja-JP", "https://systemazmax.com/apps/")]
+    [InlineData("en-US", "https://apps.microsoft.com/search/publisher?name=%E3%81%82%E3%81%9A%E3%81%BE%E5%B1%8B")]
+    public void MoreAppsUrl_表示言語_日本語なら開発者のサイトでそれ以外はストアの一覧を指す(
+        string cultureName,
+        string expected)
+    {
+        // Arrange
+        using var culture = TestCulture.Use(cultureName);
+
+        // Act
+        var url = AppInfoProvider.MoreAppsUrl;
+
+        // Assert
+        Assert.Equal(expected, url);
+    }
+
+    /// <summary>
+    /// ストアの一覧の URL の発行元の名前が、Package.appxmanifest の発行元の表示名と
+    /// 同じことを検証します。違っていると、アプリの一覧が空になります。
+    /// </summary>
+    [Fact]
+    public void MoreAppsUrl_発行元の名前_マニフェストの発行元の表示名と同じ()
+    {
+        // Arrange
+        using var culture = TestCulture.Use(TestCulture.ENGLISH_CULTURE);
+        var publisherName = XDocument.Load(ManifestPath())
+            .Descendants()
+            .Single(element => element.Name.LocalName == "PublisherDisplayName")
+            .Value;
+
+        // Act
+        var url = AppInfoProvider.MoreAppsUrl;
+
+        // Assert
+        Assert.EndsWith($"?name={Uri.EscapeDataString(publisherName)}", url);
+    }
+
+    /// <summary>
+    /// 評価の画面の URL が、このアプリのストア ID を指すことを検証します。
+    /// </summary>
+    [Fact]
+    public void StoreReviewUrl_ストアID_このアプリの評価の画面を指す()
+    {
+        // Act
+        var url = AppInfoProvider.StoreReviewUrl;
+
+        // Assert
+        Assert.Equal("ms-windows-store://review/?ProductId=9P4KMLNJF8QF", url);
+    }
+
+    /// <summary>
+    /// テストの実行フォルダーからさかのぼり、パッケージのマニフェストを探します。
+    /// </summary>
+    /// <returns>Package.appxmanifest のパス。</returns>
+    private static string ManifestPath()
+    {
+        for (var directory = new DirectoryInfo(AppContext.BaseDirectory);
+            directory is not null;
+            directory = directory.Parent)
+        {
+            var path = Path.Combine(
+                directory.FullName, "AppRoulette (Package)", "Package.appxmanifest");
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        throw new FileNotFoundException("Package.appxmanifest が見つかりません。");
     }
 }

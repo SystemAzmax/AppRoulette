@@ -42,7 +42,7 @@ AppRoulette/
 │   ├── App.xaml(.cs)             # 起動処理、予期しない例外の処理
 │   ├── MainWindow.xaml(.cs)      # メイン画面
 │   ├── Services/                 # ダイアログ、ウィンドウの位置とサイズ、アプリの情報
-│   ├── Views/                    # ルーレットの描画（Win2D）
+│   ├── Views/                    # ルーレットの描画（Win2D）、ボタンを並べるパネル
 │   └── ThirdPartyNotices.txt     # 使用しているソフトウェアのライセンス表示
 ├── AppRoulette.Core/             # WinUI に依存しない処理
 │   ├── Models/                   # リスト、アイテム、バックアップ用のデータ
@@ -81,6 +81,7 @@ tools/                            # アイコン、パッケージ画像、ラ�
 ### Views（AppRoulette）
 - **MainWindow**: メイン画面
 - **RouletteRenderer**: Win2D を使ったルーレットの描画
+- **UniformWrapPanel**: 「アプリの情報」のボタンの幅をそろえて並べるパネル
 - **ContentDialogService**: 確認、メッセージ、選択のダイアログ
 - **SoundEffectPlayer**: 効果音（`Sounds/*.wav`）の再生
 - **AppAppearanceApplier**: テーマと表示の言語の画面への反映と、アプリの再起動

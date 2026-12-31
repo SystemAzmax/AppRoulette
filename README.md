@@ -42,7 +42,7 @@ AppRoulette/
 │   ├── App.xaml(.cs)             # Startup and handling of unexpected exceptions
 │   ├── MainWindow.xaml(.cs)      # Main window
 │   ├── Services/                 # Dialogs, window position and size, app information
-│   ├── Views/                    # Roulette wheel rendering (Win2D)
+│   ├── Views/                    # Roulette wheel rendering (Win2D), panel for laying out buttons
 │   └── ThirdPartyNotices.txt     # Licenses of the software the app uses
 ├── AppRoulette.Core/             # Code that does not depend on WinUI
 │   ├── Models/                   # Lists, items, and data for backup
@@ -81,6 +81,7 @@ tools/                            # Scripts that create the icon, package images
 ### Views (AppRoulette)
 - **MainWindow**: Main window
 - **RouletteRenderer**: Draws the roulette wheel with Win2D
+- **UniformWrapPanel**: Lays out the buttons under "App Info" at the same width
 - **ContentDialogService**: Confirmation, message, and choice dialogs
 - **SoundEffectPlayer**: Plays the sound effects (`Sounds/*.wav`)
 - **AppAppearanceApplier**: Applies the theme and display language to the app, and restarts the app

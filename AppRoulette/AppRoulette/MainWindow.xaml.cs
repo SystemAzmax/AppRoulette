@@ -743,7 +743,73 @@ namespace AppRoulette
         /// <param name="e">イベント引数。</param>
         private async void OnUserGuideButtonClick(object sender, RoutedEventArgs e)
         {
-            var url = AppInfoProvider.UserGuideUrl;
+            await OpenPageAsync(
+                AppInfoProvider.UserGuideUrl,
+                "使い方ガイド表示",
+                AppStrings.Get("UserGuide_Title"),
+                AppStrings.Get("UserGuide_OpenFailed"));
+        }
+
+        /// <summary>
+        /// 「リリースノート」ボタンのクリックイベントを処理します。
+        /// 表示言語のリリースノートを、既定のブラウザーで開きます。
+        /// </summary>
+        /// <param name="sender">イベント発生元。</param>
+        /// <param name="e">イベント引数。</param>
+        private async void OnReleaseNotesButtonClick(object sender, RoutedEventArgs e)
+        {
+            await OpenPageAsync(
+                AppInfoProvider.ReleaseNotesUrl,
+                "リリースノート表示",
+                AppStrings.Get("ReleaseNotes_Title"),
+                AppStrings.Get("ReleaseNotes_OpenFailed"));
+        }
+
+        /// <summary>
+        /// 「ほかのアプリ」ボタンのクリックイベントを処理します。
+        /// 開発者のほかのアプリを紹介するページを、既定のブラウザーで開きます。
+        /// </summary>
+        /// <param name="sender">イベント発生元。</param>
+        /// <param name="e">イベント引数。</param>
+        private async void OnMoreAppsButtonClick(object sender, RoutedEventArgs e)
+        {
+            await OpenPageAsync(
+                AppInfoProvider.MoreAppsUrl,
+                "ほかのアプリ表示",
+                AppStrings.Get("MoreApps_Title"),
+                AppStrings.Get("MoreApps_OpenFailed"));
+        }
+
+        /// <summary>
+        /// 「アプリを評価する」ボタンのクリックイベントを処理します。
+        /// Microsoft Store の、このアプリの評価とレビューの画面を開きます。
+        /// </summary>
+        /// <param name="sender">イベント発生元。</param>
+        /// <param name="e">イベント引数。</param>
+        private async void OnRateAppButtonClick(object sender, RoutedEventArgs e)
+        {
+            await OpenPageAsync(
+                AppInfoProvider.StoreReviewUrl,
+                "アプリの評価の画面表示",
+                AppStrings.Get("RateApp_Title"),
+                AppStrings.Get("RateApp_OpenFailed"));
+        }
+
+        /// <summary>
+        /// ページを、既定のブラウザーか Microsoft Store アプリで開きます。
+        /// 開けなかったときは、ログに記録し、メッセージを表示します。
+        /// </summary>
+        /// <param name="url">開くページの URL。<see cref="AppInfoProvider"/> が作ったものだけを渡します。</param>
+        /// <param name="operation">ログに書く操作の名前。</param>
+        /// <param name="title">メッセージのタイトル（ボタンの名前）。</param>
+        /// <param name="openFailedMessage">開けなかったときのメッセージの 1 行目。</param>
+        /// <returns>開き終えるか、メッセージを閉じるまで待つタスク。</returns>
+        private async Task OpenPageAsync(
+            string url,
+            string operation,
+            string title,
+            string openFailedMessage)
+        {
             try
             {
                 System.Diagnostics.Process.Start(
@@ -751,12 +817,12 @@ namespace AppRoulette
             }
             catch (Exception ex)
             {
-                ApplicationLogger.LogError("使い方ガイド表示", ex);
+                ApplicationLogger.LogError(operation, ex);
                 await _dialogService.ShowMessageAsync(
-                    AppStrings.Get("UserGuide_Title"),
+                    title,
                     AppStrings.Format(
                         "Error_UrlDetailsFormat",
-                        AppStrings.Get("UserGuide_OpenFailed"),
+                        openFailedMessage,
                         url,
                         ex.Message));
             }

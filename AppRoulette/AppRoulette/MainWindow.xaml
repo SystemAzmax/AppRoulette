@@ -5,6 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:AppRoulette"
     xmlns:vm="using:AppRoulette.ViewModels"
+    xmlns:views="using:AppRoulette.Views"
     xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -910,27 +911,42 @@
                         Margin="0,8,0,0"
                         FontSize="12"
                         FontWeight="SemiBold" />
-                    <Button
-                        x:Uid="AboutButton"
-                        Click="OnAboutButtonClick"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="LicenseButton"
-                        Click="OnThirdPartyNoticesButtonClick"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
-                    <Button
-                        x:Uid="UserGuideButton"
-                        Click="OnUserGuideButtonClick"
-                        Padding="8,4"
-                        CornerRadius="4"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center" />
+                    <!--
+                        ボタンの幅を、一番長い文字のボタンにそろえて並べる。幅が足りなければ、文字が切れないように列を減らす。
+                        このパネルの幅では 2 列になる。左右の余白をほかのボタン（8）より狭くしているのは、
+                        一番長い英語の「License information」でも 2 列に収めるため。
+                        ボタンは既定で左寄せになり、そろえた幅まで広がらないため、Stretch を指定する。
+                    -->
+                    <views:UniformWrapPanel
+                        MaxColumns="3"
+                        Spacing="8"
+                        HorizontalAlignment="Left">
+                        <views:UniformWrapPanel.Resources>
+                            <Style TargetType="Button" BasedOn="{StaticResource DefaultButtonStyle}">
+                                <Setter Property="HorizontalAlignment" Value="Stretch" />
+                                <Setter Property="Padding" Value="6,4" />
+                                <Setter Property="CornerRadius" Value="4" />
+                            </Style>
+                        </views:UniformWrapPanel.Resources>
+                        <Button
+                            x:Uid="AboutButton"
+                            Click="OnAboutButtonClick" />
+                        <Button
+                            x:Uid="LicenseButton"
+                            Click="OnThirdPartyNoticesButtonClick" />
+                        <Button
+                            x:Uid="UserGuideButton"
+                            Click="OnUserGuideButtonClick" />
+                        <Button
+                            x:Uid="ReleaseNotesButton"
+                            Click="OnReleaseNotesButtonClick" />
+                        <Button
+                            x:Uid="MoreAppsButton"
+                            Click="OnMoreAppsButtonClick" />
+                        <Button
+                            x:Uid="RateAppButton"
+                            Click="OnRateAppButtonClick" />
+                    </views:UniformWrapPanel>
                 </StackPanel>
 
             </StackPanel>
