@@ -2719,7 +2719,7 @@ public class MainViewModelTests
 
         // Act
         sut.ItemsText = "アイテムA";
-        await WaitUntilAsync(() => sut.SaveStatusText == "保存失敗");
+        await WaitUntilAsync(() => sut.IsErrorOpen);
 
         // Assert
         Assert.Equal("保存失敗", sut.SaveStatusText);
